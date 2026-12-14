@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useId } from "react";
+import { GlobeIcon } from "@/components/shared/icons";
 import { LOCALE_COOKIE, isLocale, localeNames, locales } from "@/i18n/config";
 import { useI18n } from "@/i18n/I18nProvider";
 
@@ -12,9 +13,10 @@ export function LanguageSwitcher() {
   const id = useId();
 
   return (
-    <>
-      <label htmlFor={id} className="sr-only">
-        {t("common.language")}
+    <div className="flex items-center gap-1 text-base-content/70">
+      <label htmlFor={id}>
+        <GlobeIcon />
+        <span className="sr-only">{t("common.language")}</span>
       </label>
       <select
         id={id}
@@ -26,7 +28,7 @@ export function LanguageSwitcher() {
           const rest = pathname.split("/").slice(2).join("/");
           router.push(`/${next}${rest ? `/${rest}` : ""}${window.location.search}`);
         }}
-        className="select select-sm w-auto"
+        className="select h-11 w-auto select-ghost font-medium"
       >
         {locales.map((l) => (
           <option key={l} value={l} lang={l}>
@@ -34,6 +36,6 @@ export function LanguageSwitcher() {
           </option>
         ))}
       </select>
-    </>
+    </div>
   );
 }

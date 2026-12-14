@@ -91,6 +91,25 @@
     "verification_verified": "Verified",
     "verification_unverified": "Unverified"
   },
+  "nav": {
+    "main": "Main",
+    "howItWorks": "How it works",
+    "forBrands": "For brands",
+    "forCreators": "For creators",
+    "dashboard": "Dashboard",
+    "campaigns": "Campaigns",
+    "findCreators": "Find creators",
+    "applications": "Applications",
+    "deals": "Deals",
+    "payments": "Payments",
+    "reports": "Reports",
+    "profile": "Profile",
+    "overview": "Overview",
+    "users": "Users",
+    "notifications": "Notifications",
+    "account": "Account",
+    "adminBadge": "Admin"
+  },
   "errors": {
     "invalid_credentials": "Wrong email or password.",
     "email_taken": "An account with this email already exists.",

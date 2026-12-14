@@ -91,6 +91,25 @@
     "verification_verified": "موثّق",
     "verification_unverified": "غير موثّق"
   },
+  "nav": {
+    "main": "التنقّل الرئيسي",
+    "howItWorks": "كيف تعمل وصلة",
+    "forBrands": "للعلامات التجارية",
+    "forCreators": "لصنّاع المحتوى",
+    "dashboard": "الرئيسية",
+    "campaigns": "الحملات",
+    "findCreators": "ابحث عن صنّاع محتوى",
+    "applications": "طلباتي",
+    "deals": "الصفقات",
+    "payments": "المدفوعات",
+    "reports": "التقارير",
+    "profile": "ملفي",
+    "overview": "نظرة عامة",
+    "users": "المستخدمون",
+    "notifications": "الإشعارات",
+    "account": "الحساب",
+    "adminBadge": "مشرف"
+  },
   "errors": {
     "invalid_credentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
     "email_taken": "يوجد حساب بهذا البريد الإلكتروني.",

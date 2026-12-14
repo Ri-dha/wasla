@@ -91,6 +91,25 @@
     "verification_verified": "پشتڕاستکراوە",
     "verification_unverified": "پشتڕاستنەکراوە"
   },
+  "nav": {
+    "main": "ڕێنیشاندەری سەرەکی",
+    "howItWorks": "وەسڵە چۆن کار دەکات",
+    "forBrands": "بۆ براندەکان",
+    "forCreators": "بۆ دروستکەرانی ناوەڕۆک",
+    "dashboard": "داشبۆرد",
+    "campaigns": "کەمپەینەکان",
+    "findCreators": "دۆزینەوەی دروستکەران",
+    "applications": "داواکارییەکانم",
+    "deals": "گرێبەستەکان",
+    "payments": "پارەدانەکان",
+    "reports": "ڕاپۆرتەکان",
+    "profile": "پرۆفایلەکەم",
+    "overview": "تێڕوانینی گشتی",
+    "users": "بەکارهێنەران",
+    "notifications": "ئاگادارییەکان",
+    "account": "هەژمار",
+    "adminBadge": "بەڕێوەبەر"
+  },
   "errors": {
     "invalid_credentials": "ئیمەیڵ یان وشەی نهێنی هەڵەیە.",
     "email_taken": "هەژمارێک بەم ئیمەیڵە هەیە.",

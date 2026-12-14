@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Noto_Sans, Noto_Sans_Arabic } from "next/font/google";
-import { SiteHeader } from "@/components/SiteHeader";
+import { AppNav } from "@/components/AppNav";
 import { dirOf, isLocale, locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { I18nProvider } from "@/i18n/I18nProvider";
@@ -33,7 +33,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
       <body className="flex min-h-full flex-col">
         <I18nProvider locale={lang} dictionary={dictionary}>
           <AuthProvider>
-            <SiteHeader />
+            <AppNav />
             <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">{children}</main>
           </AuthProvider>
         </I18nProvider>
