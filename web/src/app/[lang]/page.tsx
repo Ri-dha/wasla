@@ -167,7 +167,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
       <section>
         <PageContainer className="flex-none items-center gap-5 py-18 text-center">
-          <h2 className="max-w-[22ch] text-3xl leading-tight font-bold tracking-tight sm:text-4xl rtl:tracking-normal">
+          <h2 className="max-w-[22ch] text-3xl text-balance leading-tight font-bold tracking-tight sm:text-4xl rtl:tracking-normal">
             {landing.closingTitle}
           </h2>
           <p className="max-w-[56ch] text-base-content/70">{landing.closingBody}</p>

@@ -9,7 +9,7 @@ import { StateCard } from "@/components/shared/StateCard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n/I18nProvider";
-import { api, type ApiProblem } from "@/lib/api/client";
+import { api, asProblem, type ApiProblem } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { dashboardFor, routes } from "@/lib/routes";
 
@@ -35,14 +35,20 @@ export function VerifyEmail() {
     // Tokens are single use: make sure React's dev double-effect does not spend it twice.
     if (!token || started.current) return;
     started.current = true;
-    void api.POST("/api/v1/auth/verify-email", { body: { token } }).then(({ data, error }) => {
-      if (data) {
-        setCheck("done");
-      } else {
-        setProblem((error ?? {}) as ApiProblem);
+    void api
+      .POST("/api/v1/auth/verify-email", { body: { token } })
+      .then(({ data, error }) => {
+        if (data) {
+          setCheck("done");
+        } else {
+          setProblem(asProblem(error));
+          setCheck("failed");
+        }
+      })
+      .catch(() => {
+        setProblem({});
         setCheck("failed");
-      }
-    });
+      });
   }, [token]);
 
   useEffect(() => {
@@ -93,7 +99,9 @@ export function VerifyEmail() {
     );
   }
 
-  if (check === "done" || (!token && signedIn && user.emailVerified)) {
+  // Verified just now, or already verified: reopening a used link is not an error for its owner.
+  const alreadyVerified = signedIn && user.emailVerified && (!token || problem?.code === "invalid_token");
+  if (check === "done" || alreadyVerified) {
     return (
       <StateCard
         tone="success"
@@ -142,7 +150,7 @@ export function VerifyEmail() {
 
   // The link did not work. An expired or used link (or none at all) gets the "expired" card;
   // anything else (rate limit, network) says what went wrong.
-  const expired = !token || !problem?.code || problem.code === "invalid_token";
+  const expired = !token || problem?.code === "invalid_token";
   return (
     <StateCard
       tone="error"

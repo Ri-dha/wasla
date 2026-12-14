@@ -63,7 +63,7 @@ export async function LegalDocument({ lang, doc }: { lang: string; doc: "privacy
               {legal.lastUpdated} <bdi dir="ltr">{DATE}</bdi> · {legal.reviewedBy} <bdi dir="ltr">{LAWYER_NAME}</bdi>
             </p>
           </header>
-          <div role="note" className="alert alert-warning alert-soft">
+          <div role="note" className="alert alert-warning alert-soft text-base-content">
             <WarningIcon className="flex-none" />
             <span>{legal.placeholderNotice}</span>
           </div>
