@@ -10,6 +10,9 @@ policies read them through `app.current_user_id()`, `app.is_admin()` and `app.is
 
 - Every new table needs `alter table ... enable row level security` and its policies in the same
   migration, plus a test in `RowLevelSecurityIT` style.
+- Policies cannot restrict columns. Where a user may update their own row but some columns grant
+  access, guard them with a trigger: `users.role`, `status` and `email_verified_at` change only
+  for an admin or system code (`V002__guard_user_privileges.sql`).
 - Code that runs before a user is known (sign-up, login, token refresh, scheduled jobs) uses
   `RlsContext.asSystem(tx, ...)`. Keep that to the accounts module and jobs.
 

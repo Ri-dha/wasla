@@ -10,6 +10,10 @@ description: Sign-up, login, tokens and cookies as built
 - Email verification links expire after 48 hours. Sign-up and login are rate limited.
 - The website reaches the API through a Next.js rewrite of `/api/*`, so the cookie is first-party.
 - The dev profile does not send email: the verification link is printed in the API's console.
+  The prod profile never logs the link; until a real sender exists it only logs that the email
+  was skipped (`UnsentAccountMailer`).
+- The prod profile refuses to start with a missing secret or a dev default for the JWT secret or
+  the database passwords (`ProdSecretsGuard`).
 
 Not built yet (rest of THE-10): Google sign-in, password reset, a real mail sender.
 
