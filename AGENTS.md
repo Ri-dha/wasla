@@ -10,7 +10,8 @@ Wasla (وصلة) is a brand-creator sponsorship marketplace for Iraq: a Spring B
 | `web/` | Next.js website; read [web/AGENTS.md](web/AGENTS.md) before touching it |
 | `infra/`, `compose.yaml` | Postgres role set-up, SeaweedFS, the Compose stack |
 | `docs/_shared/product/` | BRD, PRD, SRS snapshots (requirement IDs FR-xx, NFR-xx live in the SRS) |
-| `docs/_shared/plan/` | milestones and Linear issues, decisions already made |
+| `docs/_shared/plan/` | milestones and Linear issues, decisions already made, the build broken into small tasks |
+| `docs/_shared/design/` | the approved page designs and the daisyUI theme |
 | `docs/_shared/conventions/` | rules every change follows: tenancy/RLS, auth, i18n, API client, testing |
 | `docs/stages/` | the pipeline one issue goes through: spec, build, ship |
 | `docs/work/` | one record per Linear issue in progress; [index](docs/work/_index.md) |
@@ -24,6 +25,7 @@ Wasla (وصلة) is a brand-creator sponsorship marketplace for Iraq: a Spring B
 | the brief is approved | [02_build](docs/stages/02_build/CONTEXT.md) | build and tests pass |
 | the build passes | [03_ship](docs/stages/03_ship/CONTEXT.md) | Ridha merges the PR |
 | asked for status | [docs/work/_index.md](docs/work/_index.md), then Linear | report what exists |
+| asked "what's next?" or "what's the plan?" | [docs/_shared/plan/tasks.md](docs/_shared/plan/tasks.md) | the phase you need |
 | asked "what does the product need?" | [docs/_shared/product/](docs/_shared/product/prd.md) | the section you need, not the whole doc |
 | a quick fix with no Linear issue | [02_build](docs/stages/02_build/CONTEXT.md) with the conventions | build and tests pass |
 

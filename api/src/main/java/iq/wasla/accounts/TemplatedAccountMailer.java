@@ -39,6 +39,11 @@ class TemplatedAccountMailer implements AccountMailer {
                 "hours", String.valueOf(AuthService.VERIFICATION_TTL.toHours())));
     }
 
+    @Override
+    public void sendPasswordReset(User user, String link) {
+        send("reset", user, Map.of("name", user.getDisplayName(), EmailTemplates.LINK, link));
+    }
+
     /** Renders the template {@code email.<templateKey>.*} for the user and sends it; never throws. */
     private void send(String templateKey, User user, Map<String, String> vars) {
         try {

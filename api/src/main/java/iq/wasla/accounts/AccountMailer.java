@@ -4,4 +4,7 @@ package iq.wasla.accounts;
 public interface AccountMailer {
 
     void sendEmailVerification(User user, String link);
+
+    /** The link carries a live password reset token: implementations must never log it in prod. */
+    void sendPasswordReset(User user, String link);
 }
