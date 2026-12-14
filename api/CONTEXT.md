@@ -1,0 +1,27 @@
+# api - the Spring Boot API
+
+A modular monolith: one package per domain under `src/main/java/iq/wasla/`. Build and test from this folder with `./mvnw verify` (needs Docker for Testcontainers).
+
+## Modules
+
+| Package | State | What it is |
+|---|---|---|
+| `accounts` | live | sign-up, login, JWT + refresh cookie, email verification (THE-10) |
+| `common` | live | RLS transaction manager, security, rate limiting, logging, API errors |
+| `profiles` | not built | brand and creator profiles, rate cards (THE-13) |
+| `campaigns` | not built | campaigns and applications (THE-14..THE-16) |
+| `deals` | not built | deals, terms, deliverables, messages (THE-18, THE-19, THE-21) |
+| `payments` | not built | payment status tracking in IQD (THE-20) |
+| `notifications` | not built | in-app and email notifications (THE-22) |
+| `admin` | not built | users, deals, disputes (THE-23) |
+| `stats` | not built | platform connections and daily snapshots (THE-24..THE-28) |
+
+"Not built" packages hold only a `package-info.java` that marks the boundary. Don't call into them or treat them as existing behaviour.
+
+## Where things go
+
+- Migrations: `src/main/resources/db/migration/V0NN__<what>.sql`, never edit a merged one.
+- Server messages: `src/main/resources/messages_{ar,ckb,en}.properties`.
+- Integration tests extend `src/test/java/iq/wasla/IntegrationTest.java` and end in `IT`.
+
+Rules: [tenancy-rls](../docs/_shared/conventions/tenancy-rls.md), [auth](../docs/_shared/conventions/auth.md), [testing](../docs/_shared/conventions/testing.md).
