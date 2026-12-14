@@ -7,7 +7,7 @@ snapshot: 2026-12-14
 
 > Snapshot of Linear project "Wasla" (team "The Creator space", key THE). Linear is the source for
 > status, priority and order; this list only says what exists and which milestone it belongs to.
-> Work in progress has a record in [../../work/_index.md](../../work/_index.md).
+> Work in progress has a record in [../../work/_index.md](../../work/_index.md). The breakdown of every issue into small tasks, and the build order, is in [tasks.md](tasks.md).
 
 ## 1. Spec and stack
 Docs signed off, repo and Compose stack running, schema with RLS, auth with roles, platform developer apps applied for.
@@ -24,6 +24,8 @@ Docs signed off, repo and Compose stack running, schema with RLS, auth with role
 - THE-11 Monitoring, alerting and logging stack
 - THE-12 CI: lint, type check, tests and Docker images in GitHub Actions
 - THE-35 Localisation setup: Arabic, Kurdish and English with RTL
+- THE-36 UI foundation: daisyUI theme, app shell and restyled auth pages
+- THE-37 Sign-up documents and account review
 
 ## 2. Core marketplace
 A brand and a creator go from sign-up to a completed, marked-paid deal.
@@ -39,6 +41,8 @@ A brand and a creator go from sign-up to a completed, marked-paid deal.
 - THE-21 Deal messages with attachments
 - THE-22 In-app and email notifications
 - THE-23 Admin panel: users, deals and disputes
+- THE-38 Settings: language, account, data export and account deletion
+- THE-39 Reports for brands, creators and admins
 
 ## 3. Real creator stats
 Creators connect YouTube, Instagram and TikTok; daily snapshots feed profiles, search and the Verified badge. YouTube first, then Instagram, then TikTok as each review clears.
