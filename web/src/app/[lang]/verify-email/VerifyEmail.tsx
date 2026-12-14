@@ -39,7 +39,7 @@ export function VerifyEmail() {
   }, [state, authStatus]);
 
   return (
-    <Card className="mx-auto max-w-md space-y-4">
+    <Card className="mx-auto w-full max-w-md space-y-4">
       <CardTitle>{t("verify.title")}</CardTitle>
       {state === "verifying" && <p className="text-base-content/70">{t("verify.verifying")}</p>}
       {state === "done" && <p>{t("verify.success")}</p>}

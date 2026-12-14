@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageContainer } from "@/components/layout/PageContainer";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { isLocale } from "@/i18n/config";
@@ -11,7 +12,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const { home } = await getDictionary(lang);
 
   return (
-    <div className="space-y-12">
+    <PageContainer className="gap-12">
       <section className="space-y-5 text-start">
         <h1 className="text-4xl font-bold leading-tight">{home.title}</h1>
         <p className="max-w-2xl text-lg text-base-content/70">{home.subtitle}</p>
@@ -25,15 +26,15 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         </div>
       </section>
       <section className="grid gap-4 md:grid-cols-2">
-        <Card>
+        <Card id="brands">
           <CardTitle>{home.forBrands}</CardTitle>
           <p className="mt-2 text-base-content/70">{home.forBrandsBody}</p>
         </Card>
-        <Card>
+        <Card id="creators">
           <CardTitle>{home.forCreators}</CardTitle>
           <p className="mt-2 text-base-content/70">{home.forCreatorsBody}</p>
         </Card>
       </section>
-    </div>
+    </PageContainer>
   );
 }

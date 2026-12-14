@@ -45,7 +45,7 @@ export function SignupForm() {
   ];
 
   return (
-    <Card className="mx-auto max-w-md">
+    <Card className="mx-auto w-full max-w-md">
       <CardTitle>{t("auth.signupTitle")}</CardTitle>
       <form onSubmit={onSubmit} className="mt-6 space-y-5" noValidate>
         <fieldset className="space-y-2">

@@ -110,6 +110,12 @@
     "account": "Account",
     "adminBadge": "Admin"
   },
+  "footer": {
+    "copyright": "© Wasla (وصلة) · Baghdad, Iraq",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "links": "Legal"
+  },
   "errors": {
     "invalid_credentials": "Wrong email or password.",
     "email_taken": "An account with this email already exists.",

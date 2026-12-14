@@ -110,6 +110,12 @@
     "account": "هەژمار",
     "adminBadge": "بەڕێوەبەر"
   },
+  "footer": {
+    "copyright": "© وەسڵە (Wasla) · بەغدا، عێراق",
+    "privacy": "تایبەتمەندی",
+    "terms": "مەرجەکان",
+    "links": "بەستەرە یاساییەکان"
+  },
   "errors": {
     "invalid_credentials": "ئیمەیڵ یان وشەی نهێنی هەڵەیە.",
     "email_taken": "هەژمارێک بەم ئیمەیڵە هەیە.",

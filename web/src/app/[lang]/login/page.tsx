@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { PageContainer } from "@/components/layout/PageContainer";
 import { Field, FormError } from "@/components/FormBits";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -32,30 +33,40 @@ export default function LoginPage() {
   }
 
   return (
-    <Card className="mx-auto max-w-md">
-      <CardTitle>{t("auth.loginTitle")}</CardTitle>
-      <form onSubmit={onSubmit} className="mt-6 space-y-5" noValidate>
-        <Field name="email" type="email" label={t("auth.email")} autoComplete="email" dir="ltr" problem={problem} required />
-        <Field
-          name="password"
-          type="password"
-          label={t("auth.password")}
-          autoComplete="current-password"
-          dir="ltr"
-          problem={problem}
-          required
-        />
-        <FormError message={problem ? tError(problem.code) : null} />
-        <Button type="submit" className="w-full" disabled={pending}>
-          {pending ? t("common.loading") : t("auth.submitLogin")}
-        </Button>
-        <p className="text-center text-sm text-base-content/70">
-          {t("auth.noAccount")}{" "}
-          <Link href={`/${locale}/signup`} className="font-medium text-primary hover:underline">
-            {t("common.signUp")}
-          </Link>
-        </p>
-      </form>
-    </Card>
+    <PageContainer narrow>
+      <Card className="mx-auto w-full max-w-md">
+        <CardTitle>{t("auth.loginTitle")}</CardTitle>
+        <form onSubmit={onSubmit} className="mt-6 space-y-5" noValidate>
+          <Field
+            name="email"
+            type="email"
+            label={t("auth.email")}
+            autoComplete="email"
+            dir="ltr"
+            problem={problem}
+            required
+          />
+          <Field
+            name="password"
+            type="password"
+            label={t("auth.password")}
+            autoComplete="current-password"
+            dir="ltr"
+            problem={problem}
+            required
+          />
+          <FormError message={problem ? tError(problem.code) : null} />
+          <Button type="submit" className="w-full" disabled={pending}>
+            {pending ? t("common.loading") : t("auth.submitLogin")}
+          </Button>
+          <p className="text-center text-sm text-base-content/70">
+            {t("auth.noAccount")}{" "}
+            <Link href={`/${locale}/signup`} className="font-medium text-primary hover:underline">
+              {t("common.signUp")}
+            </Link>
+          </p>
+        </form>
+      </Card>
+    </PageContainer>
   );
 }
