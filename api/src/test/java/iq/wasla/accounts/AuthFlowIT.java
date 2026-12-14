@@ -2,19 +2,28 @@ package iq.wasla.accounts;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 
 import iq.wasla.IntegrationTest;
+import iq.wasla.common.rls.RlsContext;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -22,14 +31,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.support.TransactionTemplate;
 
-/** FR-01, FR-02, NFR-05: sign-up, login, sessions and email verification end to end. */
+/** FR-01, FR-02, NFR-05: sign-up, login, sessions, email verification and password reset end to end. */
 @AutoConfigureMockMvc
 class AuthFlowIT extends IntegrationTest {
 
@@ -40,6 +51,12 @@ class AuthFlowIT extends IntegrationTest {
 
     @MockitoBean
     AccountMailer mailer;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    TransactionTemplate tx;
 
     @Test
     void brandSignsUpAndReadsOwnAccount() throws Exception {
@@ -133,6 +150,39 @@ class AuthFlowIT extends IntegrationTest {
         mvc.perform(post("/api/v1/auth/refresh").cookie(second)).andExpect(status().isUnauthorized());
     }
 
+    /**
+     * FR-02, NFR-05: the refresh-token row is locked during rotation, so two refreshes that
+     * arrive together with the same cookie cannot both succeed. The loser counts as a replay,
+     * which also revokes the session the winner just received.
+     */
+    @Test
+    void concurrentRefreshesWithTheSameCookieSucceedExactlyOnce() throws Exception {
+        MvcResult signup = mvc.perform(json(post("/api/v1/auth/signup"), signupBody(uniqueEmail(), "BRAND")))
+                .andExpect(status().isCreated()).andReturn();
+        Cookie cookie = signup.getResponse().getCookie(AuthController.REFRESH_COOKIE);
+
+        CyclicBarrier start = new CyclicBarrier(2);
+        Callable<MvcResult> refresh = () -> {
+            start.await(10, TimeUnit.SECONDS);
+            return mvc.perform(post("/api/v1/auth/refresh").cookie(cookie)).andReturn();
+        };
+        List<MvcResult> results;
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<MvcResult> a = pool.submit(refresh);
+            Future<MvcResult> b = pool.submit(refresh);
+            results = List.of(a.get(30, TimeUnit.SECONDS), b.get(30, TimeUnit.SECONDS));
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(results).extracting(r -> r.getResponse().getStatus()).containsExactlyInAnyOrder(200, 401);
+
+        MvcResult winner = results.stream().filter(r -> r.getResponse().getStatus() == 200).findFirst().orElseThrow();
+        Cookie rotated = winner.getResponse().getCookie(AuthController.REFRESH_COOKIE);
+        mvc.perform(post("/api/v1/auth/refresh").cookie(rotated)).andExpect(status().isUnauthorized());
+    }
+
     @Test
     void logoutRevokesTheRefreshToken() throws Exception {
         MvcResult signup = mvc.perform(json(post("/api/v1/auth/signup"), signupBody(uniqueEmail(), "BRAND")))
@@ -188,6 +238,160 @@ class AuthFlowIT extends IntegrationTest {
         }
         mvc.perform(json(post("/api/v1/auth/signup"), signupBody(uniqueEmail(), "BRAND"), ip))
                 .andExpect(status().isTooManyRequests());
+    }
+
+    /** FR-02, NFR-05: a reset link changes the password and signs out every session. */
+    @Test
+    void passwordResetReplacesThePasswordAndRevokesSessions() throws Exception {
+        String email = uniqueEmail();
+        MvcResult signup = mvc.perform(json(post("/api/v1/auth/signup"), signupBody(email, "BRAND")))
+                .andExpect(status().isCreated()).andReturn();
+        Cookie oldCookie = signup.getResponse().getCookie(AuthController.REFRESH_COOKIE);
+
+        MvcResult forgot = mvc.perform(json(post("/api/v1/auth/forgot-password"), emailBody(email.toUpperCase())))
+                .andExpect(status().isAccepted()).andReturn();
+        assertThat(forgot.getResponse().getContentAsString()).isEmpty();
+        String token = mailedResetToken();
+
+        mvc.perform(json(post("/api/v1/auth/reset-password"), resetBody(token, "a brand new password")))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(post("/api/v1/auth/refresh").cookie(oldCookie))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("invalid_session"));
+        mvc.perform(json(post("/api/v1/auth/login"), loginBody(email, "correct horse battery")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("invalid_credentials"));
+        mvc.perform(json(post("/api/v1/auth/login"), loginBody(email, "a brand new password")))
+                .andExpect(status().isOk());
+    }
+
+    /** FR-02, NFR-05: the answer does not reveal whether an email has an account. */
+    @Test
+    void forgotPasswordForUnknownEmailGetsTheSameAnswerAndNoMail() throws Exception {
+        MvcResult forgot = mvc.perform(json(post("/api/v1/auth/forgot-password"), emailBody(uniqueEmail())))
+                .andExpect(status().isAccepted()).andReturn();
+
+        assertThat(forgot.getResponse().getContentAsString()).isEmpty();
+        verify(mailer, never()).sendPasswordReset(any(), any());
+    }
+
+    /** FR-02: a reset link works once. */
+    @Test
+    void passwordResetTokenWorksOnce() throws Exception {
+        String email = uniqueEmail();
+        mvc.perform(json(post("/api/v1/auth/signup"), signupBody(email, "CREATOR"))).andExpect(status().isCreated());
+        mvc.perform(json(post("/api/v1/auth/forgot-password"), emailBody(email))).andExpect(status().isAccepted());
+        String token = mailedResetToken();
+
+        mvc.perform(json(post("/api/v1/auth/reset-password"), resetBody(token, "first new password")))
+                .andExpect(status().isNoContent());
+        mvc.perform(json(post("/api/v1/auth/reset-password"), resetBody(token, "second new password")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_token"));
+
+        mvc.perform(json(post("/api/v1/auth/login"), loginBody(email, "second new password")))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(json(post("/api/v1/auth/login"), loginBody(email, "first new password")))
+                .andExpect(status().isOk());
+    }
+
+    /** FR-02: a reset link expires (after one hour), and an unknown token is refused the same way. */
+    @Test
+    void expiredOrUnknownPasswordResetTokenFails() throws Exception {
+        String email = uniqueEmail();
+        mvc.perform(json(post("/api/v1/auth/signup"), signupBody(email, "BRAND"))).andExpect(status().isCreated());
+        mvc.perform(json(post("/api/v1/auth/forgot-password"), emailBody(email))).andExpect(status().isAccepted());
+        String token = mailedResetToken();
+
+        Integer minutesLeft = RlsContext.asSystem(tx, () -> jdbc.queryForObject(
+                "select round(extract(epoch from expires_at - now()) / 60) from password_reset_tokens where token_hash = ?",
+                Integer.class, Tokens.hash(token)));
+        assertThat(minutesLeft).isBetween(59, 60);
+        RlsContext.asSystem(tx, () -> jdbc.update(
+                "update password_reset_tokens set expires_at = now() - interval '1 second' where token_hash = ?",
+                Tokens.hash(token)));
+
+        mvc.perform(json(post("/api/v1/auth/reset-password"), resetBody(token, "a brand new password")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_token"));
+        mvc.perform(json(post("/api/v1/auth/reset-password"), resetBody(Tokens.newToken(), "a brand new password")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_token"));
+        mvc.perform(json(post("/api/v1/auth/login"), loginBody(email, "correct horse battery")))
+                .andExpect(status().isOk());
+    }
+
+    /** FR-02: the new password follows the sign-up rule of 8 to 128 characters. */
+    @Test
+    void passwordResetRejectsAShortPassword() throws Exception {
+        mvc.perform(json(post("/api/v1/auth/reset-password"), resetBody(Tokens.newToken(), "short")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("validation_failed"))
+                .andExpect(jsonPath("$.fields.password").exists());
+    }
+
+    /** FR-02: a suspended user gets no reset mail, and a link mailed before the suspension stops working. */
+    @Test
+    void suspendedUserCannotResetThePassword() throws Exception {
+        String email = uniqueEmail();
+        mvc.perform(json(post("/api/v1/auth/signup"), signupBody(email, "CREATOR"))).andExpect(status().isCreated());
+        mvc.perform(json(post("/api/v1/auth/forgot-password"), emailBody(email))).andExpect(status().isAccepted());
+        String token = mailedResetToken();
+
+        RlsContext.asSystem(tx, () -> jdbc.update("update users set status = 'SUSPENDED' where email = ?", email));
+
+        mvc.perform(json(post("/api/v1/auth/reset-password"), resetBody(token, "a brand new password")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_token"));
+        mvc.perform(json(post("/api/v1/auth/forgot-password"), emailBody(email))).andExpect(status().isAccepted());
+        // Still only the one mail from before the suspension.
+        verify(mailer).sendPasswordReset(any(User.class), any());
+    }
+
+    /** NFR-05: forgot-password is limited per email, whether or not the email has an account. */
+    @Test
+    void forgotPasswordIsRateLimitedPerEmail() throws Exception {
+        String email = uniqueEmail();
+        for (int i = 0; i < 3; i++) {
+            mvc.perform(json(post("/api/v1/auth/forgot-password"), emailBody(email))).andExpect(status().isAccepted());
+        }
+        mvc.perform(json(post("/api/v1/auth/forgot-password"), emailBody(email)))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("rate_limited"));
+    }
+
+    /** NFR-05: forgot-password is limited per address. */
+    @Test
+    void forgotPasswordIsRateLimitedPerAddress() throws Exception {
+        String ip = nextIp();
+        for (int i = 0; i < 10; i++) {
+            mvc.perform(json(post("/api/v1/auth/forgot-password"), emailBody(uniqueEmail()), ip))
+                    .andExpect(status().isAccepted());
+        }
+        mvc.perform(json(post("/api/v1/auth/forgot-password"), emailBody(uniqueEmail()), ip))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("rate_limited"));
+    }
+
+    /** The token from the one reset link mailed in this test. */
+    private String mailedResetToken() {
+        ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
+        verify(mailer).sendPasswordReset(any(User.class), link.capture());
+        assertThat(link.getValue()).startsWith("http://localhost:3000/ar/reset-password?token=");
+        return link.getValue().substring(link.getValue().indexOf("token=") + 6);
+    }
+
+    private static String emailBody(String email) {
+        return """
+                {"email":"%s"}
+                """.formatted(email);
+    }
+
+    private static String resetBody(String token, String password) {
+        return """
+                {"token":"%s","password":"%s"}
+                """.formatted(token, password);
     }
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body) {

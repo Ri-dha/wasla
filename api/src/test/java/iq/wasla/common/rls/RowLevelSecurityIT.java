@@ -122,6 +122,37 @@ class RowLevelSecurityIT extends IntegrationTest {
         assertThat(tokens).isZero();
     }
 
+    /** NFR-03, FR-02: password reset tokens are for system code only (V003). */
+    @Test
+    void passwordResetTokensAreHiddenFromEveryoneButTheSystem() {
+        String insert = "insert into password_reset_tokens (user_id, token_hash, expires_at) "
+                + "values (?, ?, now() + interval '1 hour')";
+        RlsContext.asSystem(tx, () -> jdbc.update(insert, alice.getId(), "hash-" + UUID.randomUUID()));
+
+        // No signed-in user, then the token's own user, then an admin: none of them is the system.
+        for (String role : new String[] {null, "BRAND", "ADMIN"}) {
+            if (role != null) {
+                signInAs(alice, role);
+            }
+            Integer visible = tx.execute(s -> jdbc.queryForObject(
+                    "select count(*) from password_reset_tokens", Integer.class));
+            assertThat(visible).as("rows visible to role %s", role).isZero();
+
+            assertThatThrownBy(() -> tx.executeWithoutResult(s -> jdbc.update(
+                    insert, alice.getId(), "hash-" + UUID.randomUUID())))
+                    .as("insert as role %s", role)
+                    .rootCause().hasMessageContaining("row-level security");
+
+            Integer updated = tx.execute(s -> jdbc.update(
+                    "update password_reset_tokens set used_at = now() where user_id = ?", alice.getId()));
+            assertThat(updated).as("rows updated by role %s", role).isZero();
+        }
+
+        Integer asSystem = RlsContext.asSystem(tx, () -> jdbc.queryForObject(
+                "select count(*) from password_reset_tokens where user_id = ?", Integer.class, alice.getId()));
+        assertThat(asSystem).isOne();
+    }
+
     @Test
     void adminSeesEveryUser() {
         signInAs(alice, "ADMIN");
