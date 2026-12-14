@@ -20,6 +20,9 @@ jobs:
           cache: maven
       # Unit tests, then integration tests against PostgreSQL 16 in Testcontainers.
       - run: ./mvnw -B verify
+        env:
+          # Show the wrapper's download output so a failed Maven download explains itself.
+          MVNW_VERBOSE: "true"
 
   web:
     runs-on: ubuntu-latest
