@@ -84,7 +84,8 @@ export function SignupForm() {
     if (language !== locale) {
       document.cookie = `${LOCALE_COOKIE}=${language}; path=/; max-age=31536000; samesite=lax`;
     }
-    router.push(routes.dashboard(language));
+    // Straight to "check your inbox": the account cannot publish or apply until the email is verified.
+    router.push(routes.verifyEmail(language));
   }
 
   const isBrand = role === "BRAND";

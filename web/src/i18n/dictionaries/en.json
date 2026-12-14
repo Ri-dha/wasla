@@ -54,11 +54,21 @@
     "createAccount": "Create an account"
   },
   "verify": {
-    "title": "Confirm your email",
+    "title": "Email verification",
     "verifying": "Checking your link…",
-    "success": "Your email is confirmed.",
-    "missingToken": "This link has no token. Open the link from your email again.",
-    "continue": "Continue"
+    "continue": "Continue",
+    "inboxTitle": "Check your inbox",
+    "inboxBody": "We sent a link to {email}. It works for 48 hours. You need to verify before you publish a campaign or apply to one.",
+    "resend": "Send the link again",
+    "resent": "Sent. Check your inbox.",
+    "toDashboard": "Go to your dashboard",
+    "verifiedTitle": "Your email is verified",
+    "verifiedBody": "Thanks. Your account is ready to use.",
+    "expiredTitle": "This link has expired",
+    "expiredBody": "Links work once and for 48 hours. Log in and we'll send you a new one.",
+    "expiredBodySignedIn": "Links work once and for 48 hours. Send yourself a new one.",
+    "invalidTitle": "This link is not valid",
+    "failedTitle": "We couldn't verify your email"
   },
   "dashboard": {
     "title": "Dashboard",
