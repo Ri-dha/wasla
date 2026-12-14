@@ -219,5 +219,30 @@
     "invalidTitle": "This link has expired",
     "invalidBody": "Reset links work once and for 1 hour. Ask for a new one.",
     "requestNew": "Send a new link"
+  },
+  "legal": {
+    "tabsLabel": "Legal documents",
+    "privacyTitle": "Privacy policy",
+    "termsTitle": "Terms of use",
+    "lastUpdated": "Last updated",
+    "reviewedBy": "Reviewed by",
+    "placeholderNotice": "Layout only. The legal text comes from the lawyer review (THE-34) before the pilot.",
+    "privacyStoreTitle": "What we store",
+    "privacyStoreBody": "Your account details, your profile, the campaigns and deals you take part in, and for creators the stats we read from each platform you connect. We store only the stats we show.",
+    "privacyPlatformsTitle": "Connected platforms",
+    "privacyPlatformsBody": "You connect Instagram, TikTok or YouTube with their own login. We keep the access tokens encrypted and delete them when you disconnect.",
+    "privacyVisibilityTitle": "Who can see what",
+    "privacyVisibilityBody": "A brand never sees another brand's deals. A creator's public profile shows only what the creator chose to publish. Admins can open a deal when a dispute is raised.",
+    "privacyDeleteTitle": "Deleting your account",
+    "privacyDeleteBody": "You can delete your account and your data from Settings at any time.",
+    "termsWhoTitle": "Who can use Wasla",
+    "termsWhoBody": "Wasla is for brands and creators in Iraq. One account has one role, and we check every new account before it can publish a campaign or apply to one.",
+    "termsDealsTitle": "Deals between brands and creators",
+    "termsDealsBody": "A deal is an agreement between the brand and the creator. Wasla records the terms both sides accepted, the deliverables, the messages and the payments.",
+    "termsPaymentsTitle": "Payments",
+    "termsPaymentsBody": "Wasla never holds your money. The brand pays the creator directly, and both sides track each payment here.",
+    "termsClosingTitle": "Suspending or closing an account",
+    "termsClosingBody": "We can suspend an account that breaks these terms. You can delete your account from Settings at any time.",
+    "contactTitle": "Contact"
   }
 }
