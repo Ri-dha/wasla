@@ -10,3 +10,9 @@ management:
 springdoc:
   swagger-ui:
     enabled: false
+
+wasla:
+  mail:
+    # Resend when WASLA_RESEND_API_KEY and WASLA_MAIL_FROM are set; otherwise nothing is sent and
+    # only the skip is logged. "log" is refused in prod: email bodies carry live tokens.
+    provider: ${WASLA_MAIL_PROVIDER:resend}

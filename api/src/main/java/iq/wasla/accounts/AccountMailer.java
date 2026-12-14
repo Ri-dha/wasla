@@ -1,6 +1,6 @@
 package iq.wasla.accounts;
 
-/** Sends account emails. Resend (SRS EI-05) will implement this; until then they are logged. */
+/** Sends account emails. {@link TemplatedAccountMailer} renders them and hands them to the mail sender. */
 public interface AccountMailer {
 
     void sendEmailVerification(User user, String link);
