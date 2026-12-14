@@ -21,3 +21,8 @@ export const api = createClient<paths>({ baseUrl: "", credentials: "same-origin"
 export function bearer(token: string | null): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
+
+/** The error of a failed call as a problem; anything that is not the API's JSON becomes an empty one. */
+export function asProblem(error: unknown): ApiProblem {
+  return error && typeof error === "object" ? (error as ApiProblem) : {};
+}

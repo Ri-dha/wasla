@@ -13,7 +13,11 @@ export const routes = {
   forCreators: (lang: Locale) => `/${lang}#creators`,
   login: (lang: Locale) => `/${lang}/login`,
   signup: (lang: Locale) => `/${lang}/signup`,
+  /** Sign-up with the role already chosen. */
+  signupAs: (lang: Locale, role: "BRAND" | "CREATOR") => `/${lang}/signup?role=${role}`,
   verifyEmail: (lang: Locale) => `/${lang}/verify-email`,
+  forgotPassword: (lang: Locale) => `/${lang}/forgot-password`,
+  resetPassword: (lang: Locale) => `/${lang}/reset-password`,
   privacy: (lang: Locale) => `/${lang}/legal/privacy`,
   terms: (lang: Locale) => `/${lang}/legal/terms`,
 

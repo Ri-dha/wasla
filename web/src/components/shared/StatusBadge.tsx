@@ -14,6 +14,8 @@ export interface StatusStates {
   review: "pending" | "approved" | "rejected";
   /** Whether a creator has a connected, checked platform account. */
   verification: "verified" | "unverified";
+  /** Whether an account may sign in. */
+  user: "active" | "suspended";
 }
 
 export type StatusKind = keyof StatusStates;
@@ -67,6 +69,9 @@ export const STATUS: Record<StatusId, { tone: keyof typeof tones; label: I18nKey
 
   verification_verified: { tone: "success", label: "status.verification_verified" },
   verification_unverified: { tone: "ghost", label: "status.verification_unverified" },
+
+  user_active: { tone: "success", label: "status.user_active" },
+  user_suspended: { tone: "error", label: "status.user_suspended" },
 };
 
 type Props = {
