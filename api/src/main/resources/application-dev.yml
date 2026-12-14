@@ -1,0 +1,16 @@
+# Local development against `docker compose up` (see .env.example at the repo root).
+# These defaults are for a developer machine only; production reads every secret from the environment.
+spring:
+  datasource:
+    password: ${WASLA_DB_APP_PASSWORD:wasla_app_dev}
+  flyway:
+    password: ${WASLA_DB_OWNER_PASSWORD:wasla_dev}
+
+wasla:
+  security:
+    jwt-secret: ${WASLA_JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
+    secure-cookies: ${WASLA_SECURE_COOKIES:false}
+
+logging:
+  level:
+    iq.wasla: DEBUG
