@@ -4,6 +4,9 @@
 #     starts PostgreSQL 16 and SeaweedFS; run the API with ./mvnw spring-boot:run and the
 #     website with npm run dev.
 #   Whole stack in containers:  docker compose --profile app up -d --build
+#     the API runs in the prod profile and refuses to start with a missing secret or one of
+#     the dev defaults below; set real values in .env, or WASLA_SPRING_PROFILE=dev to try
+#     the stack on a developer machine.
 #
 # Settings come from .env (copy .env.example). Ports bind to 127.0.0.1 only.
 name: wasla
@@ -60,13 +63,15 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: ${WASLA_SPRING_PROFILE:-prod}
       WASLA_DB_URL: jdbc:postgresql://postgres:5432/wasla
       WASLA_DB_OWNER_USER: ${WASLA_DB_OWNER_USER:-wasla}
-      WASLA_DB_OWNER_PASSWORD: ${WASLA_DB_OWNER_PASSWORD:-wasla_dev}
+      # No dev fallbacks for the API's secrets: an unset value reaches the API empty and
+      # it fails at startup (see ProdSecretsGuard) instead of running on a published secret.
+      WASLA_DB_OWNER_PASSWORD: ${WASLA_DB_OWNER_PASSWORD:-}
       WASLA_DB_APP_USER: ${WASLA_DB_APP_USER:-wasla_app}
-      WASLA_DB_APP_PASSWORD: ${WASLA_DB_APP_PASSWORD:-wasla_app_dev}
-      WASLA_JWT_SECRET: ${WASLA_JWT_SECRET:-dev-only-jwt-secret-change-me-0123456789abcdef}
+      WASLA_DB_APP_PASSWORD: ${WASLA_DB_APP_PASSWORD:-}
+      WASLA_JWT_SECRET: ${WASLA_JWT_SECRET:-}
       WASLA_WEB_BASE_URL: ${WASLA_WEB_BASE_URL:-http://localhost:3000}
       WASLA_SECURE_COOKIES: ${WASLA_SECURE_COOKIES:-false}
       WASLA_S3_ENDPOINT: http://seaweedfs:8333

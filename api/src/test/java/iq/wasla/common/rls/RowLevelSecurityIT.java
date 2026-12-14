@@ -83,6 +83,33 @@ class RowLevelSecurityIT extends IntegrationTest {
     }
 
     @Test
+    void signedInUserCannotChangeOwnRoleStatusOrEmailVerification() {
+        RlsContext.asSystem(tx, () -> jdbc.update("update users set status = 'SUSPENDED' where id = ?", alice.getId()));
+        signInAs(alice, "BRAND");
+
+        for (String change : List.of("role = 'ADMIN'", "status = 'ACTIVE'", "email_verified_at = now()")) {
+            assertThatThrownBy(() -> tx.executeWithoutResult(s -> jdbc.update(
+                    "update users set " + change + " where id = ?", alice.getId())))
+                    .as(change)
+                    .rootCause().hasMessageContaining("only an admin or the system");
+        }
+
+        Integer renamed = tx.execute(s -> jdbc.update(
+                "update users set display_name = 'Alice', role = role where id = ?", alice.getId()));
+        assertThat(renamed).isOne();
+    }
+
+    @Test
+    void adminCanChangeAnotherUsersStatus() {
+        signInAs(alice, "ADMIN");
+
+        Integer updated = tx.execute(s -> jdbc.update(
+                "update users set status = 'SUSPENDED' where id = ?", bob.getId()));
+
+        assertThat(updated).isOne();
+    }
+
+    @Test
     void signedInUserCannotCreateUsersOrReadTokens() {
         signInAs(alice, "BRAND");
 

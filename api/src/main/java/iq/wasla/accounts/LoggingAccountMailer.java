@@ -3,13 +3,16 @@ package iq.wasla.accounts;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
  * Development mailer: renders the localised email and writes it to the log instead of
- * sending it, so the verification link can be copied from the API's console.
+ * sending it, so the verification link can be copied from the API's console. Never active in
+ * the prod profile: the link holds a live token and must not reach the logs there.
  */
 @Component
+@Profile("!prod")
 class LoggingAccountMailer implements AccountMailer {
 
     private static final Logger log = LoggerFactory.getLogger(LoggingAccountMailer.class);

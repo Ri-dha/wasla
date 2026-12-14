@@ -26,7 +26,10 @@ cd web && npm install && npm run dev   # website on http://localhost:3000
 
 The dev profile does not send email: the verification link is printed in the API's console.
 
-To run everything in containers instead: `docker compose --profile app up -d --build`.
+To run everything in containers instead: `docker compose --profile app up -d --build`. There the
+API runs in the prod profile: it refuses to start with a missing secret or a dev default from
+`.env.example`, and it never logs verification links. Set real secrets in `.env`, or set
+`WASLA_SPRING_PROFILE=dev` to try the stack on your own machine.
 
 ## Tests
 
