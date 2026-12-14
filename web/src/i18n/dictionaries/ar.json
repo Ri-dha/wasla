@@ -89,7 +89,9 @@
     "review_approved": "تمت الموافقة",
     "review_rejected": "مرفوض",
     "verification_verified": "موثّق",
-    "verification_unverified": "غير موثّق"
+    "verification_unverified": "غير موثّق",
+    "user_active": "نشط",
+    "user_suspended": "موقوف"
   },
   "nav": {
     "main": "التنقّل الرئيسي",

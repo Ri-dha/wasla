@@ -89,7 +89,9 @@
     "review_approved": "Approved",
     "review_rejected": "Rejected",
     "verification_verified": "Verified",
-    "verification_unverified": "Unverified"
+    "verification_unverified": "Unverified",
+    "user_active": "Active",
+    "user_suspended": "Suspended"
   },
   "nav": {
     "main": "Main",

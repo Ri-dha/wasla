@@ -89,7 +89,9 @@
     "review_approved": "پەسەندکرا",
     "review_rejected": "ڕەتکرایەوە",
     "verification_verified": "پشتڕاستکراوە",
-    "verification_unverified": "پشتڕاستنەکراوە"
+    "verification_unverified": "پشتڕاستنەکراوە",
+    "user_active": "چالاک",
+    "user_suspended": "ڕاگیراو"
   },
   "nav": {
     "main": "ڕێنیشاندەری سەرەکی",
