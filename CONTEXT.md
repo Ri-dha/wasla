@@ -8,6 +8,8 @@ The flow in one line: brief the Linear issue, build it in `api/` and `web/`, shi
 | [02_build](docs/stages/02_build/CONTEXT.md) | code, migrate, test the brief |
 | [03_ship](docs/stages/03_ship/CONTEXT.md) | pull request, CI, merge |
 
+Branches: work branches come from `dev` and merge back into `dev` by pull request; after every feature or large change, `dev` merges into `main` by its own pull request. `main` is what is released.
+
 The unit of work is one Linear issue (THE-n). Its record is `docs/work/THE-n-<slug>/CONTEXT.md`, copied from [the template](docs/_templates/issue/CONTEXT.md). The record's `status:` line is the state on disk: `briefed -> approved -> built -> in-review -> done`.
 
 Factory (stable, every issue): `docs/_shared/` (product specs, plan, conventions).

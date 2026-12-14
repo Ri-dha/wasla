@@ -16,7 +16,7 @@ Do NOT load: the full specs (the brief names the sections), other issues' record
 
 ## Process
 1. If the brief is missing or not `approved`, stop and say which.
-2. Branch from `main` (or the branch the brief names).
+2. Branch from `dev` (or the branch the brief names). Never branch from or commit to `main`.
 3. Build in the order: migration with RLS policies, entities and repositories, service, controller, then `npm run api:pull && npm run api:types`, then screens with all three languages.
 4. Write the tests the brief lists. Each new table gets an RLS test.
 5. Run the checks below. Record what changed and any deviation from the brief under "Built" in the brief, and set `status: built`.

@@ -30,6 +30,7 @@ Wasla (وصلة) is a brand-creator sponsorship marketplace for Iraq: a Spring B
 ## The rules
 
 - Nothing moves to the next stage until the last one's check passes.
+- Branch from `dev` and open pull requests into `dev`; `main` only takes pull requests from `dev`.
 - Every new table enables row-level security in its own migration: [tenancy-rls](docs/_shared/conventions/tenancy-rls.md).
 - Load only what a stage's contract lists. Don't read all of `docs/_shared/` at once.
 - Run `python -I docs/_tools/links.py . --skip api web infra` after editing anything under `docs/`.
