@@ -37,34 +37,26 @@ cd web && npm run lint && npm run typecheck && npm run build
 
 ## How tenancy works
 
-The API connects to PostgreSQL as `wasla_app`, a role that owns no tables and cannot bypass
-row-level security. Flyway migrates as the owner. At the start of every transaction the API sets
-`wasla.user_id`, `wasla.role` and `wasla.system` (see `RlsJpaTransactionManager`), and every table's
-policies read them through `app.current_user_id()`, `app.is_admin()` and `app.is_system()`.
-
-- Every new table needs `alter table ... enable row level security` and its policies in the same
-  migration, plus a test in `RowLevelSecurityIT` style.
-- Code that runs before a user is known (sign-up, login, token refresh, scheduled jobs) uses
-  `RlsContext.asSystem(tx, ...)`. Keep that to the accounts module and jobs.
+Every table uses PostgreSQL row-level security, and the API connects as a role that cannot bypass
+it. The rules every change follows: [docs/_shared/conventions/tenancy-rls.md](docs/_shared/conventions/tenancy-rls.md).
 
 ## Auth
 
-- `POST /api/v1/auth/signup` with role `BRAND` or `CREATOR`, `POST /api/v1/auth/login`.
-- A 15-minute JWT access token in the response body, kept in memory by the website.
-- A 30-day refresh token in an HttpOnly, SameSite=Strict cookie on `/api/v1/auth`, rotated on every
-  use. Replaying an old refresh token revokes all of that user's sessions.
-- Email verification links expire after 48 hours. Sign-up and login are rate limited.
-- The website reaches the API through a Next.js rewrite of `/api/*`, so the cookie is first-party.
+Email sign-up and login with a short-lived JWT and a rotating refresh cookie:
+[docs/_shared/conventions/auth.md](docs/_shared/conventions/auth.md).
 
 ## API client
 
 The website's types are generated from the API's OpenAPI spec:
-
-```sh
-cd web && npm run api:pull && npm run api:types   # with the API running
-```
+[docs/_shared/conventions/api-client.md](docs/_shared/conventions/api-client.md).
 
 ## Specs
 
-Requirement IDs in code and tests (FR-xx, NFR-xx) refer to the Wasla SRS. Work is tracked in the
-Linear project "Wasla".
+Requirement IDs in code and tests (FR-xx, NFR-xx) refer to the Wasla SRS. Snapshots of the BRD,
+PRD and SRS, the roadmap and the decisions so far are in [docs/_shared/](docs/_shared/plan/roadmap.md).
+Work is tracked in the Linear project "Wasla".
+
+## Working on Wasla with an agent
+
+Start at [AGENTS.md](AGENTS.md). Each Linear issue goes through the stages in [CONTEXT.md](CONTEXT.md):
+a brief, the build, then a pull request.
