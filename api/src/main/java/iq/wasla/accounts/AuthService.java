@@ -23,17 +23,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Sign-up, login, refresh-token rotation, logout and email verification (FR-01, FR-02,
- * NFR-05). These run before a user is known, so they use {@link RlsContext#asSystem}.
+ * Sign-up, login, refresh-token rotation, logout, email verification and password reset
+ * (FR-01, FR-02, NFR-05). These run before a user is known, so they use {@link RlsContext#asSystem}.
  */
 @Service
 public class AuthService {
 
     static final Duration VERIFICATION_TTL = Duration.ofHours(48);
+    static final Duration PASSWORD_RESET_TTL = Duration.ofHours(1);
 
     private final UserRepository users;
     private final RefreshTokenRepository refreshTokens;
     private final EmailVerificationTokenRepository verificationTokens;
+    private final PasswordResetTokenRepository passwordResetTokens;
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenIssuer accessTokens;
     private final AccountMailer mailer;
@@ -44,12 +46,14 @@ public class AuthService {
     private final String dummyHash;
 
     AuthService(UserRepository users, RefreshTokenRepository refreshTokens,
-            EmailVerificationTokenRepository verificationTokens, PasswordEncoder passwordEncoder,
+            EmailVerificationTokenRepository verificationTokens,
+            PasswordResetTokenRepository passwordResetTokens, PasswordEncoder passwordEncoder,
             AccessTokenIssuer accessTokens, AccountMailer mailer, RateLimiter rateLimiter,
             TransactionTemplate tx, WaslaSecurityProperties properties, Clock clock) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.verificationTokens = verificationTokens;
+        this.passwordResetTokens = passwordResetTokens;
         this.passwordEncoder = passwordEncoder;
         this.accessTokens = accessTokens;
         this.mailer = mailer;
@@ -187,6 +191,65 @@ public class AuthService {
         mailer.sendEmailVerification(pending.user(), verificationLink(pending.user(), pending.token()));
     }
 
+    /**
+     * Mails a reset link valid for one hour, if the email belongs to an active account. Unknown
+     * and suspended accounts get no mail and no error, and the rate limits count every request,
+     * so the caller cannot tell whether an account exists (FR-02, NFR-05).
+     */
+    public void forgotPassword(String rawEmail, String clientIp) {
+        String email = normalise(rawEmail);
+        rateLimiter.check("forgot:ip:" + clientIp, 10, Duration.ofHours(1));
+        rateLimiter.check("forgot:email:" + email, 3, Duration.ofHours(1));
+
+        record Pending(User user, String token) {
+        }
+        Pending pending = RlsContext.asSystem(tx, () -> {
+            User user = users.findByEmailIgnoreCase(email).orElse(null);
+            if (user == null || user.getStatus() != UserStatus.ACTIVE) {
+                return null;
+            }
+            String raw = Tokens.newToken();
+            passwordResetTokens.save(
+                    new PasswordResetToken(user.getId(), Tokens.hash(raw), clock.instant().plus(PASSWORD_RESET_TTL)));
+            return new Pending(user, raw);
+        });
+        if (pending != null) {
+            mailer.sendPasswordReset(pending.user(), passwordResetLink(pending.user(), pending.token()));
+        }
+    }
+
+    /**
+     * Sets a new password with an unused, unexpired reset token. The token and every other
+     * reset link of that user stop working, and all the user's refresh tokens are revoked, so
+     * whoever knew the old password is signed out everywhere (FR-02, NFR-05).
+     */
+    public void resetPassword(String rawToken, String newPassword, String clientIp) {
+        rateLimiter.check("reset:ip:" + clientIp, 10, Duration.ofMinutes(15));
+        String hash = Tokens.hash(rawToken);
+        Instant now = clock.instant();
+
+        boolean done = RlsContext.asSystem(tx, () -> {
+            // The row lock makes "works once" hold for two requests that arrive together.
+            PasswordResetToken token = passwordResetTokens.findByTokenHashForUpdate(hash).orElse(null);
+            if (token == null || !token.isUsable(now)) {
+                return false;
+            }
+            User user = users.findById(token.getUserId()).orElse(null);
+            // Suspended after the link was mailed: same answer as a bad token, and the token stays unused.
+            if (user == null || user.getStatus() != UserStatus.ACTIVE) {
+                return false;
+            }
+            user.changePassword(passwordEncoder.encode(newPassword));
+            token.markUsed(now);
+            passwordResetTokens.markAllUsedForUser(user.getId(), now);
+            refreshTokens.revokeAllForUser(user.getId(), now);
+            return true;
+        });
+        if (!done) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_token", "This link is invalid or has expired");
+        }
+    }
+
     private String issueRefreshToken(UUID userId) {
         String raw = Tokens.newToken();
         refreshTokens.save(new RefreshToken(userId, Tokens.hash(raw), clock.instant().plus(properties.refreshTokenTtl())));
@@ -205,6 +268,11 @@ public class AuthService {
 
     private String verificationLink(User user, String token) {
         return properties.webBaseUrl() + "/" + user.getLocale().name() + "/verify-email?token="
+                + URLEncoder.encode(token, StandardCharsets.UTF_8);
+    }
+
+    private String passwordResetLink(User user, String token) {
+        return properties.webBaseUrl() + "/" + user.getLocale().name() + "/reset-password?token="
                 + URLEncoder.encode(token, StandardCharsets.UTF_8);
     }
 

@@ -29,6 +29,14 @@ public final class AuthDtos {
     public record VerifyEmailRequest(@NotBlank @Size(max = 128) String token) {
     }
 
+    public record ForgotPasswordRequest(@NotBlank @Email @Size(max = 254) String email) {
+    }
+
+    public record ResetPasswordRequest(
+            @NotBlank @Size(max = 128) String token,
+            @NotBlank @Size(min = 8, max = 128) String password) {
+    }
+
     public record UserView(
             UUID id,
             String email,
