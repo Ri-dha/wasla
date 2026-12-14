@@ -41,6 +41,11 @@ wasla:
     resend-base-url: https://api.resend.com
     timeout: 5s
     retry-backoff: 500ms
+    # Email is sent off the request thread: a few workers and a bounded queue. When the queue
+    # is full the email is dropped with a warning; shutdown waits this long for queued email.
+    send-threads: 2
+    send-queue: 100
+    shutdown-wait: 10s
 
 management:
   endpoints:

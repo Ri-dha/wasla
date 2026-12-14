@@ -11,6 +11,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param resendBaseUrl  Resend API root, overridable for tests
  * @param timeout        connect and read timeout of one attempt
  * @param retryBackoff   wait before the second attempt; doubled before the third
+ * @param sendThreads    worker threads that send email off the request thread
+ * @param sendQueue      emails that may wait for a worker; beyond this they are dropped
+ * @param shutdownWait   how long shutdown waits for queued emails to go out
  */
 @ConfigurationProperties("wasla.mail")
 public record MailProperties(
@@ -19,7 +22,10 @@ public record MailProperties(
         String resendApiKey,
         String resendBaseUrl,
         Duration timeout,
-        Duration retryBackoff) {
+        Duration retryBackoff,
+        Integer sendThreads,
+        Integer sendQueue,
+        Duration shutdownWait) {
 
     public enum Provider {
         /** Write the email to the log instead of sending it. Never used in the prod profile. */
@@ -43,6 +49,15 @@ public record MailProperties(
         if (retryBackoff == null) {
             retryBackoff = Duration.ofMillis(500);
         }
+        if (sendThreads == null || sendThreads < 1) {
+            sendThreads = 2;
+        }
+        if (sendQueue == null || sendQueue < 0) {
+            sendQueue = 100;
+        }
+        if (shutdownWait == null) {
+            shutdownWait = Duration.ofSeconds(10);
+        }
     }
 
     /** Keeps the API key out of logs and error messages. */
@@ -50,6 +65,7 @@ public record MailProperties(
     public String toString() {
         return "MailProperties[provider=" + provider + ", from=" + from + ", resendApiKey="
                 + (resendApiKey == null || resendApiKey.isBlank() ? "<unset>" : "<set>")
-                + ", resendBaseUrl=" + resendBaseUrl + ", timeout=" + timeout + ", retryBackoff=" + retryBackoff + "]";
+                + ", resendBaseUrl=" + resendBaseUrl + ", timeout=" + timeout + ", retryBackoff=" + retryBackoff
+                + ", sendThreads=" + sendThreads + ", sendQueue=" + sendQueue + ", shutdownWait=" + shutdownWait + "]";
     }
 }

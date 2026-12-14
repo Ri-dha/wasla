@@ -68,7 +68,7 @@ class ResendEmailSenderTest {
 
     private static MailProperties properties(String baseUrl) {
         return new MailProperties(MailProperties.Provider.RESEND, "Wasla <no-reply@wasla.test>", API_KEY, baseUrl,
-                Duration.ofSeconds(2), Duration.ofMillis(5));
+                Duration.ofSeconds(2), Duration.ofMillis(5), null, null, null);
     }
 
     private void respondWith(Integer... codes) {

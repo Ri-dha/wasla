@@ -1,7 +1,10 @@
 package iq.wasla.common.mail;
 
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Condition;
@@ -11,6 +14,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
 import org.springframework.core.type.AnnotatedTypeMetadata;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.util.StringUtils;
 
 /**
@@ -25,11 +29,49 @@ import org.springframework.util.StringUtils;
  * </ul>
  */
 @Configuration(proxyBeanMethods = false)
-class MailConfig {
+public class MailConfig {
 
     private static final Logger log = LoggerFactory.getLogger(MailConfig.class);
 
     private static final String PROVIDER = "wasla.mail.provider";
+
+    /** Bean name of the executor that sends email off the request thread. */
+    public static final String MAIL_TASK_EXECUTOR = "mailTaskExecutor";
+
+    /**
+     * A small bounded pool, so a slow or failing provider never holds a request. When every
+     * worker is busy and the queue is full, {@code execute} throws
+     * {@link org.springframework.core.task.TaskRejectedException} instead of blocking; the
+     * caller logs and drops the email. Workers inherit the submitting thread's MDC, so the
+     * correlation id and user id stay on their log lines. On shutdown, queued emails get
+     * {@code wasla.mail.shutdown-wait} to go out.
+     */
+    @Bean(MAIL_TASK_EXECUTOR)
+    ThreadPoolTaskExecutor mailTaskExecutor(MailProperties properties) {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setThreadNamePrefix("mail-");
+        executor.setCorePoolSize(properties.sendThreads());
+        executor.setMaxPoolSize(properties.sendThreads());
+        executor.setQueueCapacity(properties.sendQueue());
+        executor.setTaskDecorator(MailConfig::withCallerMdc);
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationMillis(properties.shutdownWait().toMillis());
+        return executor;
+    }
+
+    private static Runnable withCallerMdc(Runnable task) {
+        Map<String, String> mdc = MDC.getCopyOfContextMap();
+        return () -> {
+            if (mdc != null) {
+                MDC.setContextMap(mdc);
+            }
+            try {
+                task.run();
+            } finally {
+                MDC.clear();
+            }
+        };
+    }
 
     @Bean
     @Profile("!prod")
