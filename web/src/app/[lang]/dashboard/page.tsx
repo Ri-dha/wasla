@@ -19,7 +19,7 @@ export default function DashboardPage() {
   }, [status, router, locale]);
 
   if (status !== "signedIn" || !user) {
-    return <p className="text-muted-foreground">{t("common.loading")}</p>;
+    return <p className="text-base-content/70">{t("common.loading")}</p>;
   }
 
   const isBrand = user.role === "BRAND";
@@ -29,7 +29,7 @@ export default function DashboardPage() {
       <h1 className="text-3xl font-bold">{t("dashboard.welcome", { name: user.displayName ?? "" })}</h1>
 
       {!user.emailVerified && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-300 bg-accent p-4">
+        <div role="status" className="alert alert-warning alert-soft flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm">{notice ?? t("dashboard.verifyBanner")}</p>
           <Button
             variant="outline"
@@ -47,16 +47,16 @@ export default function DashboardPage() {
       <Card className="space-y-3">
         <CardTitle>{t("dashboard.title")}</CardTitle>
         <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
-          <dt className="text-muted-foreground">{t("dashboard.accountType")}</dt>
+          <dt className="text-base-content/70">{t("dashboard.accountType")}</dt>
           <dd>{isBrand ? t("auth.roleBrand") : t("auth.roleCreator")}</dd>
-          <dt className="text-muted-foreground">{t("auth.email")}</dt>
+          <dt className="text-base-content/70">{t("auth.email")}</dt>
           <dd>
             <bdi dir="ltr">{user.email}</bdi>
           </dd>
-          <dt className="text-muted-foreground">{t("dashboard.sampleBudget")}</dt>
+          <dt className="text-base-content/70">{t("dashboard.sampleBudget")}</dt>
           <dd>{formatIqd(2_500_000, locale)}</dd>
         </dl>
-        <p className="text-muted-foreground">{isBrand ? t("dashboard.brandNext") : t("dashboard.creatorNext")}</p>
+        <p className="text-base-content/70">{isBrand ? t("dashboard.brandNext") : t("dashboard.creatorNext")}</p>
       </Card>
     </div>
   );

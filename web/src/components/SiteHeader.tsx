@@ -11,7 +11,7 @@ export function SiteHeader() {
   const { status, logout } = useAuth();
 
   return (
-    <header className="border-b border-border">
+    <header className="border-b border-base-300">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
         <Link href={`/${locale}`} className="text-xl font-bold text-primary">
           {t("common.appName")}

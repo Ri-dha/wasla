@@ -14,7 +14,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
     <div className="space-y-12">
       <section className="space-y-5 text-start">
         <h1 className="text-4xl font-bold leading-tight">{home.title}</h1>
-        <p className="max-w-2xl text-lg text-muted-foreground">{home.subtitle}</p>
+        <p className="max-w-2xl text-lg text-base-content/70">{home.subtitle}</p>
         <div className="flex flex-wrap gap-3">
           <Link href={`/${lang}/signup?role=BRAND`} className={buttonVariants({ size: "lg" })}>
             {home.ctaBrand}
@@ -27,11 +27,11 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardTitle>{home.forBrands}</CardTitle>
-          <p className="mt-2 text-muted-foreground">{home.forBrandsBody}</p>
+          <p className="mt-2 text-base-content/70">{home.forBrandsBody}</p>
         </Card>
         <Card>
           <CardTitle>{home.forCreators}</CardTitle>
-          <p className="mt-2 text-muted-foreground">{home.forCreatorsBody}</p>
+          <p className="mt-2 text-base-content/70">{home.forCreatorsBody}</p>
         </Card>
       </section>
     </div>

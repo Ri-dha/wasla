@@ -29,7 +29,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const dictionary = await getDictionary(lang);
 
   return (
-    <html lang={lang} dir={dirOf(lang)} className={`${arabic.variable} ${latin.variable} h-full antialiased`}>
+    <html lang={lang} dir={dirOf(lang)} data-theme="wasla" className={`${arabic.variable} ${latin.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <I18nProvider locale={lang} dictionary={dictionary}>
           <AuthProvider>

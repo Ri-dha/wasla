@@ -26,7 +26,7 @@ export function LanguageSwitcher() {
           const rest = pathname.split("/").slice(2).join("/");
           router.push(`/${next}${rest ? `/${rest}` : ""}${window.location.search}`);
         }}
-        className="h-9 rounded-md border border-border bg-background px-2 text-sm"
+        className="select select-sm w-auto"
       >
         {locales.map((l) => (
           <option key={l} value={l} lang={l}>

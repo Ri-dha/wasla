@@ -25,7 +25,7 @@ export function Field({
       <Label htmlFor={id}>{label}</Label>
       <Input id={id} name={name} aria-invalid={invalid} aria-describedby={hint ? `${id}-hint` : undefined} {...props} />
       {hint && (
-        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+        <p id={`${id}-hint`} className="text-xs text-base-content/70">
           {hint}
         </p>
       )}
@@ -36,7 +36,7 @@ export function Field({
 export function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+    <p role="alert" className="alert alert-error alert-soft text-sm">
       {message}
     </p>
   );

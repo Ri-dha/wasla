@@ -49,7 +49,7 @@ export default function LoginPage() {
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? t("common.loading") : t("auth.submitLogin")}
         </Button>
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-sm text-base-content/70">
           {t("auth.noAccount")}{" "}
           <Link href={`/${locale}/signup`} className="font-medium text-primary hover:underline">
             {t("common.signUp")}
