@@ -127,4 +127,48 @@ class EmailTemplatesTest {
         assertThatThrownBy(() -> templates.render("verify", Locale.ENGLISH, Map.of("link", LINK, "hours", "48")))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("name");
     }
+
+    private static final String RESET_LINK = "http://localhost:3000/en/reset-password?token=reset456";
+
+    private RenderedEmail reset(String language, String name) {
+        return templates.render("reset", Locale.forLanguageTag(language), Map.of("name", name, "link", RESET_LINK));
+    }
+
+    @Test
+    void rendersThePasswordResetInEnglish() {
+        RenderedEmail email = reset("en", "Sara");
+
+        assertThat(email.subject()).isEqualTo("Reset your Wasla password");
+        assertThat(email.textBody()).contains("Hi Sara,").contains("1 hour").contains(RESET_LINK)
+                .contains("Your password has not been changed").doesNotContain("{");
+        assertThat(email.htmlBody()).contains("<html lang=\"en\" dir=\"ltr\">").contains("Choose a new password")
+                .contains("<a href=\"" + RESET_LINK + "\"").doesNotContain("dir=\"rtl\"").doesNotContain("{");
+    }
+
+    @Test
+    void rendersThePasswordResetInArabicRightToLeft() {
+        RenderedEmail email = reset("ar", "سارة");
+
+        assertThat(email.subject()).isEqualTo("إعادة تعيين كلمة المرور في وصلة");
+        assertThat(email.textBody()).contains("مرحباً سارة،").contains("ساعة واحدة").contains(RESET_LINK)
+                .contains("لم يتم تغيير كلمة المرور").doesNotContain("{");
+        assertThat(email.htmlBody()).contains("<html lang=\"ar\" dir=\"rtl\">").contains("<body dir=\"rtl\"")
+                .contains("اختيار كلمة مرور جديدة").contains("<a href=\"" + RESET_LINK + "\"");
+    }
+
+    @Test
+    void rendersThePasswordResetInKurdishSoraniRightToLeft() {
+        RenderedEmail email = reset("ckb", "سارا");
+
+        assertThat(email.subject()).isEqualTo("وشەی نهێنیی وەسڵە نوێ بکەرەوە");
+        assertThat(email.textBody()).contains("سڵاو سارا،").contains("یەک کاتژمێر").contains(RESET_LINK)
+                .contains("وشەی نهێنییەکەت نەگۆڕدراوە").doesNotContain("{");
+        assertThat(email.htmlBody()).contains("<html lang=\"ckb\" dir=\"rtl\">").contains("<body dir=\"rtl\"")
+                .contains("هەڵبژاردنی وشەی نهێنیی نوێ").contains("<a href=\"" + RESET_LINK + "\"");
+    }
+
+    @Test
+    void thePasswordResetEscapesTheDisplayName() {
+        assertThat(reset("ar", "<b>x</b>").htmlBody()).doesNotContain("<b>x</b>").contains("&lt;b&gt;x&lt;/b&gt;");
+    }
 }
