@@ -93,14 +93,14 @@ class AuthController {
     @PostMapping("/forgot-password")
     @ResponseStatus(HttpStatus.ACCEPTED)
     void forgotPassword(@Valid @RequestBody ForgotPasswordRequest body, HttpServletRequest request) {
-        auth.forgotPassword(body.email(), request.getRemoteAddr());
+        auth.forgotPassword(body.email(), clientAddresses.resolve(request));
     }
 
     /** FR-02: sets a new password with the token from the reset link and signs out every session. */
     @PostMapping("/reset-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void resetPassword(@Valid @RequestBody ResetPasswordRequest body, HttpServletRequest request) {
-        auth.resetPassword(body.token(), body.password(), request.getRemoteAddr());
+        auth.resetPassword(body.token(), body.password(), clientAddresses.resolve(request));
     }
 
     private AuthResponse respond(AuthService.Session session, HttpServletResponse response) {
