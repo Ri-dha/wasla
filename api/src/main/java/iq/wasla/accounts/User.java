@@ -87,6 +87,10 @@ public class User extends BaseEntity {
         }
     }
 
+    public void changePassword(String newPasswordHash) {
+        passwordHash = newPasswordHash;
+    }
+
     public void suspend() {
         status = UserStatus.SUSPENDED;
     }

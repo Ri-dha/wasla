@@ -7,7 +7,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 import iq.wasla.accounts.AuthDtos.AuthResponse;
+import iq.wasla.accounts.AuthDtos.ForgotPasswordRequest;
 import iq.wasla.accounts.AuthDtos.LoginRequest;
+import iq.wasla.accounts.AuthDtos.ResetPasswordRequest;
 import iq.wasla.accounts.AuthDtos.SignupRequest;
 import iq.wasla.accounts.AuthDtos.UserView;
 import iq.wasla.accounts.AuthDtos.VerifyEmailRequest;
@@ -82,6 +84,23 @@ class AuthController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     void resendVerification() {
         auth.resendVerification(CurrentUser.id());
+    }
+
+    /**
+     * FR-02: mails a password reset link if the email belongs to an account. The answer is the
+     * same 202 with no body either way, so it cannot be used to find out who has an account.
+     */
+    @PostMapping("/forgot-password")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void forgotPassword(@Valid @RequestBody ForgotPasswordRequest body, HttpServletRequest request) {
+        auth.forgotPassword(body.email(), request.getRemoteAddr());
+    }
+
+    /** FR-02: sets a new password with the token from the reset link and signs out every session. */
+    @PostMapping("/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void resetPassword(@Valid @RequestBody ResetPasswordRequest body, HttpServletRequest request) {
+        auth.resetPassword(body.token(), body.password(), request.getRemoteAddr());
     }
 
     private AuthResponse respond(AuthService.Session session, HttpServletResponse response) {
