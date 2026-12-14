@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import iq.wasla.common.mail.EmailSender;
+import iq.wasla.common.mail.EmailTemplates;
 import iq.wasla.common.mail.MailSendException;
 
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,7 @@ class TemplatedAccountMailerTest {
     @Test
     void sendsTheVerificationEmailInTheUsersLanguage() {
         EmailSender sender = (to, subject, text, html) -> sent.add(new Sent(to, subject, text, html));
-        TemplatedAccountMailer mailer = new TemplatedAccountMailer(messages(), sender);
+        TemplatedAccountMailer mailer = new TemplatedAccountMailer(new EmailTemplates(messages()), sender);
 
         mailer.sendEmailVerification(user(UiLocale.ar), LINK);
         mailer.sendEmailVerification(user(UiLocale.en), LINK);
@@ -50,9 +51,11 @@ class TemplatedAccountMailerTest {
         assertThat(sent).hasSize(2);
         assertThat(sent.get(0).to()).isEqualTo("sara@example.com");
         assertThat(sent.get(0).subject()).contains("وصلة");
-        assertThat(sent.get(0).text()).contains("Sara").contains(LINK);
+        assertThat(sent.get(0).text()).contains("Sara").contains(LINK).contains("48");
+        assertThat(sent.get(0).html()).contains("dir=\"rtl\"").contains("Sara");
         assertThat(sent.get(1).subject()).isEqualTo("Confirm your email for Wasla");
-        assertThat(sent.get(1).text()).contains("Sara").contains(LINK);
+        assertThat(sent.get(1).text()).contains("Sara").contains(LINK).contains("48 hours");
+        assertThat(sent.get(1).html()).contains("dir=\"ltr\"").contains("href=\"" + LINK + "\"");
     }
 
     @Test
@@ -60,11 +63,11 @@ class TemplatedAccountMailerTest {
         EmailSender failing = (to, subject, text, html) -> {
             throw new MailSendException("Resend did not accept the email after 3 attempts: HTTP 500");
         };
-        TemplatedAccountMailer mailer = new TemplatedAccountMailer(messages(), failing);
+        TemplatedAccountMailer mailer = new TemplatedAccountMailer(new EmailTemplates(messages()), failing);
 
         assertThatCode(() -> mailer.sendEmailVerification(user(UiLocale.ckb), LINK)).doesNotThrowAnyException();
 
-        assertThat(output.getAll()).contains("Verification email not sent").contains("HTTP 500");
+        assertThat(output.getAll()).contains("Email 'verify' not sent").contains("HTTP 500");
         assertThat(output.getAll()).doesNotContain("live-token-abc").doesNotContain("sara@example.com");
     }
 }
