@@ -1,5 +1,6 @@
 package iq.wasla.common.security;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.security.core.Authentication;
@@ -13,10 +14,15 @@ public final class CurrentUser {
     }
 
     public static UUID id() {
+        return find().orElseThrow(() -> new IllegalStateException("No signed-in user"));
+    }
+
+    /** The signed-in user's id, or empty for an anonymous request or system work (a scheduled job). */
+    public static Optional<UUID> find() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof Jwt jwt) {
-            return UUID.fromString(jwt.getSubject());
+            return Optional.of(UUID.fromString(jwt.getSubject()));
         }
-        throw new IllegalStateException("No signed-in user");
+        return Optional.empty();
     }
 }

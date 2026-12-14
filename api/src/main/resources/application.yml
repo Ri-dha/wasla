@@ -32,6 +32,9 @@ wasla:
     refresh-token-ttl: 30d
     secure-cookies: ${WASLA_SECURE_COOKIES:true}
     web-base-url: ${WASLA_WEB_BASE_URL:http://localhost:3000}
+    # CIDR ranges of the proxies in front of the API. Only they are believed about
+    # X-Forwarded-* headers (see ClientAddressResolver). Empty: believe nobody, use the peer address.
+    trusted-proxies: ${WASLA_TRUSTED_PROXIES:}
 
 management:
   endpoints:
