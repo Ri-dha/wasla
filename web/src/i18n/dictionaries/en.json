@@ -198,5 +198,26 @@
     "closingBody": "Sign-up takes a few minutes. Choose Brand or Creator when you create your account.",
     "closingCta": "Create an account",
     "closingLogin": "Log in"
+  },
+  "reset": {
+    "title": "Reset your password",
+    "forgotTitle": "Forgot your password?",
+    "forgotBody": "Enter your email and we'll send a reset link. For privacy we show the same message whether or not the email has an account.",
+    "send": "Send reset link",
+    "backToLogin": "Back to log in",
+    "sentTitle": "Check your inbox",
+    "sentBody": "If that email has an account, we sent a link to reset the password. The link works once and for 1 hour.",
+    "chooseTitle": "Choose a new password",
+    "chooseBody": "Saving a new password signs you out on every device.",
+    "newPassword": "New password",
+    "repeatPassword": "Repeat new password",
+    "save": "Save password",
+    "tooShort": "Use at least 8 characters.",
+    "mismatch": "The two passwords don't match.",
+    "doneTitle": "Your password is changed",
+    "doneBody": "You are signed out on every device. Log in with your new password.",
+    "invalidTitle": "This link has expired",
+    "invalidBody": "Reset links work once and for 1 hour. Ask for a new one.",
+    "requestNew": "Send a new link"
   }
 }
