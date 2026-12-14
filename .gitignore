@@ -1,0 +1,16 @@
+.env
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# api
+api/target/
+api/logs/
+
+# web
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+web/*.tsbuildinfo

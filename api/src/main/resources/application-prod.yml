@@ -1,0 +1,12 @@
+server:
+  forward-headers-strategy: framework
+  shutdown: graceful
+
+management:
+  server:
+    # Metrics and health on a port that the reverse proxy does not expose.
+    port: 8081
+
+springdoc:
+  swagger-ui:
+    enabled: false
