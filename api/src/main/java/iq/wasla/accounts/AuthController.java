@@ -13,6 +13,7 @@ import iq.wasla.accounts.AuthDtos.UserView;
 import iq.wasla.accounts.AuthDtos.VerifyEmailRequest;
 import iq.wasla.common.security.CurrentUser;
 import iq.wasla.common.security.WaslaSecurityProperties;
+import iq.wasla.common.web.ClientAddressResolver;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -33,22 +34,24 @@ class AuthController {
 
     private final AuthService auth;
     private final WaslaSecurityProperties properties;
+    private final ClientAddressResolver clientAddresses;
 
-    AuthController(AuthService auth, WaslaSecurityProperties properties) {
+    AuthController(AuthService auth, WaslaSecurityProperties properties, ClientAddressResolver clientAddresses) {
         this.auth = auth;
         this.properties = properties;
+        this.clientAddresses = clientAddresses;
     }
 
     /** FR-01: sign up as a Brand or a Creator. Sends a verification email (FR-02). */
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.CREATED)
     AuthResponse signup(@Valid @RequestBody SignupRequest body, HttpServletRequest request, HttpServletResponse response) {
-        return respond(auth.signup(body, request.getRemoteAddr()), response);
+        return respond(auth.signup(body, clientAddresses.resolve(request)), response);
     }
 
     @PostMapping("/login")
     AuthResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
-        return respond(auth.login(body, request.getRemoteAddr()), response);
+        return respond(auth.login(body, clientAddresses.resolve(request)), response);
     }
 
     /** Exchanges the refresh cookie for a new access token and a new refresh cookie. */
