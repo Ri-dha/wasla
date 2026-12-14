@@ -1,33 +1,42 @@
-import { cva, type VariantProps } from "class-variance-authority";
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-// shadcn/ui-style button, kept local so it can be restyled freely.
-export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        outline: "border border-border bg-background hover:bg-muted",
-        ghost: "hover:bg-muted",
-        link: "text-primary underline-offset-4 hover:underline",
-      },
-      size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 px-3",
-        lg: "h-11 px-6 text-base",
-      },
-    },
-    defaultVariants: { variant: "default", size: "default" },
-  },
-);
+// daisyUI `btn`. The default size is raised to 44px so it is a comfortable touch target.
+const variants = {
+  default: "btn-primary",
+  secondary: "btn-secondary",
+  outline: "btn-outline",
+  ghost: "btn-ghost",
+  link: "btn-link",
+  danger: "btn-error",
+} as const;
+
+const sizes = {
+  default: "min-h-11",
+  sm: "btn-sm min-h-9",
+  lg: "btn-lg",
+} as const;
+
+export interface ButtonVariantProps {
+  variant?: keyof typeof variants | null;
+  size?: keyof typeof sizes | null;
+  /** Full width. */
+  block?: boolean;
+  className?: string;
+}
+
+/** Class names for a button; use it on a `<Link>` that should look like one. */
+export function buttonVariants({ variant, size, block, className }: ButtonVariantProps = {}): string {
+  return cn("btn", variants[variant ?? "default"], sizes[size ?? "default"], block && "btn-block", className);
+}
 
 export function Button({
   className,
   variant,
   size,
+  block,
+  type = "button",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof buttonVariants>) {
-  return <button className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+}: ButtonHTMLAttributes<HTMLButtonElement> & ButtonVariantProps) {
+  return <button type={type} className={buttonVariants({ variant, size, block, className })} {...props} />;
 }

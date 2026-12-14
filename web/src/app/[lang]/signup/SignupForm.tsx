@@ -45,7 +45,7 @@ export function SignupForm() {
   ];
 
   return (
-    <Card className="mx-auto max-w-md">
+    <Card className="mx-auto w-full max-w-md">
       <CardTitle>{t("auth.signupTitle")}</CardTitle>
       <form onSubmit={onSubmit} className="mt-6 space-y-5" noValidate>
         <fieldset className="space-y-2">
@@ -55,8 +55,8 @@ export function SignupForm() {
               <label
                 key={r.value}
                 className={cn(
-                  "cursor-pointer rounded-md border p-3 text-start has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-                  role === r.value ? "border-primary bg-primary/5" : "border-border",
+                  "cursor-pointer rounded-md border p-3 text-start has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary",
+                  role === r.value ? "border-primary bg-primary/5" : "border-base-300",
                 )}
               >
                 <input
@@ -68,7 +68,7 @@ export function SignupForm() {
                   className="sr-only"
                 />
                 <span className="block font-medium">{r.label}</span>
-                <span className="block text-xs text-muted-foreground">{r.hint}</span>
+                <span className="block text-xs text-base-content/70">{r.hint}</span>
               </label>
             ))}
           </div>
@@ -96,7 +96,7 @@ export function SignupForm() {
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? t("common.loading") : t("auth.submitSignup")}
         </Button>
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-sm text-base-content/70">
           {t("auth.haveAccount")}{" "}
           <Link href={`/${locale}/login`} className="font-medium text-primary hover:underline">
             {t("common.signIn")}

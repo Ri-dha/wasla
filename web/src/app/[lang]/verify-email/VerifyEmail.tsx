@@ -39,9 +39,9 @@ export function VerifyEmail() {
   }, [state, authStatus]);
 
   return (
-    <Card className="mx-auto max-w-md space-y-4">
+    <Card className="mx-auto w-full max-w-md space-y-4">
       <CardTitle>{t("verify.title")}</CardTitle>
-      {state === "verifying" && <p className="text-muted-foreground">{t("verify.verifying")}</p>}
+      {state === "verifying" && <p className="text-base-content/70">{t("verify.verifying")}</p>}
       {state === "done" && <p>{t("verify.success")}</p>}
       {state === "failed" && <FormError message={token ? tError(problem?.code) : t("verify.missingToken")} />}
       {state !== "verifying" && (

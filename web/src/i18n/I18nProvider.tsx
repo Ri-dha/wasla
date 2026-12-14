@@ -5,13 +5,13 @@ import { dirOf, type Locale } from "./config";
 import type { Dictionary } from "./dictionaries";
 
 type Section = keyof Dictionary;
-type Key = { [S in Section]: `${S}.${Extract<keyof Dictionary[S], string>}` }[Section];
+export type I18nKey = { [S in Section]: `${S}.${Extract<keyof Dictionary[S], string>}` }[Section];
 
 interface I18n {
   locale: Locale;
   dir: "rtl" | "ltr";
   /** Looks up "section.key" and fills {placeholders}. */
-  t: (key: Key, values?: Record<string, string | number>) => string;
+  t: (key: I18nKey, values?: Record<string, string | number>) => string;
   /** Translates an API error code, falling back to the generic message. */
   tError: (code: string | undefined) => string;
 }
