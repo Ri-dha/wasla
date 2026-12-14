@@ -74,6 +74,9 @@ services:
       WASLA_JWT_SECRET: ${WASLA_JWT_SECRET:-}
       WASLA_WEB_BASE_URL: ${WASLA_WEB_BASE_URL:-http://localhost:3000}
       WASLA_SECURE_COOKIES: ${WASLA_SECURE_COOKIES:-false}
+      # Email through Resend. With no key the prod profile sends nothing and logs only the skip.
+      WASLA_MAIL_FROM: ${WASLA_MAIL_FROM:-}
+      WASLA_RESEND_API_KEY: ${WASLA_RESEND_API_KEY:-}
       WASLA_S3_ENDPOINT: http://seaweedfs:8333
       WASLA_S3_ACCESS_KEY: ${WASLA_S3_ACCESS_KEY:-wasla_dev}
       WASLA_S3_SECRET_KEY: ${WASLA_S3_SECRET_KEY:-wasla_dev_secret}

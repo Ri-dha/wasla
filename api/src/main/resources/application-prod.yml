@@ -13,6 +13,10 @@ wasla:
     # (Docker) network. Narrow this to the real proxy addresses if the API is ever reachable
     # from other hosts on a private network.
     trusted-proxies: ${WASLA_TRUSTED_PROXIES:127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
+  mail:
+    # Resend when WASLA_RESEND_API_KEY and WASLA_MAIL_FROM are set; otherwise nothing is sent and
+    # only the skip is logged. "log" is refused in prod: email bodies carry live tokens.
+    provider: ${WASLA_MAIL_PROVIDER:resend}
 
 management:
   server:
