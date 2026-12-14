@@ -1,6 +1,18 @@
 server:
-  forward-headers-strategy: framework
+  # Not "framework" or "native": both let Spring/Tomcat rewrite the remote address (and scheme
+  # and host) from X-Forwarded-* before our code runs, and "framework" believes any peer, so a
+  # client could spoof its address and dodge the per-IP rate limit (NFR-05).
+  # TrustedForwardedHeaderFilter does the job instead: it applies forwarded scheme/host only
+  # when the direct peer is in wasla.security.trusted-proxies and strips the headers otherwise.
+  forward-headers-strategy: none
   shutdown: graceful
+
+wasla:
+  security:
+    # The reverse proxy and the Next.js container reach the API from loopback or a private
+    # (Docker) network. Narrow this to the real proxy addresses if the API is ever reachable
+    # from other hosts on a private network.
+    trusted-proxies: ${WASLA_TRUSTED_PROXIES:127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
 
 management:
   server:

@@ -15,6 +15,7 @@ import iq.wasla.accounts.AuthDtos.UserView;
 import iq.wasla.accounts.AuthDtos.VerifyEmailRequest;
 import iq.wasla.common.security.CurrentUser;
 import iq.wasla.common.security.WaslaSecurityProperties;
+import iq.wasla.common.web.ClientAddressResolver;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -35,22 +36,24 @@ class AuthController {
 
     private final AuthService auth;
     private final WaslaSecurityProperties properties;
+    private final ClientAddressResolver clientAddresses;
 
-    AuthController(AuthService auth, WaslaSecurityProperties properties) {
+    AuthController(AuthService auth, WaslaSecurityProperties properties, ClientAddressResolver clientAddresses) {
         this.auth = auth;
         this.properties = properties;
+        this.clientAddresses = clientAddresses;
     }
 
     /** FR-01: sign up as a Brand or a Creator. Sends a verification email (FR-02). */
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.CREATED)
     AuthResponse signup(@Valid @RequestBody SignupRequest body, HttpServletRequest request, HttpServletResponse response) {
-        return respond(auth.signup(body, request.getRemoteAddr()), response);
+        return respond(auth.signup(body, clientAddresses.resolve(request)), response);
     }
 
     @PostMapping("/login")
     AuthResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
-        return respond(auth.login(body, request.getRemoteAddr()), response);
+        return respond(auth.login(body, clientAddresses.resolve(request)), response);
     }
 
     /** Exchanges the refresh cookie for a new access token and a new refresh cookie. */
@@ -90,14 +93,14 @@ class AuthController {
     @PostMapping("/forgot-password")
     @ResponseStatus(HttpStatus.ACCEPTED)
     void forgotPassword(@Valid @RequestBody ForgotPasswordRequest body, HttpServletRequest request) {
-        auth.forgotPassword(body.email(), request.getRemoteAddr());
+        auth.forgotPassword(body.email(), clientAddresses.resolve(request));
     }
 
     /** FR-02: sets a new password with the token from the reset link and signs out every session. */
     @PostMapping("/reset-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void resetPassword(@Valid @RequestBody ResetPasswordRequest body, HttpServletRequest request) {
-        auth.resetPassword(body.token(), body.password(), request.getRemoteAddr());
+        auth.resetPassword(body.token(), body.password(), clientAddresses.resolve(request));
     }
 
     private AuthResponse respond(AuthService.Session session, HttpServletResponse response) {
