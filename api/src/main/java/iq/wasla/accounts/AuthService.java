@@ -117,6 +117,17 @@ public class AuthService {
     /**
      * Rotates a refresh token. Presenting a token that was already rotated or revoked means it
      * may have been stolen, so every session of that user is revoked.
+     *
+     * <p>The token row is locked for the rotation, so two requests with the same token cannot
+     * both rotate it: the second waits for the first to commit and then reads a revoked token.
+     *
+     * <p>Decision: that second request is treated like any other replay. There is no grace
+     * period for a token that rotation revoked a moment ago, so of two simultaneous refreshes
+     * one gets 200 and the other gets 401 and revokes every session of the user, including the
+     * one the first request just received; the user signs in again. A grace period would hand a
+     * thief who replays a stolen token quickly the same benefit of the doubt, and it is not
+     * needed: the website serialises its refresh calls, so an honest client never sends two at
+     * once.
      */
     public Session refresh(String rawToken) {
         if (rawToken == null || rawToken.isBlank()) {
@@ -128,7 +139,7 @@ public class AuthService {
         record Rotated(User user, String refreshToken) {
         }
         Rotated rotated = RlsContext.asSystem(tx, () -> {
-            RefreshToken token = refreshTokens.findByTokenHash(hash).orElse(null);
+            RefreshToken token = refreshTokens.findByTokenHashForUpdate(hash).orElse(null);
             if (token == null || token.isExpired(now)) {
                 return null;
             }

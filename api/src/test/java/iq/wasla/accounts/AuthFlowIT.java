@@ -9,7 +9,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.jayway.jsonpath.JsonPath;
@@ -141,6 +148,39 @@ class AuthFlowIT extends IntegrationTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_session"));
         mvc.perform(post("/api/v1/auth/refresh").cookie(second)).andExpect(status().isUnauthorized());
+    }
+
+    /**
+     * FR-02, NFR-05: the refresh-token row is locked during rotation, so two refreshes that
+     * arrive together with the same cookie cannot both succeed. The loser counts as a replay,
+     * which also revokes the session the winner just received.
+     */
+    @Test
+    void concurrentRefreshesWithTheSameCookieSucceedExactlyOnce() throws Exception {
+        MvcResult signup = mvc.perform(json(post("/api/v1/auth/signup"), signupBody(uniqueEmail(), "BRAND")))
+                .andExpect(status().isCreated()).andReturn();
+        Cookie cookie = signup.getResponse().getCookie(AuthController.REFRESH_COOKIE);
+
+        CyclicBarrier start = new CyclicBarrier(2);
+        Callable<MvcResult> refresh = () -> {
+            start.await(10, TimeUnit.SECONDS);
+            return mvc.perform(post("/api/v1/auth/refresh").cookie(cookie)).andReturn();
+        };
+        List<MvcResult> results;
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<MvcResult> a = pool.submit(refresh);
+            Future<MvcResult> b = pool.submit(refresh);
+            results = List.of(a.get(30, TimeUnit.SECONDS), b.get(30, TimeUnit.SECONDS));
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(results).extracting(r -> r.getResponse().getStatus()).containsExactlyInAnyOrder(200, 401);
+
+        MvcResult winner = results.stream().filter(r -> r.getResponse().getStatus() == 200).findFirst().orElseThrow();
+        Cookie rotated = winner.getResponse().getCookie(AuthController.REFRESH_COOKIE);
+        mvc.perform(post("/api/v1/auth/refresh").cookie(rotated)).andExpect(status().isUnauthorized());
     }
 
     @Test
