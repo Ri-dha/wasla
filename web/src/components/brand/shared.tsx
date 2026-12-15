@@ -5,7 +5,6 @@ import { InitialsAvatar } from "@/components/shared/InitialsAvatar";
 import { WarningIcon } from "@/components/shared/icons";
 import { Button } from "@/components/ui/button";
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
-import type { Locale } from "@/i18n/config";
 import {
   DEMO_TODAY,
   getDataSource,
@@ -18,10 +17,8 @@ import {
   type ReferenceLists,
 } from "@/lib/data";
 import { useData } from "@/lib/data/hooks";
+import { formatDate, formatIqd, formatIqdRange, formatList, formatNumber, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-/** The BCP 47 tag used for numbers and dates, the same one `formatIqd` uses. */
-export const intlTag = (locale: Locale) => (locale === "ckb" ? "ckb-IQ" : `${locale}-IQ`);
 
 /** Today's calendar day (`YYYY-MM-DD`): the fixed demo day in demo mode. */
 export function today(): string {
@@ -54,41 +51,29 @@ export const typeKey: Record<DeliverableType, I18nKey> = {
 /** Formatters in the page's language. */
 export function useFormat() {
   const { locale, t } = useI18n();
-  return useMemo(() => {
-    const tag = intlTag(locale);
-    const number = new Intl.NumberFormat(tag);
-    const percent = new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 1, minimumFractionDigits: 1 });
-    const money = new Intl.NumberFormat(tag, { style: "currency", currency: "IQD", maximumFractionDigits: 0, minimumFractionDigits: 0 });
-    const compactMoney = new Intl.NumberFormat(tag, { style: "currency", currency: "IQD", notation: "compact", maximumFractionDigits: 1 });
-    const list = new Intl.ListFormat(tag, { style: "long", type: "conjunction" });
-    const plain = new Intl.ListFormat(tag, { style: "short", type: "unit" });
-    const asDate = (day: string) => {
-      const [y, m, d] = day.slice(0, 10).split("-").map(Number);
-      return new Date(Date.UTC(y, m - 1, d));
-    };
-    const shortDay = new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", timeZone: "UTC" });
-    const longDay = new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-    return {
-      number: (value: number) => number.format(value),
+  return useMemo(
+    () => ({
+      number: (value: number) => formatNumber(value, locale),
       /** `rate` is already a percentage, e.g. 6.8. */
-      percent: (rate: number) => percent.format(rate / 100),
-      money: (amount: number) => money.format(amount),
-      compactMoney: (amount: number) => compactMoney.format(amount),
+      percent: (rate: number) => formatPercent(rate, locale, 1),
+      money: (amount: number) => formatIqd(amount, locale),
+      compactMoney: (amount: number) => formatIqd(amount, locale, { compact: true }),
       /** "IQD 500,000 – 1,500,000" */
-      moneyRange: (min: number, max: number) => (min === max ? money.format(min) : money.formatRange(min, max)),
+      moneyRange: (min: number, max: number) => formatIqdRange(min, max, locale),
       /** "price and due date" */
-      and: (parts: string[]) => list.format(parts),
+      and: (parts: string[]) => formatList(parts, locale, "and"),
       /** "Instagram, TikTok" */
-      commas: (parts: string[]) => plain.format(parts),
+      commas: (parts: string[]) => formatList(parts, locale, "commas"),
       /** "20 Mar" */
-      day: (day: string) => shortDay.format(asDate(day)),
+      day: (day: string) => formatDate(day.slice(0, 10), locale, "day"),
       /** "20 Mar 2027" */
-      fullDay: (day: string) => longDay.format(asDate(day)),
+      fullDay: (day: string) => formatDate(day.slice(0, 10), locale, "dayYear"),
       /** "Today", "Yesterday", "9 days ago" */
       ago: (days: number) =>
-        days <= 0 ? t("brandCommon.today") : days === 1 ? t("brandCommon.yesterday") : t("brandCommon.daysAgo", { days: number.format(days) }),
-    };
-  }, [locale, t]);
+        days <= 0 ? t("brandCommon.today") : days === 1 ? t("brandCommon.yesterday") : t("brandCommon.daysAgo", { days: formatNumber(days, locale) }),
+    }),
+    [locale, t],
+  );
 }
 
 /** Niches, cities, languages, industries and countries, with a label lookup in the page's language. */
