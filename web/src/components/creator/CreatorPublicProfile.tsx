@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { InviteToCampaignDialog } from "@/components/brand/InviteToCampaignDialog";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { DataTable } from "@/components/shared/DataTable";
@@ -159,6 +160,7 @@ function ViewerActions({ view, handle, reload }: { view: CreatorProfileView; han
   const ds = getDataSource();
   const { state: copyState, copy } = useCopy();
   const [savedNotice, setSavedNotice] = useState<"saved" | "removed" | null>(null);
+  const [inviting, setInviting] = useState(false);
   const isOwner = !!user && user.id === view.profile.userId;
   const isBrand = user?.role === "BRAND" && view.viewer !== null;
   const saved = view.viewer?.saved ?? false;
@@ -174,9 +176,8 @@ function ViewerActions({ view, handle, reload }: { view: CreatorProfileView; han
     <div className="flex w-full flex-col items-stretch gap-2 sm:w-56 sm:flex-none">
       {isBrand && (
         <>
-          <Link href={routes.creators(locale)} className={buttonVariants()}>
-            {t("creatorProfile.invite")}
-          </Link>
+          <Button onClick={() => setInviting(true)}>{t("creatorProfile.invite")}</Button>
+          <InviteToCampaignDialog creatorId={view.profile.id} open={inviting} onClose={() => setInviting(false)} onInvited={() => void reload()} />
           <Button
             variant="outline"
             aria-pressed={saved}
