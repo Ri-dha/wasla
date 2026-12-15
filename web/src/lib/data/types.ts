@@ -384,7 +384,7 @@ export interface CampaignInput {
 }
 
 export interface CampaignCounts {
-  /** Everyone who applied or accepted an invitation, whatever happened next (not withdrawn). */
+  /** Applications still in play: applied, shortlisted or accepted. Rejected and invited are counted apart. */
   applicants: number;
   /** Applications the brand has not opened yet. */
   newApplicants: number;
@@ -1149,9 +1149,9 @@ export interface CreatorReport {
     brands: number;
     deliveredOnTime: number;
     delivered: number;
-    /** Average days from the due date's month start is not used: this is marked-paid date minus deal start. */
+    /** Average days from when a payment could first be made (deal start, last approval, or its date) to when the brand marked it paid. */
     avgDaysToBePaid: number | null;
-    /** Average days paid after the due date, late payments only counted as positive; 0 when all on time. */
+    /** Average days past the due date when marked paid; on-time payments count as 0. */
     avgDaysLate: number;
   };
   earningsByMonth: MonthAmount[];
