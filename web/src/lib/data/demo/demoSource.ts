@@ -21,13 +21,11 @@ import type {
   DealDetail,
   DealState,
   DealTab,
-  Deliverable,
   FileRef,
   MyApplicationRow,
   Notification,
   NotificationKind,
   Party,
-  Payment,
   Platform,
   SystemEvent,
   TermsInput,
@@ -38,6 +36,7 @@ import type { DemoDb } from "./db";
 import { adminReport, brandReport, campaignReport, creatorReport } from "./reports";
 import { personas, referenceLists } from "./seed";
 import { defaultPrefs } from "./seed/brands";
+import { demoFile } from "./seed/files";
 import { getDemoStore, type DemoStore } from "./store";
 import { diffTerms, termsInputOf, viewsByDay } from "./terms";
 import {
@@ -53,7 +52,6 @@ import {
   currentTerms,
   dealSummary,
   followersOn,
-  isVerified,
   paginate,
   paymentRow,
   paymentTotals,
@@ -621,12 +619,14 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
             createdAt,
           });
         }
-        if (input.document) {
+        // The sign-up form cannot send its file to the API yet, so the demo files a sample in its place
+        // and the admin always has something to review.
+        {
           db().documents.push({
             id: newId("doc"),
             userId,
             kind: isBrand ? "TRADE_LICENCE" : "NATIONAL_ID",
-            file: input.document,
+            file: input.document ?? demoFile(isBrand ? "/demo/documents/sample-trade-licence.pdf" : "/demo/documents/sample-id.pdf"),
             decision: "pending",
             note: null,
             uploadedAt: createdAt,

@@ -202,6 +202,9 @@ roster.creators.forEach((creator, i) => {
   write(`avatars/${creator.slug}.svg`, avatarSvg(creator.name, palette[(i * 5 + 1) % palette.length]));
   write(`documents/id-${creator.slug}.pdf`, nationalId(creator, i));
 });
+// For accounts created by signing up inside the demo.
+write("documents/sample-trade-licence.pdf", tradeLicence({ name: "New brand (demo sign-up)", city: "Baghdad" }, 77));
+write("documents/sample-id.pdf", nationalId({ name: "New creator (demo sign-up)", person: "Demo Creator", city: "Baghdad" }, 77));
 for (const shot of roster.screenshots) write(`posts/${shot.slug}.svg`, screenshotSvg(shot));
 for (const r of roster.receipts) write(`receipts/receipt-${r.ref}.pdf`, receipt(r));
 // Stands in for a file uploaded earlier in the tab whose in-memory copy a reload dropped.

@@ -39,21 +39,26 @@ export function useData<T>(key: string | null, loader: () => Promise<T>, deps: D
   // Only the newest request may write its result.
   const latest = useRef(0);
 
-  const run = useCallback(async () => {
-    if (key === null) return;
-    const ticket = ++latest.current;
-    try {
-      const data = await loaderRef.current();
-      if (ticket === latest.current) setState({ key, data, error: null, loading: false });
-    } catch (reason) {
-      if (ticket === latest.current) setState((previous) => ({ key, data: previous.key === key ? previous.data : undefined, error: toDataError(reason), loading: false }));
-    }
-  }, [key]);
+  const run = useCallback(
+    async (isLive: () => boolean = () => true) => {
+      if (key === null) return;
+      const ticket = ++latest.current;
+      const current = () => ticket === latest.current && isLive();
+      try {
+        const data = await loaderRef.current();
+        if (current()) setState({ key, data, error: null, loading: false });
+      } catch (reason) {
+        if (current()) setState((previous) => ({ key, data: previous.key === key ? previous.data : undefined, error: toDataError(reason), loading: false }));
+      }
+    },
+    [key],
+  );
 
   useEffect(() => {
-    void run();
+    let live = true;
+    void run(() => live);
     return () => {
-      latest.current++;
+      live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, ...deps]);
@@ -64,7 +69,7 @@ export function useData<T>(key: string | null, loader: () => Promise<T>, deps: D
     loading: key !== null && (!current || state.loading),
     data: current ? state.data : undefined,
     error: current ? state.error : null,
-    reload: run,
+    reload: () => run(),
   };
 }
 

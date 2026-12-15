@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, bearer, type ApiProblem, type AuthResponse, type UserView } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
+import { getDataSource, isDataError, isDemoMode, resetDemo, type DemoPersona, type User } from "@/lib/data";
 
 type SignupRequest = components["schemas"]["SignupRequest"];
 type LoginRequest = components["schemas"]["LoginRequest"];
@@ -18,6 +19,19 @@ interface Auth {
   logout: (redirectTo: string) => Promise<void>;
   reloadUser: () => Promise<void>;
   resendVerification: () => Promise<Result>;
+  /** Only in demo mode (NEXT_PUBLIC_WASLA_DEMO=true); null when the site talks to the API. */
+  demo: DemoAuth | null;
+}
+
+export interface DemoAuth {
+  /** The ready-made accounts for one-click sign-in. */
+  personas: DemoPersona[];
+  /** Signs in a persona by its id ("sara", "ali", "admin", "rawan", "hiba"). */
+  signInAs: (personaId: string) => Promise<Result>;
+  /** Stands in for opening the emailed link: marks the signed-in user's email verified. */
+  verifyEmail: () => Promise<Result>;
+  /** Puts the demo data back to its starting state and signs out. */
+  reset: () => Promise<void>;
 }
 
 const AuthContext = createContext<Auth | null>(null);
@@ -46,7 +60,12 @@ function refreshSession(): Promise<AuthResponse | null> {
   return inFlightRefresh;
 }
 
+/** Demo mode is fixed at build time, so one of the two providers is used for the whole session. */
 export function AuthProvider({ children }: { children: ReactNode }) {
+  return isDemoMode ? <DemoAuthProvider>{children}</DemoAuthProvider> : <ApiAuthProvider>{children}</ApiAuthProvider>;
+}
+
+function ApiAuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Auth["status"]>("loading");
   const [user, setUser] = useState<UserView | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -105,8 +124,107 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await api.POST("/api/v1/auth/resend-verification", { headers: bearer(accessToken) });
         return error ? { ok: false, problem: error as ApiProblem } : { ok: true };
       },
+      demo: null,
     };
   }, [status, user, accessToken, apply]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+/** The demo data layer's error codes, as the codes the pages already translate (errors.* in the dictionaries). */
+const demoProblemCodes: Record<string, string> = {
+  wrong_credentials: "invalid_credentials",
+  email_taken: "email_taken",
+  account_suspended: "account_suspended",
+  validation: "validation_failed",
+  not_allowed: "role_not_allowed",
+  not_signed_in: "invalid_session",
+};
+
+function demoProblem(reason: unknown): ApiProblem {
+  if (!isDataError(reason)) return { code: "generic" };
+  const field = reason.details.field;
+  return {
+    code: demoProblemCodes[reason.code] ?? "generic",
+    ...(typeof field === "string" ? { fields: { [field]: reason.code } } : {}),
+  };
+}
+
+function toUserView(user: User): UserView {
+  return { id: user.id, email: user.email, displayName: user.displayName, role: user.role, locale: user.locale, emailVerified: user.emailVerified };
+}
+
+/** There is no token in the demo; pages that pass one to the API only do so outside demo mode. */
+const DEMO_TOKEN = "demo";
+
+/**
+ * Same `useAuth()` shape with no API behind it: the session lives in the demo store (kept in
+ * sessionStorage, so a reload stays signed in), any password works, and sign-up makes an
+ * in-memory account that is unverified and in review.
+ */
+function DemoAuthProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<Auth["status"]>("loading");
+  const [user, setUser] = useState<UserView | null>(null);
+  const [personas, setPersonas] = useState<DemoPersona[]>([]);
+
+  const apply = useCallback((next: User | null) => {
+    setUser(next ? toUserView(next) : null);
+    setStatus(next ? "signedIn" : "signedOut");
+  }, []);
+
+  useEffect(() => {
+    const source = getDataSource();
+    void source.session.listDemoPersonas().then(setPersonas);
+    void source.session.currentUser().then(apply, () => apply(null));
+  }, [apply]);
+
+  const value = useMemo<Auth>(() => {
+    const source = getDataSource();
+    const signIn = async (call: () => Promise<User>): Promise<Result> => {
+      try {
+        apply(await call());
+        return { ok: true };
+      } catch (reason) {
+        return { ok: false, problem: demoProblem(reason) };
+      }
+    };
+    return {
+      status,
+      user,
+      accessToken: user ? DEMO_TOKEN : null,
+      signup: (body) =>
+        signIn(() => source.session.signUp({ email: body.email, password: body.password, role: body.role, displayName: body.displayName, locale: body.locale })),
+      login: (body) => signIn(() => source.session.signInWithEmail(body.email)),
+      logout: async (redirectTo) => {
+        await source.session.signOut();
+        window.location.replace(redirectTo);
+      },
+      reloadUser: async () => {
+        const current = await source.session.currentUser();
+        if (current) setUser(toUserView(current));
+      },
+      resendVerification: async () => {
+        try {
+          const current = await source.session.currentUser();
+          // Same answer the API gives, so the verify page moves on once the email is confirmed.
+          if (current?.emailVerified) return { ok: false, problem: { code: "already_verified" } };
+          await source.session.resendVerification();
+          return { ok: true };
+        } catch (reason) {
+          return { ok: false, problem: demoProblem(reason) };
+        }
+      },
+      demo: {
+        personas,
+        signInAs: (personaId) => signIn(() => source.session.signInAs(personaId)),
+        verifyEmail: () => signIn(() => source.session.verifyEmail()),
+        reset: async () => {
+          resetDemo();
+          apply(null);
+        },
+      },
+    };
+  }, [status, user, personas, apply]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
