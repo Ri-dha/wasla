@@ -89,24 +89,18 @@ export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>
   useEffect(() => {
     fnRef.current = fn;
   });
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
   const run = useCallback(async (...args: A) => {
     setPending(true);
     setError(null);
     try {
       return await fnRef.current(...args);
     } catch (reason) {
-      if (mounted.current) setError(toDataError(reason));
+      setError(toDataError(reason));
       return undefined;
     } finally {
-      if (mounted.current) setPending(false);
+      // Always clear `pending`, even if the page was hidden meanwhile: Next keeps a page's state
+      // when the user navigates away and back, so a skipped update would leave the button disabled.
+      setPending(false);
     }
   }, []);
 
