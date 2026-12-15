@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "api:pull": "node scripts/pull-openapi.mjs",
-    "api:types": "openapi-typescript src/lib/api/openapi.json -o src/lib/api/schema.d.ts"
+    "api:types": "openapi-typescript src/lib/api/openapi.json -o src/lib/api/schema.d.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -30,6 +31,7 @@
     "eslint-config-next": "16.5.1",
     "openapi-typescript": "^7.13.0",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   }
 }

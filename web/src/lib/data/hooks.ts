@@ -1,0 +1,115 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type DependencyList } from "react";
+import { DataError, isDataError } from "./source";
+
+export interface DataState<T> {
+  /** True until the first result, and again whenever `key` changes. */
+  loading: boolean;
+  /** The last result; kept while a reload is running. */
+  data: T | undefined;
+  error: DataError | null;
+  /** Runs the loader again, keeping the current data on screen meanwhile. */
+  reload: () => Promise<void>;
+}
+
+function toDataError(reason: unknown): DataError {
+  if (isDataError(reason)) return reason;
+  const error = new DataError("not_implemented");
+  error.message = reason instanceof Error ? reason.message : String(reason);
+  return error;
+}
+
+/**
+ * Loads data for a page: `useData("deal:" + id, () => ds.deals.get(id), [id])`.
+ * `key` names what is loaded; when it or `deps` change the loader runs again. Pass `null` as the
+ * key to wait (for example until the user is known).
+ */
+export function useData<T>(key: string | null, loader: () => Promise<T>, deps: DependencyList = []): DataState<T> {
+  const [state, setState] = useState<{ key: string | null; data: T | undefined; error: DataError | null; loading: boolean }>({
+    key,
+    data: undefined,
+    error: null,
+    loading: key !== null,
+  });
+  const loaderRef = useRef(loader);
+  useEffect(() => {
+    loaderRef.current = loader;
+  });
+  // Only the newest request may write its result.
+  const latest = useRef(0);
+
+  const run = useCallback(
+    async (isLive: () => boolean = () => true) => {
+      if (key === null) return;
+      const ticket = ++latest.current;
+      const current = () => ticket === latest.current && isLive();
+      try {
+        const data = await loaderRef.current();
+        if (current()) setState({ key, data, error: null, loading: false });
+      } catch (reason) {
+        if (current()) setState((previous) => ({ key, data: previous.key === key ? previous.data : undefined, error: toDataError(reason), loading: false }));
+      }
+    },
+    [key],
+  );
+
+  useEffect(() => {
+    let live = true;
+    void run(() => live);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run, ...deps]);
+
+  // A different key means different data: do not show the old one while the new one loads.
+  const current = state.key === key;
+  return {
+    loading: key !== null && (!current || state.loading),
+    data: current ? state.data : undefined,
+    error: current ? state.error : null,
+    reload: () => run(),
+  };
+}
+
+export interface ActionState<A extends unknown[], R> {
+  pending: boolean;
+  error: DataError | null;
+  /** Runs the action. Resolves to its result, or `undefined` if it failed (see `error`). */
+  run: (...args: A) => Promise<R | undefined>;
+  clearError: () => void;
+}
+
+/** Wraps a change: `const approve = useAction((id: string) => ds.deliverables.approve(id))`. */
+export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>): ActionState<A, R> {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<DataError | null>(null);
+  const fnRef = useRef(fn);
+  useEffect(() => {
+    fnRef.current = fn;
+  });
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const run = useCallback(async (...args: A) => {
+    setPending(true);
+    setError(null);
+    try {
+      return await fnRef.current(...args);
+    } catch (reason) {
+      if (mounted.current) setError(toDataError(reason));
+      return undefined;
+    } finally {
+      if (mounted.current) setPending(false);
+    }
+  }, []);
+
+  const clearError = useCallback(() => setError(null), []);
+  return { pending, error, run, clearError };
+}

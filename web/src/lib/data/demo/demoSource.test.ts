@@ -1,0 +1,624 @@
+import { existsSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { DataErrorCode } from "../types";
+import { DEMO_NOW, DEMO_TODAY, addDays } from "./clock";
+import { createDemoSource } from "./demoSource";
+import { buildSeed, personas } from "./seed";
+import roster from "./seed/roster.json";
+import { createDemoStore } from "./store";
+
+function setup() {
+  const store = createDemoStore({ persist: false });
+  const ds = createDemoSource({ store, latencyMs: 0 });
+  return { store, ds, as: (id: string) => ds.session.signInAs(id) };
+}
+
+async function codeOf(call: Promise<unknown>): Promise<DataErrorCode | "no error"> {
+  try {
+    await call;
+    return "no error";
+  } catch (error) {
+    return (error as { code: DataErrorCode }).code;
+  }
+}
+
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+
+describe("the seed", () => {
+  it("is the same on every build and uses the fixed clock", () => {
+    expect(JSON.stringify(buildSeed())).toEqual(JSON.stringify(buildSeed()));
+    expect(DEMO_NOW.startsWith("2027-03-12")).toBe(true);
+  });
+
+  it("has the people, campaigns and deals the designs show", () => {
+    const db = buildSeed();
+    expect(db.creators.length).toBeGreaterThanOrEqual(40);
+    expect(db.brands.length).toBeGreaterThanOrEqual(12);
+    expect(db.campaigns.length).toBeGreaterThanOrEqual(20);
+    expect(db.applications.length).toBeGreaterThanOrEqual(60);
+    expect(db.deals.length).toBeGreaterThanOrEqual(12);
+    expect(db.notifications.length).toBeGreaterThanOrEqual(25);
+    for (const state of ["negotiating", "active", "in_review", "completed", "cancelled", "disputed"]) {
+      expect(db.deals.some((d) => d.state === state), state).toBe(true);
+    }
+    for (const state of ["draft", "open", "closed", "completed"]) {
+      expect(db.campaigns.some((c) => c.state === state), state).toBe(true);
+    }
+    for (const name of ["Ali Eats", "Zainab Style", "Hawre Kitchen", "Lana Beauty", "Mariam Routine", "Dana Notes", "Sara Glow"]) {
+      expect(db.creators.some((c) => c.displayName === name), name).toBe(true);
+    }
+    for (const name of ["Noor Skincare", "Baghdad Tea House", "Sufra", "Dijla Mills", "Zagros Coffee", "Al-Mansour Market", "Iron House", "Fast Boost"]) {
+      expect(db.brands.some((b) => b.name === name), name).toBe(true);
+    }
+    expect(db.campaigns.filter((c) => c.state === "open")).toHaveLength(12);
+  });
+
+  it("points only at files that exist under public/, with their real sizes", () => {
+    const text = JSON.stringify(buildSeed());
+    const urls = new Set([...text.matchAll(/"url":"(\/demo\/[^"]+)"/g)].map((m) => m[1]));
+    expect(urls.size).toBeGreaterThan(100);
+    for (const url of urls) expect(existsSync(join(process.cwd(), "public", url)), url).toBe(true);
+    const logo = buildSeed().brands[0].logo!;
+    expect(statSync(join(process.cwd(), "public", logo.url)).size).toBe(logo.size);
+  });
+
+  it("matches the roster the file script reads", () => {
+    const db = buildSeed();
+    expect(db.brands.map((b) => b.name).sort()).toEqual(roster.brands.map((b) => b.name).sort());
+    expect(db.creators.map((c) => c.displayName).sort()).toEqual(roster.creators.map((c) => c.name).sort());
+  });
+
+  it("gives every persona a user who can sign in", async () => {
+    const { ds } = setup();
+    for (const persona of personas) {
+      const user = await ds.session.signInAs(persona.id);
+      expect(user.email).toBe(persona.email);
+      expect((await ds.session.signInWithEmail(persona.email.toUpperCase())).id).toBe(user.id);
+    }
+  });
+});
+
+describe("totals add up from the rows", () => {
+  it("brand: payments page, dashboard and report agree", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    const { rows, totals } = await ds.payments.list();
+    const of = (state: string) => rows.filter((r) => r.payment.state === state).map((r) => r.payment.amount);
+    expect(totals.confirmed).toBe(sum(of("confirmed")));
+    expect(totals.markedPaid).toBe(sum(of("marked_paid")));
+    expect(totals.overdue).toBe(sum(of("overdue")));
+    expect(totals.owed).toBe(sum(of("pending")) + sum(of("overdue")));
+    expect(totals.agreed).toBe(sum(rows.map((r) => r.payment.amount)));
+    // The numbers the approved designs show.
+    expect(totals.owed).toBe(1_750_000);
+    expect(totals.overdue).toBe(500_000);
+    expect(totals.overdueMaxDays).toBe(3);
+
+    const dashboard = await ds.dashboards.brand();
+    expect(dashboard.stats.owed).toBe(totals.owed);
+    expect(dashboard.stats.overdue).toBe(totals.overdue);
+    expect(dashboard.stats).toMatchObject({ openCampaigns: 2, newApplicants: 14, activeDeals: 3, dealsWaitingForReview: 1 });
+
+    const report = await ds.reports.brand();
+    expect(report.summary.spend).toBe(totals.confirmed);
+    expect(sum(report.spendByMonth.map((m) => m.amount))).toBe(report.summary.spend);
+    expect(sum(report.byCampaign.map((c) => c.spend))).toBe(report.summary.spend);
+    expect(sum(report.byCreator.map((c) => c.paid))).toBe(report.summary.spend);
+    expect(sum(report.byCampaign.map((c) => c.views))).toBe(report.summary.views);
+    expect(sum(report.byCampaign.map((c) => c.postsApproved))).toBe(report.summary.postsApproved);
+  });
+
+  it("brand: campaign and deal counts match the lists", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    const campaigns = await ds.campaigns.listMine();
+    expect(campaigns.countsByState).toEqual({ all: 5, draft: 1, open: 2, closed: 1, completed: 1 });
+    const ramadan = campaigns.rows.find((r) => r.campaign.id === "camp-ramadan")!;
+    expect(ramadan.counts).toMatchObject({ applicants: 23, shortlisted: 4, invited: 2, rejected: 5, deals: 1, newApplicants: 14, newVerifiedApplicants: 9 });
+    const deals = await ds.deals.list();
+    expect(deals.counts.all).toBe(deals.rows.length);
+    expect(sum(campaigns.rows.map((r) => r.counts.deals))).toBe(deals.counts.all);
+    expect(deals.counts.negotiating + deals.counts.active + deals.counts.in_review + deals.counts.completed + deals.counts.cancelled_or_disputed).toBe(deals.counts.all);
+    const applicants = await ds.applications.listForCampaign("camp-ramadan", { pageSize: 100 });
+    expect(applicants.total).toBe(23);
+  });
+
+  it("one campaign's report adds up from its posts and payments", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    const report = await ds.reports.campaign("camp-eid");
+    expect(report.summary.views).toBe(sum(report.posts.map((p) => p.views ?? 0)));
+    expect(report.summary.views).toBe(131_000);
+    expect(sum(report.viewsByDay)).toBe(report.summary.views);
+    expect(report.summary.likesAndComments).toBe(sum(report.posts.map((p) => (p.likes ?? 0) + (p.comments ?? 0))));
+    expect(report.summary.agreed).toBe(sum(report.payments.map((p) => p.agreed)));
+    expect(report.summary.spend).toBe(sum(report.payments.map((p) => p.confirmed)));
+  });
+
+  it("creator: dashboard, payments and report agree", async () => {
+    const { ds, as } = setup();
+    await as("ali");
+    const { totals } = await ds.payments.list();
+    const dashboard = await ds.dashboards.creator();
+    expect(dashboard.stats.owedToYou).toBe(totals.outstanding);
+    expect(dashboard.stats.owedToYou).toBe(1_150_000);
+    expect(dashboard.stats).toMatchObject({ applicationsWaiting: 4, shortlisted: 1, invitations: 1, activeDeals: 2 });
+    const report = await ds.reports.creator();
+    expect(report.summary.earned).toBe(totals.confirmed);
+    expect(report.summary.earned).toBe(4_350_000);
+    expect(report.summary.stillOwed).toBe(totals.outstanding);
+    expect(sum(report.earningsByMonth.map((m) => m.amount))).toBe(report.summary.earned);
+    expect(sum(report.byBrand.map((b) => b.confirmed))).toBe(report.totals.confirmed);
+    expect(sum(report.byBrand.map((b) => b.agreed))).toBe(report.totals.agreed);
+    expect(report.totals.agreed).toBe(report.totals.confirmed + report.totals.stillOwed);
+    const applications = await ds.applications.listMine();
+    const { all, ...tabs } = applications.counts;
+    expect(sum(Object.values(tabs))).toBe(all);
+    expect(applications.rows).toHaveLength(all);
+  });
+
+  it("admin: overview counts match the deal list", async () => {
+    const { ds, as, store } = setup();
+    await as("admin");
+    const overview = await ds.admin.overview();
+    expect(sum(Object.values(overview.dealsByState))).toBe(store.db.deals.length);
+    expect(overview.users.total).toBe(overview.users.brands + overview.users.creators);
+    expect(overview.disputes.open).toBe((await ds.admin.listDeals({ disputesOnly: true })).length);
+    expect((await ds.admin.listDeals())[0].deal.state).toBe("disputed");
+    expect(overview.accountsToReview.every((row) => row.document?.decision === "pending")).toBe(true);
+  });
+});
+
+describe("verified creators come first", () => {
+  it("in a campaign's applicants, whatever the sort", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    for (const sort of ["engagement", "followers", "price", "newest"] as const) {
+      const { items } = await ds.applications.listForCampaign("camp-ramadan", { sort, pageSize: 100 });
+      const flags = items.map((row) => row.creator.verified);
+      expect(flags.includes(false)).toBe(true);
+      expect(flags.lastIndexOf(true), sort).toBeLessThan(flags.indexOf(false));
+    }
+  });
+
+  it("in creator search, and suspended or disconnected creators are left out", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    for (const sort of ["engagement", "followers", "newest"] as const) {
+      const { items } = await ds.creators.search({ sort, pageSize: 100 });
+      const flags = items.map((card) => card.verified);
+      expect(flags.includes(false)).toBe(true);
+      expect(flags.lastIndexOf(true), sort).toBeLessThan(flags.indexOf(false));
+      expect(items.some((card) => card.displayName === "Quick Fame" || card.displayName === "Baran Vlogs")).toBe(false);
+    }
+    const byFollowers = (await ds.creators.search({ sort: "followers", platform: "instagram", pageSize: 100 })).items.filter((c) => c.verified);
+    const followers = byFollowers.map((c) => c.primary!.followers);
+    expect(followers).toEqual([...followers].sort((a, b) => b - a));
+  });
+});
+
+describe("applying to a campaign", () => {
+  const pitch = { pitch: "I would film this at home.", proposedPrice: 500_000 };
+
+  it("is blocked for an unverified email", async () => {
+    const { ds, as } = setup();
+    await as("hiba");
+    expect(await codeOf(ds.applications.apply("camp-honey", pitch))).toBe("email_unverified");
+    await ds.session.verifyEmail();
+    expect((await ds.applications.apply("camp-honey", pitch)).state).toBe("applied");
+  });
+
+  it("is blocked while the account is in review, until an admin approves the document", async () => {
+    const { ds, as } = setup();
+    const rawan = await as("rawan");
+    expect(await codeOf(ds.applications.apply("camp-honey", pitch))).toBe("review_pending");
+    await as("admin");
+    const document = await ds.admin.getDocument(rawan.id);
+    await ds.admin.approveDocument(document!.id);
+    await as("rawan");
+    expect((await ds.applications.apply("camp-honey", pitch)).state).toBe("applied");
+  });
+
+  it("is blocked after the deadline and when the campaign is not open", async () => {
+    const { ds, as, store } = setup();
+    await as("ali");
+    store.db.campaigns.find((c) => c.id === "camp-oud")!.applicationDeadline = addDays(DEMO_TODAY, -1);
+    expect(await codeOf(ds.applications.apply("camp-oud", pitch))).toBe("deadline_passed");
+    expect(await codeOf(ds.applications.apply("camp-eid", pitch))).toBe("invalid_state");
+  });
+
+  it("is allowed once per campaign", async () => {
+    const { ds, as } = setup();
+    await as("ali");
+    expect((await ds.applications.apply("camp-oud", pitch)).state).toBe("applied");
+    expect(await codeOf(ds.applications.apply("camp-oud", pitch))).toBe("already_applied");
+    expect(await codeOf(ds.applications.apply("camp-ramadan", pitch))).toBe("already_applied");
+  });
+
+  it("respects the follower minimum and the pitch length", async () => {
+    const { ds, as } = setup();
+    await as("ali");
+    expect(await codeOf(ds.applications.apply("camp-meal-boxes", pitch))).toBe("follower_minimum");
+    expect(await codeOf(ds.applications.apply("camp-oud", { pitch: "x".repeat(1001), proposedPrice: 500_000 }))).toBe("validation");
+    expect(await codeOf(ds.applications.apply("camp-oud", { pitch: "ok", proposedPrice: 500_000.5 }))).toBe("validation");
+  });
+
+  it("only brands and only the owner decide on it", async () => {
+    const { ds, as, store } = setup();
+    const application = store.db.applications.find((a) => a.campaignId === "camp-ramadan" && a.state === "applied")!;
+    await as("ali");
+    expect(await codeOf(ds.applications.shortlist(application.id))).toBe("not_allowed");
+    await ds.session.signInAs("u-sufra");
+    expect(await codeOf(ds.applications.accept(application.id))).toBe("not_allowed");
+    await as("sara");
+    const { dealId } = await ds.applications.accept(application.id);
+    const deal = await ds.deals.get(dealId);
+    expect(deal.deal.state).toBe("negotiating");
+    expect(deal.terms.version).toBe(1);
+    expect(deal.terms.price).toBe(application.proposedPrice);
+    expect(sum(deal.terms.payments.map((p) => p.amount))).toBe(deal.terms.price);
+    expect(await codeOf(ds.applications.reject(application.id))).toBe("invalid_state");
+  });
+});
+
+describe("publishing a campaign", () => {
+  it("needs a verified email and an approved account", async () => {
+    const { ds } = setup();
+    await ds.session.signInAs("u-karbala-sweets");
+    const draft = await ds.campaigns.create({
+      title: "Eid sweets box",
+      brief: "Open the box on camera.",
+      platforms: ["instagram"],
+      deliverableTypes: ["reel"],
+      budgetMin: 200_000,
+      budgetMax: 400_000,
+      nicheIds: ["food"],
+      targetCountry: "IQ",
+      followerMin: 0,
+      applicationDeadline: addDays(DEMO_TODAY, 10),
+      contentDueDate: addDays(DEMO_TODAY, 20),
+    });
+    expect(draft.state).toBe("draft");
+    expect(await codeOf(ds.campaigns.publish(draft.id))).toBe("review_pending");
+    await ds.session.signInAs("u-babil-books");
+    expect(await codeOf(ds.campaigns.publish(draft.id))).toBe("not_allowed");
+  });
+
+  it("moves only draft to open to closed, and a draft needs every field", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    expect(await codeOf(ds.campaigns.publish("camp-university"))).toBe("validation");
+    expect(await codeOf(ds.campaigns.publish("camp-ramadan"))).toBe("invalid_state");
+    expect(await codeOf(ds.campaigns.close("camp-eid"))).toBe("invalid_state");
+    expect((await ds.campaigns.close("camp-summer")).state).toBe("closed");
+  });
+});
+
+describe("deal terms", () => {
+  it("editing creates a new version and clears the other side's acceptance", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    const before = await ds.deals.get("deal-summer-hawre");
+    expect(before.terms.version).toBe(2);
+    expect(before.terms.acceptedByCreatorAt).not.toBeNull();
+    expect(before.terms.acceptedByBrandAt).toBeNull();
+
+    const edited = await ds.deals.editTerms("deal-summer-hawre", {
+      deliverables: before.terms.deliverables,
+      price: 900_000,
+      revisions: 2,
+      usageRights: before.terms.usageRights,
+      payments: [
+        { trigger: "on_start", amount: 450_000, dueDate: "2027-03-20" },
+        { trigger: "after_approval", amount: 450_000, dueDate: "2027-05-02" },
+      ],
+    });
+    expect(edited.version).toBe(3);
+    expect(edited.editedBy).toBe("brand");
+    expect(edited.acceptedByBrandAt).not.toBeNull();
+    expect(edited.acceptedByCreatorAt).toBeNull();
+    expect(edited.changes.map((c) => c.field)).toEqual(expect.arrayContaining(["price", "revisions"]));
+
+    const versions = await ds.deals.listTermsVersions("deal-summer-hawre");
+    expect(versions.map((v) => v.version)).toEqual([3, 2, 1]);
+    // The old version keeps what it had: locked or not, a version row is never rewritten.
+    expect(versions[1].acceptedByCreatorAt).not.toBeNull();
+    expect((await ds.deals.get("deal-summer-hawre")).deal.state).toBe("negotiating");
+  });
+
+  it("rejects a schedule that does not add up to the price, and an old version", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    const { terms } = await ds.deals.get("deal-summer-hawre");
+    expect(await codeOf(ds.deals.editTerms("deal-summer-hawre", { ...terms, price: 999_000 }))).toBe("payments_mismatch");
+    expect(await codeOf(ds.deals.acceptTerms("deal-summer-hawre", 1))).toBe("stale_version");
+  });
+
+  it("when both accept: locked, deal active, deliverables and payments created", async () => {
+    const { ds, as, store } = setup();
+    await as("sara");
+    expect(store.db.deliverables.filter((d) => d.dealId === "deal-summer-hawre")).toHaveLength(0);
+    const deal = await ds.deals.acceptTerms("deal-summer-hawre", 2);
+    expect(deal.deal.state).toBe("active");
+    expect(deal.deal.lockedVersion).toBe(2);
+    expect(deal.terms.lockedAt).not.toBeNull();
+    expect(deal.deliverables.map((d) => d.state)).toEqual(["todo"]);
+    expect(deal.deliverables[0].title).toBe(deal.terms.deliverables[0].title);
+    expect(deal.payments.map((p) => p.state)).toEqual(["pending", "pending"]);
+    expect(sum(deal.payments.map((p) => p.amount))).toBe(deal.terms.price);
+    expect(deal.totals.agreed).toBe(850_000);
+    // Locked terms cannot be edited or cancelled away.
+    expect(await codeOf(ds.deals.editTerms(deal.deal.id, deal.terms))).toBe("invalid_state");
+    expect(await codeOf(ds.deals.cancel(deal.deal.id))).toBe("invalid_state");
+    const lines = await ds.messages.list(deal.deal.id);
+    expect(lines.some((m) => m.system?.event === "terms_locked")).toBe(true);
+  });
+
+  it("the Noor Skincare and Ali Eats deal has its three versions", async () => {
+    const { ds, as } = setup();
+    await as("ali");
+    const deal = await ds.deals.get("deal-ramadan-ali");
+    expect(deal.versions.map((v) => [v.version, v.editedBy, v.price])).toEqual([
+      [3, "creator", 1_500_000],
+      [2, "brand", 1_300_000],
+      [1, "system", 900_000],
+    ]);
+    expect(deal.deal.lockedVersion).toBe(3);
+    expect(deal.payments.map((p) => [p.amount, p.state])).toEqual([
+      [750_000, "confirmed"],
+      [750_000, "pending"],
+    ]);
+    expect(deal.revisionsLeft).toBe(2);
+  });
+});
+
+describe("deliverables", () => {
+  it("only the creator submits and only the brand reviews", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    expect(await codeOf(ds.deliverables.submit("deal-ramadan-ali-d2", { postUrl: "https://instagram.com/stories/x" }))).toBe("not_allowed");
+    await as("ali");
+    expect(await codeOf(ds.deliverables.approve("deal-ramadan-ali-d1"))).toBe("not_allowed");
+    expect(await codeOf(ds.deliverables.submit("deal-ramadan-ali-d2", { postUrl: "not a link" }))).toBe("validation");
+  });
+
+  it("change requests stop at the agreed revision count", async () => {
+    const { ds, as } = setup();
+    const resubmit = async () => {
+      await as("ali");
+      await ds.deliverables.submit("deal-ramadan-ali-d1", { postUrl: "https://instagram.com/reel/C4xRamadanRoutine2" });
+      await as("sara");
+    };
+    await as("sara");
+    expect(await codeOf(ds.deliverables.requestChanges("deal-ramadan-ali-d1", " "))).toBe("note_required");
+    expect((await ds.deliverables.requestChanges("deal-ramadan-ali-d1", "Show the bottle sooner.")).state).toBe("changes_requested");
+    expect((await ds.deals.get("deal-ramadan-ali")).deal.state).toBe("active");
+    await resubmit();
+    expect((await ds.deals.get("deal-ramadan-ali")).deal.state).toBe("in_review");
+    await ds.deliverables.requestChanges("deal-ramadan-ali-d1", "Shorter intro.");
+    expect((await ds.deals.get("deal-ramadan-ali")).revisionsLeft).toBe(0);
+    await resubmit();
+    expect(await codeOf(ds.deliverables.requestChanges("deal-ramadan-ali-d1", "One more."))).toBe("revisions_exhausted");
+    expect((await ds.deliverables.approve("deal-ramadan-ali-d1")).state).toBe("approved");
+  });
+});
+
+describe("payments", () => {
+  it("only the brand marks paid and only the creator confirms", async () => {
+    const { ds, as } = setup();
+    await as("ali");
+    expect(await codeOf(ds.payments.markPaid("deal-ramadan-ali-p2"))).toBe("not_allowed");
+    expect(await codeOf(ds.payments.confirm("deal-ramadan-ali-p2"))).toBe("invalid_state");
+    await as("sara");
+    const marked = await ds.payments.markPaid("deal-ramadan-ali-p2", { reference: "ZC-49001" });
+    expect(marked).toMatchObject({ state: "marked_paid", reference: "ZC-49001" });
+    expect(await codeOf(ds.payments.confirm("deal-ramadan-ali-p2"))).toBe("not_allowed");
+    expect(await codeOf(ds.payments.markPaid("deal-ramadan-ali-p2"))).toBe("invalid_state");
+    await as("ali");
+    expect((await ds.payments.confirm("deal-ramadan-ali-p2")).state).toBe("confirmed");
+  });
+
+  it("overdue is worked out from DEMO_NOW, never stored", async () => {
+    const { ds, as, store } = setup();
+    const stored = store.db.payments.find((p) => p.id === "deal-eid-zainab-p2")!;
+    expect(stored.state).toBe("pending");
+    expect(store.db.payments.some((p) => p.state === "overdue")).toBe(false);
+    await as("sara");
+    const row = async () => (await ds.payments.list()).rows.find((r) => r.payment.id === stored.id)!;
+    expect((await row()).payment.state).toBe("overdue");
+    expect((await row()).daysOverdue).toBe(3);
+    // Due today is not late yet; due yesterday is.
+    stored.dueDate = DEMO_TODAY;
+    expect((await row()).payment.state).toBe("pending");
+    expect((await ds.payments.list()).totals.overdue).toBe(0);
+    stored.dueDate = addDays(DEMO_TODAY, -1);
+    expect((await row()).payment.state).toBe("overdue");
+    expect((await row()).daysOverdue).toBe(1);
+    // An overdue payment can still be marked paid.
+    expect((await ds.payments.markPaid(stored.id)).state).toBe("marked_paid");
+  });
+
+  it("all four states are in the seed as a brand sees them", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    const states = new Set((await ds.payments.list()).rows.map((r) => r.payment.state));
+    expect([...states].sort()).toEqual(["confirmed", "marked_paid", "overdue", "pending"]);
+    expect((await ds.payments.list("overdue")).rows).toHaveLength(1);
+  });
+});
+
+describe("a deal completes", () => {
+  it("when every deliverable is approved and every payment confirmed, not before", async () => {
+    const { ds, as } = setup();
+    const state = async () => (await ds.deals.get("deal-ramadan-ali")).deal.state;
+    await as("sara");
+    await ds.deliverables.approve("deal-ramadan-ali-d1");
+    expect(await state()).toBe("active");
+    await as("ali");
+    await ds.deliverables.submit("deal-ramadan-ali-d2", { postUrl: "https://instagram.com/stories/alieats.iq/1" });
+    expect(await state()).toBe("in_review");
+    await as("sara");
+    await ds.deliverables.approve("deal-ramadan-ali-d2");
+    await ds.payments.markPaid("deal-ramadan-ali-p2");
+    expect(await state()).toBe("active");
+    await as("ali");
+    await ds.payments.confirm("deal-ramadan-ali-p2");
+    expect(await state()).toBe("completed");
+    const deal = await ds.deals.get("deal-ramadan-ali");
+    expect(deal.deal.completedAt).not.toBeNull();
+    expect(deal.totals).toMatchObject({ confirmed: 1_500_000, outstanding: 0 });
+    expect(deal.history.some((h) => h.entity === "deal" && h.to === "completed")).toBe(true);
+  });
+
+  it("and a closed campaign completes with its last deal", async () => {
+    const { ds, as, store } = setup();
+    const eid = () => store.db.campaigns.find((c) => c.id === "camp-eid")!.state;
+    await as("sara");
+    await ds.payments.markPaid("deal-eid-zainab-p2");
+    await ds.payments.markPaid("deal-eid-zainab-p3");
+    await ds.session.signInAs("u-zainab-style");
+    await ds.payments.confirm("deal-eid-zainab-p2");
+    await ds.payments.confirm("deal-eid-zainab-p3");
+    expect(eid()).toBe("closed");
+    await ds.session.signInAs("u-lana-beauty");
+    await ds.payments.confirm("deal-eid-lana-p2");
+    expect(eid()).toBe("completed");
+  });
+});
+
+describe("who can see what", () => {
+  it("a brand cannot read another brand's deals, messages, drafts or applicants", async () => {
+    const { ds } = setup();
+    await ds.session.signInAs("u-sufra");
+    expect(await codeOf(ds.deals.get("deal-ramadan-ali"))).toBe("not_allowed");
+    expect(await codeOf(ds.deals.listTermsVersions("deal-ramadan-ali"))).toBe("not_allowed");
+    expect(await codeOf(ds.messages.list("deal-ramadan-ali"))).toBe("not_allowed");
+    expect(await codeOf(ds.messages.send("deal-ramadan-ali", { body: "hello" }))).toBe("not_allowed");
+    expect(await codeOf(ds.payments.markPaid("deal-ramadan-ali-p2"))).toBe("not_allowed");
+    expect(await codeOf(ds.campaigns.get("camp-university"))).toBe("not_found");
+    expect(await codeOf(ds.applications.listForCampaign("camp-ramadan"))).toBe("not_allowed");
+    expect(await codeOf(ds.reports.campaign("camp-eid"))).toBe("not_allowed");
+    const deals = await ds.deals.list();
+    expect(deals.rows.length).toBeGreaterThan(0);
+    expect(deals.rows.every((row) => row.brand.name === "Sufra")).toBe(true);
+    expect((await ds.payments.list()).rows.every((row) => row.brand.name === "Sufra")).toBe(true);
+  });
+
+  it("a creator sees only their own deals; an admin sees all", async () => {
+    const { ds, as, store } = setup();
+    await ds.session.signInAs("u-zainab-style");
+    expect(await codeOf(ds.deals.get("deal-ramadan-ali"))).toBe("not_allowed");
+    expect(await codeOf(ds.admin.overview())).toBe("not_allowed");
+    await as("admin");
+    expect((await ds.deals.get("deal-ramadan-ali")).viewerParty).toBeNull();
+    expect(await ds.admin.listDeals()).toHaveLength(store.db.deals.length);
+  });
+
+  it("nothing works signed out, and a suspended user cannot sign in", async () => {
+    const { ds } = setup();
+    expect(await codeOf(ds.deals.list())).toBe("not_signed_in");
+    expect(await codeOf(ds.session.signInWithEmail("deals@example.net"))).toBe("account_suspended");
+    expect(await codeOf(ds.session.signInWithEmail("nobody@example.com"))).toBe("wrong_credentials");
+    expect(await ds.session.currentUser()).toBeNull();
+  });
+});
+
+describe("admin", () => {
+  it("suspending signs the user out and hides them; lifting brings them back", async () => {
+    const { ds, as } = setup();
+    await as("admin");
+    await ds.admin.suspendUser("u-lana-beauty");
+    expect(await codeOf(ds.session.signInAs("u-lana-beauty"))).toBe("account_suspended");
+    await as("sara");
+    expect((await ds.creators.search({ pageSize: 100 })).items.some((c) => c.displayName === "Lana Beauty")).toBe(false);
+    await as("admin");
+    await ds.admin.liftSuspension("u-lana-beauty");
+    expect((await ds.session.signInAs("u-lana-beauty")).status).toBe("active");
+  });
+
+  it("settles a dispute and tells both sides", async () => {
+    const { ds, as, store } = setup();
+    await as("admin");
+    expect(await codeOf(ds.admin.settleDispute("deal-winter-mariam", { outcome: "return_to_active", note: "" }))).toBe("note_required");
+    const deal = await ds.admin.settleDispute("deal-winter-mariam", { outcome: "return_to_active", note: "Brand to resend to the right wallet." });
+    expect(deal.deal.state).toBe("active");
+    expect(deal.deal.dispute).toMatchObject({ outcome: "return_to_active" });
+    const told = store.db.notifications.filter((n) => n.kind === "dispute_settled").map((n) => n.userId);
+    expect(told.sort()).toEqual(["u-mariam-routine", "u-noor-skincare"]);
+    expect(await codeOf(ds.admin.settleDispute("deal-winter-mariam", { outcome: "cancel", note: "again" }))).toBe("invalid_state");
+  });
+
+  it("either side can raise a dispute, which flags the deal for the admin", async () => {
+    const { ds, as, store } = setup();
+    await as("ali");
+    const deal = await ds.deals.raiseDispute("deal-ramadan-ali", "The product never arrived.");
+    expect(deal.deal.state).toBe("disputed");
+    expect(deal.nextStep).toBe("with_admin");
+    expect(store.db.notifications.some((n) => n.userId === "u-admin" && n.kind === "dispute_raised" && n.dealId === deal.deal.id)).toBe(true);
+    expect(await codeOf(ds.deliverables.submit("deal-ramadan-ali-d2", { postUrl: "https://instagram.com/x/y" }))).toBe("invalid_state");
+  });
+});
+
+describe("accounts and settings", () => {
+  it("sign-up makes an unverified account in review with a document to check", async () => {
+    const { ds, as } = setup();
+    const user = await ds.session.signUp({ email: "New@Example.com", password: "long-enough", role: "CREATOR", displayName: "New Creator" });
+    expect(user).toMatchObject({ email: "new@example.com", emailVerified: false, reviewStatus: "pending", status: "active" });
+    expect((await ds.session.currentUser())?.id).toBe(user.id);
+    expect((await ds.profiles.myDocument())?.decision).toBe("pending");
+    expect(await codeOf(ds.session.signUp({ email: "new@example.com", password: "long-enough", role: "BRAND", displayName: "Copy" }))).toBe("email_taken");
+    await as("admin");
+    expect((await ds.admin.listUsers({ status: "needs_review", pageSize: 50 })).items.some((row) => row.user.id === user.id)).toBe(true);
+  });
+
+  it("an account with a deal still open cannot be deleted; one without can", async () => {
+    const { ds, as } = setup();
+    await as("ali");
+    expect(await codeOf(ds.settings.deleteAccount())).toBe("active_deals");
+    await ds.session.signInAs("u-dana-notes");
+    await ds.settings.deleteAccount();
+    expect(await ds.session.currentUser()).toBeNull();
+    expect(await codeOf(ds.session.signInWithEmail("dana@example.com"))).toBe("wrong_credentials");
+  });
+
+  it("notifications: unread count, mark one, mark all", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    expect(await ds.notifications.unreadCount()).toBe(3);
+    const { items } = await ds.notifications.list();
+    await ds.notifications.markRead(items.find((n) => !n.readAt)!.id);
+    expect(await ds.notifications.unreadCount()).toBe(2);
+    await ds.notifications.markAllRead();
+    expect(await ds.notifications.unreadCount()).toBe(0);
+  });
+
+  it("a creator profile keeps 1 to 3 niches and a rate card", async () => {
+    const { ds, as } = setup();
+    await as("ali");
+    const view = await ds.profiles.getCreator();
+    expect(view.verified).toBe(true);
+    expect(view.completeness.percent).toBe(80);
+    expect(view.accounts.find((a) => a.platform === "tiktok")).toMatchObject({ ageDays: 8, stale: true });
+    const input = { ...view.profile, nicheIds: ["food", "restaurants", "street_food", "travel"] };
+    expect(await codeOf(ds.profiles.updateCreator(input))).toBe("validation");
+    const rate = await ds.profiles.addRateCard({ platform: "youtube", format: "video", price: 900_000 });
+    expect((await ds.profiles.getCreator()).completeness.percent).toBe(100);
+    await ds.profiles.removeRateCard(rate.id);
+    const tiktok = view.accounts.find((a) => a.platform === "tiktok")!;
+    expect((await ds.social.reconnect(tiktok.id)).stale).toBe(false);
+    expect((await ds.social.connect("youtube", "AliEats")).status).toBe("connected");
+    expect(await codeOf(ds.social.connect("youtube"))).toBe("invalid_state");
+  });
+
+  it("changes stay inside one store and reset brings the seed back", async () => {
+    const { ds, as, store } = setup();
+    await as("sara");
+    await ds.creators.save("c-hassan-grills");
+    expect(await ds.creators.listSaved()).toHaveLength(8);
+    store.reset();
+    expect(await ds.session.currentUser()).toBeNull();
+    await as("sara");
+    expect(await ds.creators.listSaved()).toHaveLength(7);
+  });
+});

@@ -1,0 +1,316 @@
+/**
+ * The one interface every page reads and writes through. `demo/demoSource.ts` implements it against
+ * an in-memory store; `apiSource.ts` will implement it against the Spring Boot API.
+ *
+ * Every method is async. A method that is refused throws a `DataError` whose `code` the page
+ * translates; nothing in here returns user-interface text.
+ */
+
+import type {
+  AccountDocument,
+  AdminDealQuery,
+  AdminDealRow,
+  AdminOverview,
+  AdminReport,
+  AdminUserQuery,
+  AdminUserRow,
+  ApplicantList,
+  ApplicantQuery,
+  Application,
+  BrandCampaignList,
+  BrandDashboard,
+  BrandProfile,
+  BrandProfileInput,
+  BrandReport,
+  Campaign,
+  CampaignBrowseQuery,
+  CampaignDetail,
+  CampaignInput,
+  CampaignListing,
+  CampaignReport,
+  CampaignState,
+  ContractTerms,
+  CreatorCard,
+  CreatorDashboard,
+  CreatorProfileInput,
+  CreatorProfileView,
+  CreatorReport,
+  CreatorSearchQuery,
+  DataErrorCode,
+  DealDetail,
+  DealList,
+  DealTab,
+  Deliverable,
+  DemoPersona,
+  DisputeOutcome,
+  DocumentKind,
+  FileRef,
+  Locale,
+  Message,
+  MyApplications,
+  Notification,
+  NotificationPrefs,
+  Page,
+  PageRequest,
+  Payment,
+  PaymentList,
+  PaymentState,
+  Platform,
+  RateCard,
+  RateCardInput,
+  ReferenceLists,
+  ReportFilter,
+  Role,
+  SocialAccountView,
+  TermsInput,
+  User,
+} from "./types";
+
+export class DataError extends Error {
+  readonly code: DataErrorCode;
+  /** Extra facts for the message, e.g. `{ field: "pitch" }` or `{ followerMin: 50000 }`. */
+  readonly details: Record<string, string | number>;
+
+  constructor(code: DataErrorCode, details: Record<string, string | number> = {}) {
+    super(code);
+    this.name = "DataError";
+    this.code = code;
+    this.details = details;
+  }
+}
+
+export function isDataError(value: unknown): value is DataError {
+  return value instanceof DataError || (typeof value === "object" && value !== null && (value as { name?: string }).name === "DataError");
+}
+
+export interface SignUpInput {
+  email: string;
+  password: string;
+  role: Role;
+  displayName: string;
+  locale?: Locale;
+  /** The trade licence (brand) or ID (creator) attached at sign-up. */
+  document?: FileRef | null;
+}
+
+export interface DataSource {
+  /** Who is using the app. In demo mode sign-in is a persona pick; with the API it is AuthProvider's job. */
+  session: {
+    /** The ready-made demo accounts, for the one-click sign-in buttons. */
+    listDemoPersonas(): Promise<DemoPersona[]>;
+    /** Signs in a persona by persona id or user id. Throws `account_suspended` for a suspended user. */
+    signInAs(personaOrUserId: string): Promise<User>;
+    /** Signs in whichever account has this email; any password works in the demo. Throws `wrong_credentials`. */
+    signInWithEmail(email: string): Promise<User>;
+    /** Creates an account in review (email unverified, document pending) and signs it in. Throws `email_taken`. */
+    signUp(input: SignUpInput): Promise<User>;
+    signOut(): Promise<void>;
+    /** The signed-in user, or null. */
+    currentUser(): Promise<User | null>;
+    /** Demo stand-in for opening the emailed link: marks the signed-in user's email verified. */
+    verifyEmail(): Promise<User>;
+    /** Demo stand-in for "send the link again": does nothing but succeed. */
+    resendVerification(): Promise<void>;
+  };
+
+  reference: {
+    /** Niches, industries, Iraqi cities, languages and countries, with labels in all three languages. */
+    lists(): Promise<ReferenceLists>;
+  };
+
+  profiles: {
+    /** A brand profile; the signed-in brand's own when no id is given. */
+    getBrand(brandId?: string): Promise<BrandProfile>;
+    /** Saves the signed-in brand's profile. */
+    updateBrand(input: BrandProfileInput): Promise<BrandProfile>;
+    /** A creator's profile with accounts, stats and rate card; the signed-in creator's own when no id is given. */
+    getCreator(creatorId?: string): Promise<CreatorProfileView>;
+    /** Saves the signed-in creator's profile (1 to 3 niches). */
+    updateCreator(input: CreatorProfileInput): Promise<CreatorProfileView>;
+    /** The public page at /c/<handle>; works signed out. Throws `not_found` if the link is switched off. */
+    getPublicCreator(handle: string): Promise<CreatorProfileView>;
+    /** Switches the signed-in creator's public link on or off. */
+    setPublicProfile(enabled: boolean): Promise<CreatorProfileView>;
+    /** The signed-in creator's rate card. */
+    listRateCards(): Promise<RateCard[]>;
+    addRateCard(input: RateCardInput): Promise<RateCard>;
+    updateRateCard(rateCardId: string, input: RateCardInput): Promise<RateCard>;
+    removeRateCard(rateCardId: string): Promise<void>;
+    /** The signed-in user's own sign-up document, if any. */
+    myDocument(): Promise<AccountDocument | null>;
+    /** Attaches or replaces the signed-in user's sign-up document and puts the account back in review. */
+    submitDocument(kind: DocumentKind, file: FileRef): Promise<AccountDocument>;
+  };
+
+  /** Connected platforms of the signed-in creator. The OAuth step is simulated in the demo. */
+  social: {
+    list(): Promise<SocialAccountView[]>;
+    /** Connects a platform with a made-up first snapshot. Throws `invalid_state` if already connected. */
+    connect(platform: Platform, handle?: string): Promise<SocialAccountView>;
+    /** Refreshes a stale or disconnected account: new snapshot dated now. */
+    reconnect(accountId: string): Promise<SocialAccountView>;
+    /** Removes the account and its stats. */
+    disconnect(accountId: string): Promise<void>;
+  };
+
+  campaigns: {
+    /** The signed-in brand's campaigns with applicant and deal counts, plus counts per state for the tabs. */
+    listMine(state?: CampaignState): Promise<BrandCampaignList>;
+    /** One campaign with its brand. A creator also gets their application and whether they may apply. */
+    get(campaignId: string): Promise<CampaignDetail>;
+    /** Saves a new draft. */
+    create(input: CampaignInput): Promise<Campaign>;
+    /** Edits a draft or open campaign the brand owns. */
+    update(campaignId: string, input: CampaignInput): Promise<Campaign>;
+    /** draft -> open. Needs a verified email, an approved account and every C1 field filled. */
+    publish(campaignId: string): Promise<Campaign>;
+    /** open -> closed, by the owner or an admin. */
+    close(campaignId: string): Promise<Campaign>;
+    /** Deletes a draft. */
+    deleteDraft(campaignId: string): Promise<void>;
+    /** Open campaigns for the signed-in creator, filtered, sorted and paged (6 per page by default). */
+    browse(query?: CampaignBrowseQuery): Promise<Page<CampaignListing>>;
+  };
+
+  applications: {
+    /** The signed-in creator applies: once per campaign, before the deadline, pitch up to 1,000 characters. */
+    apply(campaignId: string, input: { pitch: string; proposedPrice: number }): Promise<Application>;
+    /** The creator takes back an application that is `applied` or `shortlisted`. */
+    withdraw(applicationId: string): Promise<Application>;
+    /** The signed-in creator's invitations and applications with tab counts. */
+    listMine(): Promise<MyApplications>;
+    /** A campaign's applicants for its brand: tab, text and platform filters, sort; verified creators always first. */
+    listForCampaign(campaignId: string, query?: ApplicantQuery): Promise<ApplicantList>;
+    /** applied -> shortlisted. */
+    shortlist(applicationId: string): Promise<Application>;
+    /** shortlisted -> applied. */
+    removeFromShortlist(applicationId: string): Promise<Application>;
+    /** applied or shortlisted -> accepted; creates the deal with draft terms (version 1). */
+    accept(applicationId: string): Promise<{ application: Application; dealId: string }>;
+    /** applied or shortlisted -> rejected. */
+    reject(applicationId: string): Promise<Application>;
+    /** The brand invites a creator to one of its open campaigns. Throws `already_applied` if there is one already. */
+    invite(campaignId: string, creatorId: string): Promise<Application>;
+    /** The creator accepts an invitation; creates the deal. The price defaults to the campaign's lower budget. */
+    acceptInvitation(applicationId: string, input?: { proposedPrice?: number }): Promise<{ application: Application; dealId: string }>;
+    /** invited -> declined. */
+    declineInvitation(applicationId: string): Promise<Application>;
+  };
+
+  /** Creator search for brands. */
+  creators: {
+    /** Filters, sort and paging (4 per page by default). Verified creators always come first. */
+    search(query?: CreatorSearchQuery): Promise<Page<CreatorCard>>;
+    save(creatorId: string): Promise<void>;
+    unsave(creatorId: string): Promise<void>;
+    /** The signed-in brand's saved shortlist. */
+    listSaved(): Promise<CreatorCard[]>;
+  };
+
+  deals: {
+    /** The signed-in brand's or creator's deals with tab counts (an admin gets every deal). */
+    list(tab?: DealTab): Promise<DealList>;
+    /** The whole deal record: current terms, versions, deliverables, payments, totals, what the viewer may do. */
+    get(dealId: string): Promise<DealDetail>;
+    /** Every terms version, newest first. */
+    listTermsVersions(dealId: string): Promise<ContractTerms[]>;
+    /** Saves a new draft version while negotiating. The editor accepts it; the other side's acceptance is cleared. */
+    editTerms(dealId: string, input: TermsInput): Promise<ContractTerms>;
+    /** Accepts the given version (must be the newest). When both have accepted: lock, deal `active`, deliverables and payments created. */
+    acceptTerms(dealId: string, version: number): Promise<DealDetail>;
+    /** Either side cancels while still negotiating. */
+    cancel(dealId: string): Promise<DealDetail>;
+    /** Either side flags the deal for the admin; the deal becomes `disputed`. */
+    raiseDispute(dealId: string, reason: string): Promise<DealDetail>;
+  };
+
+  deliverables: {
+    /** The creator submits a post link and an optional screenshot; the deal moves to `in_review`. */
+    submit(deliverableId: string, input: { postUrl: string; screenshot?: FileRef | null }): Promise<Deliverable>;
+    /** The brand approves a submitted deliverable. May complete the deal. */
+    approve(deliverableId: string): Promise<Deliverable>;
+    /** The brand asks for changes with a note. Throws `revisions_exhausted` beyond the agreed count. */
+    requestChanges(deliverableId: string, note: string): Promise<Deliverable>;
+  };
+
+  payments: {
+    /** Every payment across the viewer's deals, optionally one state, with the totals. */
+    list(state?: PaymentState): Promise<PaymentList>;
+    /** Only the brand: pending or overdue -> marked_paid, with an optional reference and receipt. */
+    markPaid(paymentId: string, input?: { reference?: string; receipt?: FileRef | null }): Promise<Payment>;
+    /** Only the creator: marked_paid -> confirmed. May complete the deal. */
+    confirm(paymentId: string): Promise<Payment>;
+  };
+
+  messages: {
+    /** The deal's thread, oldest first, system lines included. */
+    list(dealId: string): Promise<Message[]>;
+    /** Sends a message; attachments up to 10 MB each. */
+    send(dealId: string, input: { body: string; attachments?: FileRef[] }): Promise<Message>;
+  };
+
+  notifications: {
+    /** The signed-in user's notices, newest first. */
+    list(query?: PageRequest): Promise<Page<Notification>>;
+    unreadCount(): Promise<number>;
+    markRead(notificationId: string): Promise<void>;
+    markAllRead(): Promise<void>;
+  };
+
+  settings: {
+    /** Saves the user's language. */
+    setLanguage(locale: Locale): Promise<User>;
+    getNotificationPrefs(): Promise<NotificationPrefs>;
+    setNotificationPrefs(prefs: NotificationPrefs): Promise<NotificationPrefs>;
+    /** Stub: changes the email and marks it unverified. Throws `email_taken`. */
+    changeEmail(email: string): Promise<User>;
+    /** Stub: only records the time of the change. */
+    changePassword(input: { current: string; next: string }): Promise<void>;
+    /** NFR-06: a JSON file of the user's own data. */
+    exportMyData(): Promise<FileRef>;
+    /** Deletes the account. Throws `active_deals` while any deal is not completed or cancelled. */
+    deleteAccount(): Promise<void>;
+  };
+
+  files: {
+    /** Stores a file and returns its reference. In the demo it lives in memory behind an object URL. Max 10 MB. */
+    upload(file: Blob, name?: string): Promise<FileRef>;
+  };
+
+  dashboards: {
+    brand(): Promise<BrandDashboard>;
+    creator(): Promise<CreatorDashboard>;
+  };
+
+  admin: {
+    overview(): Promise<AdminOverview>;
+    /** Users with text, role and status filters (6 per page by default); accounts to review first. */
+    listUsers(query?: AdminUserQuery): Promise<Page<AdminUserRow>>;
+    /** A user's sign-up document. */
+    getDocument(userId: string): Promise<AccountDocument | null>;
+    /** Approves the document and the account ("Verify"). */
+    approveDocument(documentId: string): Promise<AccountDocument>;
+    /** Rejects the document with a note; the account stays blocked from publishing and applying. */
+    rejectDocument(documentId: string, note: string): Promise<AccountDocument>;
+    /** FR-04: a suspended user cannot sign in and is hidden from search and browse. */
+    suspendUser(userId: string): Promise<User>;
+    liftSuspension(userId: string): Promise<User>;
+    /** Every deal, disputed first. */
+    listDeals(query?: AdminDealQuery): Promise<AdminDealRow[]>;
+    /** Same record the two sides see. */
+    getDeal(dealId: string): Promise<DealDetail>;
+    /** Closes a dispute: back to work, completed, or cancelled, with a note to both sides. */
+    settleDispute(dealId: string, input: { outcome: DisputeOutcome; note: string }): Promise<DealDetail>;
+  };
+
+  reports: {
+    /** The signed-in brand's spend and results. Filters: period, campaign, platform. */
+    brand(filter?: ReportFilter): Promise<BrandReport>;
+    /** One campaign of the signed-in brand, with a row per post. */
+    campaign(campaignId: string): Promise<CampaignReport>;
+    /** The signed-in creator's earnings, posts and follower growth. Filters: period, platform. */
+    creator(filter?: ReportFilter): Promise<CreatorReport>;
+    /** Platform-wide numbers against the pilot targets. Filters: period, city. */
+    admin(filter?: ReportFilter): Promise<AdminReport>;
+  };
+}
