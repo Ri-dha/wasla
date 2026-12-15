@@ -71,5 +71,6 @@ export function buildSeed(): DemoDb {
     audit: deals.audit,
     saved: savedByNoor.map((slug, i) => ({ brandId: brandId("noor-skincare"), creatorId: creatorId(slug), at: at("2027-03-0" + ((i % 8) + 1), "12:00") })),
     uploads: [],
+    uploadData: {},
   };
 }

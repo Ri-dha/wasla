@@ -19,7 +19,7 @@ import type {
 } from "../types";
 
 /** Bump when the shape or the seed changes, so a stale copy in sessionStorage is thrown away. */
-export const DEMO_SCHEMA = 1;
+export const DEMO_SCHEMA = 2;
 
 /** Everything the demo knows, as plain JSON-safe rows. */
 export interface DemoDb {
@@ -50,4 +50,9 @@ export interface DemoDb {
   saved: { brandId: string; creatorId: string; at: string }[];
   /** Files uploaded in this tab. */
   uploads: FileRef[];
+  /**
+   * The bytes of small uploads as data URLs, by file id. An upload's `url` is an object URL, which
+   * dies with the page; after a reload (switching demo account is one) it is made again from here.
+   */
+  uploadData: Record<string, string>;
 }

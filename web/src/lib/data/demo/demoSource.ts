@@ -37,7 +37,7 @@ import { adminReport, brandReport, campaignReport, creatorReport } from "./repor
 import { personas, referenceLists } from "./seed";
 import { defaultPrefs } from "./seed/brands";
 import { demoFile } from "./seed/files";
-import { getDemoStore, type DemoStore } from "./store";
+import { KEPT_UPLOADS_MAX_CHARS, KEPT_UPLOAD_MAX_BYTES, getDemoStore, type DemoStore } from "./store";
 import { diffTerms, termsInputOf, viewsByDay } from "./terms";
 import {
   accountView,
@@ -516,7 +516,27 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
       url: typeof URL !== "undefined" && typeof URL.createObjectURL === "function" ? URL.createObjectURL(blob) : `demo-upload:${given}`,
     };
     db().uploads.push(file);
+    keepBytes(blob, file.id);
     return file;
+  }
+
+  /**
+   * Keeps a small upload's bytes in the store, so the file is still there after a reload (the
+   * object URL is not): a document chosen at sign-up is what the admin then opens. Runs in the
+   * background; a file that is too large, or a browser without FileReader, just skips it.
+   */
+  function keepBytes(blob: Blob, fileId: string) {
+    if (blob.size > KEPT_UPLOAD_MAX_BYTES || typeof FileReader === "undefined") return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const kept = db().uploadData;
+      const used = Object.values(kept).reduce((sum, data) => sum + data.length, 0);
+      if (typeof reader.result !== "string" || used + reader.result.length > KEPT_UPLOADS_MAX_CHARS) return;
+      if (!db().uploads.some((file) => file.id === fileId)) return;
+      kept[fileId] = reader.result;
+      store.save();
+    };
+    reader.readAsDataURL(blob);
   }
 
   const blankAttention = (id: string, kind: AttentionItem["kind"]): AttentionItem => ({
@@ -756,9 +776,13 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         db().documents = db().documents.filter((d) => d.userId !== user.id);
         const document = { id: newId("doc"), userId: user.id, kind, file, decision: "pending" as const, note: null, uploadedAt: now(), decidedAt: null, decidedByUserId: null };
         db().documents.push(document);
+        // An account already waiting for review is already on the admins' list: no second notice.
+        const alreadyWaiting = user.reviewStatus === "pending";
         user.reviewStatus = "pending";
-        for (const admin of db().users.filter((u) => u.role === "ADMIN")) {
-          notify(admin.id, "account_to_review", "account", { type: "admin_users" }, { actorName: shortNameOf(user) });
+        if (!alreadyWaiting) {
+          for (const admin of db().users.filter((u) => u.role === "ADMIN")) {
+            notify(admin.id, "account_to_review", "account", { type: "admin_users" }, { actorName: shortNameOf(user) });
+          }
         }
         return document;
       },

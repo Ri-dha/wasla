@@ -7,7 +7,7 @@ import { DEMO_NOW, DEMO_TODAY, addDays } from "./clock";
 import { createDemoSource } from "./demoSource";
 import { buildSeed, personas } from "./seed";
 import roster from "./seed/roster.json";
-import { createDemoStore } from "./store";
+import { createDemoStore, reviveUploads } from "./store";
 
 function setup() {
   const store = createDemoStore({ persist: false });
@@ -715,5 +715,56 @@ describe("what the pages read", () => {
     // Changing only the price of a rate is not a duplicate of itself.
     expect((await ds.profiles.updateRateCard(first.id, { platform: first.platform, format: first.format, price: first.price + 50_000 })).price).toBe(first.price + 50_000);
     expect(await ds.profiles.listRateCards()).toHaveLength(rates.length);
+  });
+});
+
+describe("uploads", () => {
+  it("a document chosen at sign-up replaces the sample one, with one notice for the admin", async () => {
+    const { ds, as } = setup();
+    await ds.session.signUp({ email: "new@brand.iq", password: "password1", role: "BRAND", displayName: "New Brand" });
+    expect((await ds.profiles.myDocument())?.file.name).toBe("sample-trade-licence.pdf");
+    const file = await ds.files.upload(new Blob(["%PDF-1.4 licence"], { type: "application/pdf" }), "my-licence.pdf");
+    expect(await codeOf(ds.profiles.submitDocument("NATIONAL_ID", file))).toBe("validation");
+    await ds.profiles.submitDocument("TRADE_LICENCE", file);
+    const me = (await ds.session.currentUser())!;
+    await as("admin");
+    const row = await ds.admin.getUser(me.id);
+    expect(row.document?.file).toMatchObject({ name: "my-licence.pdf", contentType: "application/pdf", size: 16 });
+    expect(row.document?.decision).toBe("pending");
+    const notices = (await ds.notifications.list({ pageSize: 100 })).items.filter((n) => n.kind === "account_to_review" && n.actorName === "New Brand");
+    expect(notices).toHaveLength(1);
+  });
+
+  it("a rejected account that sends a new document is announced to the admin again", async () => {
+    const { ds, as } = setup();
+    await as("admin");
+    const before = (await ds.notifications.list({ pageSize: 100 })).items.filter((n) => n.kind === "account_to_review").length;
+    const rawan = await ds.admin.getUser("u-rawan-vlogs");
+    await ds.admin.rejectDocument(rawan.document!.id, "The photo is cut off.");
+    await as("rawan");
+    await ds.profiles.submitDocument("NATIONAL_ID", await ds.files.upload(new Blob(["id"], { type: "image/png" }), "id.png"));
+    await as("admin");
+    expect((await ds.notifications.list({ pageSize: 100 })).items.filter((n) => n.kind === "account_to_review")).toHaveLength(before + 1);
+  });
+
+  it("after a reload an upload is rebuilt from its kept bytes, or shows the placeholder", async () => {
+    const db = buildSeed();
+    const kept = { id: "file-kept", name: "licence.pdf", contentType: "application/pdf", size: 5, url: "blob:http://localhost/dead-1" };
+    const lost = { id: "file-lost", name: "big.pdf", contentType: "application/pdf", size: 9_000_000, url: "blob:http://localhost/dead-2" };
+    db.uploads.push(kept, lost);
+    db.uploadData[kept.id] = `data:application/pdf;base64,${btoa("hello")}`;
+    db.documents[0].file = { ...kept };
+    db.documents[1].file = { ...lost };
+    const seedUrl = db.documents[2].file.url;
+    reviveUploads(db);
+    expect(db.uploads[db.uploads.length - 2].url).toMatch(/^blob:/);
+    expect(db.uploads[db.uploads.length - 2].url).not.toBe("blob:http://localhost/dead-1");
+    // Every copy of the same file gets the same new address.
+    expect(db.documents[0].file.url).toBe(db.uploads[db.uploads.length - 2].url);
+    const bytes = await (await fetch(db.documents[0].file.url)).text();
+    expect(bytes).toBe("hello");
+    expect(db.documents[1].file.url).toBe("/demo/uploads/placeholder.svg");
+    expect(db.documents[2].file.url).toBe(seedUrl);
+    expect(db.uploadData[kept.id]).toContain("data:application/pdf");
   });
 });

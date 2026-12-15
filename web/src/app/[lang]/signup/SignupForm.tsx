@@ -13,6 +13,7 @@ import { LOCALE_COOKIE, isLocale, localeNames, locales, type Locale } from "@/i1
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
 import type { ApiProblem } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { getDataSource, isDemoMode } from "@/lib/data";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -76,11 +77,22 @@ export function SignupForm() {
       password: String(form.get("password") ?? ""),
       locale: language,
     });
-    setPending(false);
     if (!result.ok) {
+      setPending(false);
       setProblem(result.problem);
       return;
     }
+    if (isDemoMode && reviewDocument) {
+      // Demo only: file the chosen document on the new account, so the admin reviews that very file.
+      try {
+        const source = getDataSource();
+        const file = await source.files.upload(reviewDocument, reviewDocument.name);
+        await source.profiles.submitDocument(role === "BRAND" ? "TRADE_LICENCE" : "NATIONAL_ID", file);
+      } catch {
+        // The account exists with the demo's sample document; the profile page can replace it.
+      }
+    }
+    setPending(false);
     if (language !== locale) {
       document.cookie = `${LOCALE_COOKIE}=${language}; path=/; max-age=31536000; samesite=lax`;
     }
