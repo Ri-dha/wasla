@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 680" width="390" height="680" role="img" aria-label="Sample Reel insights">
+  <rect width="390" height="680" fill="#f3f4f6"/>
+  <rect x="16" y="16" width="358" height="648" rx="24" fill="#ffffff" stroke="#e5e7eb"/>
+  <text x="40" y="62" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#111827">Reel insights</text>
+  <text x="40" y="88" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">Instagram · @sara.glow · 8 Jan 2027</text>
+  <rect x="40" y="108" width="310" height="150" rx="14" fill="#d1fae5"/>
+  <polygon points="182,158 182,208 222,183" fill="#0f766e"/>
+  <text x="40" y="300" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280">Views</text>
+  <text x="40" y="334" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#111827">36,000</text>
+  <text x="210" y="300" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280">Engagement</text>
+  <text x="210" y="334" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#111827">5.0%</text>
+  <text x="40" y="380" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280">Likes</text>
+  <text x="40" y="414" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#111827">1,620</text>
+  <text x="210" y="380" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280">Comments</text>
+  <text x="210" y="414" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#111827">180</text>
+  <text x="40" y="448" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280">Views per day after posting</text>
+  <rect x="52" y="437" width="24" height="123" rx="4" fill="#0f766e"/>
+  <rect x="92" y="461" width="24" height="99" rx="4" fill="#0f766e"/>
+  <rect x="132" y="494" width="24" height="66" rx="4" fill="#0f766e"/>
+  <rect x="172" y="518" width="24" height="42" rx="4" fill="#0f766e"/>
+  <rect x="212" y="533" width="24" height="27" rx="4" fill="#0f766e"/>
+  <rect x="252" y="539" width="24" height="21" rx="4" fill="#0f766e"/>
+  <rect x="292" y="545" width="24" height="15" rx="4" fill="#0f766e"/>
+  <line x1="40" y1="561" x2="350" y2="561" stroke="#e5e7eb"/>
+  <text x="195" y="620" text-anchor="middle" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#b91c1c">SAMPLE · NOT A REAL SCREENSHOT</text>
+  <text x="195" y="640" text-anchor="middle" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="11" fill="#6b7280">Made for the Wasla demo</text>
+</svg>
