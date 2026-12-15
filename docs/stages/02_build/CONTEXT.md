@@ -10,6 +10,7 @@ One job: make the approved brief true in `api/` and `web/`, with tests.
 - Reference (if it adds tables or queries): `../../_shared/conventions/tenancy-rls.md`
 - Reference (if it touches sign-in or sessions): `../../_shared/conventions/auth.md`
 - Reference (if it adds screens or text): `../../_shared/conventions/i18n.md`
+- Reference (if it touches the website): `../../_shared/conventions/web-pages.md`
 - Reference (if it changes the API's shape): `../../_shared/conventions/api-client.md`
 
 Do NOT load: the full specs (the brief names the sections), other issues' records, `node_modules/`.
@@ -26,4 +27,4 @@ Do NOT load: the full specs (the brief names the sections), other issues' record
 - The brief's "Built" section, `status: built`
 
 ## Check
-A script: `cd api && ./mvnw verify` and `cd web && npm run lint && npx next typegen && npm run typecheck && npm run build` both pass. If either fails, fix and re-run; nothing ships on a red build.
+A script: `cd api && ./mvnw verify` and `cd web && npm test && npm run lint && npx next typegen && npm run typecheck && npm run build` both pass. If either fails, fix and re-run; nothing ships on a red build.
