@@ -58,7 +58,7 @@ export function DeliverableCard(props: Props) {
       </div>
 
       {deliverable.state === "changes_requested" && deliverable.changeNote && (
-        <div role="note" className="alert alert-warning alert-soft text-sm">
+        <div role="note" className="alert alert-warning alert-soft text-base-content text-sm">
           <WarningIcon className="flex-none" />
           <span>
             <strong>{isBrand ? t("dealsWork.youAskedForChanges") : t("dealsWork.brandAskedForChanges", { name: names.brand })}</strong>{" "}
@@ -223,7 +223,7 @@ function SubmitForm({ deliverable, reload, notify }: Props) {
           inputMode="url"
           dir="ltr"
           value={postUrl}
-          placeholder="https://instagram.com/reel/..."
+          placeholder="https://"
           aria-invalid={badUrl}
           onChange={(event) => {
             setPostUrl(event.target.value);

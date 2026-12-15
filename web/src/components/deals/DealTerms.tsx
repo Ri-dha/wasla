@@ -25,7 +25,7 @@ function TermsBody({ deal, reload, notify }: DealContext) {
   return (
     <>
       {stale && (
-        <div role="alert" className="alert alert-warning alert-soft">
+        <div role="alert" className="alert alert-warning alert-soft text-base-content">
           <WarningIcon className="flex-none" />
           <span>{t("dealsTerms.staleReloaded")}</span>
         </div>

@@ -104,7 +104,7 @@ export function PaymentCard({
         <Money amount={payment.amount} />
       </div>
       <p className="text-sm text-base-content/70">
-        {t("dealsWork.dueOn", { date: format.day(payment.dueDate) })}, {t(`dealsCommon.trigger_${payment.trigger}`)}
+        {t("dealsWork.dueOn", { date: format.day(payment.dueDate) })} · {t(`dealsCommon.trigger_${payment.trigger}`)}
         {payment.state === "overdue" && <span className="font-medium text-error"> · {format.relative(payment.dueDate)}</span>}
         {payment.markedPaidAt && (
           <>

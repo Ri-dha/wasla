@@ -200,7 +200,7 @@
     "approvedToast": "تمت الموافقة على التسليم.",
     "changesRequestedToast": "طُلبت التعديلات وأُبلغ صانع المحتوى.",
     "postLink": "رابط المنشور",
-    "postLinkInvalid": "أدخل الرابط الكامل للمنشور، مثل https://instagram.com/reel/...",
+    "postLinkInvalid": "أدخل الرابط الكامل للمنشور بعد نشره.",
     "screenshotLabel": "لقطة شاشة (اختياري)",
     "submit": "سلّم للمراجعة",
     "submitAgain": "سلّم مجددًا",

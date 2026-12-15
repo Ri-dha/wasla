@@ -100,7 +100,7 @@ function Bubble({ message, deal }: { message: Message; deal: DealDetail }) {
         </time>
       </div>
       <div className={cn("chat-bubble max-w-[min(85%,34rem)] break-words whitespace-pre-wrap", mine && "chat-bubble-primary")}>
-        {body && <bdi>{body}</bdi>}
+        {body && <p dir="auto">{body}</p>}
         {message.attachments.length > 0 && (
           <span className={cn("flex flex-col items-start gap-1.5", body && "mt-2")}>
             {message.attachments.map((file) => (
@@ -119,21 +119,25 @@ function SystemLine({ message }: { message: Message }) {
   const format = useDealFormat();
   if (!message.system) return null;
   const { event, params } = message.system;
+  // Names and titles keep their own direction inside the sentence (a Latin name in an Arabic line).
+  const isolate = (text: string | number) => `\u2068${text}\u2069`;
   const values: Record<string, string | number> = { ...params };
+  if (params.actor !== undefined) values.actor = isolate(params.actor);
+  if (params.title !== undefined) values.title = isolate(params.title);
   if (typeof params.version === "number") values.version = format.count(params.version);
   if (typeof params.sequence === "number") values.sequence = format.count(params.sequence);
-  if (typeof params.amount === "number") values.amount = formatIqd(params.amount, locale);
+  if (typeof params.amount === "number") values.amount = isolate(formatIqd(params.amount, locale));
   const text =
     event === "dispute_settled"
       ? t(`dealsMessages.settled_${params.outcome as "return_to_active" | "complete" | "cancel"}`)
       : t(`dealsMessages.sys_${event}`, values);
   const money = event.startsWith("payment") || event === "deal_completed";
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 px-2 py-2 text-center text-sm text-base-content/70">
+    <div className="flex items-start justify-center gap-2 px-2 py-2 text-center text-sm text-base-content/70">
       {money || event.includes("approved") || event.includes("submitted") ? (
-        <CheckIcon width={16} height={16} className="flex-none" />
+        <CheckIcon width={16} height={16} className="mt-0.5 flex-none" />
       ) : (
-        <FileIcon width={16} height={16} className="flex-none" />
+        <FileIcon width={16} height={16} className="mt-0.5 flex-none" />
       )}
       <span>
         <bdi>{text}</bdi>

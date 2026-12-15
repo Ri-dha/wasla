@@ -384,7 +384,7 @@ export function TermsEditor({
                     onChange={(event) => updatePayment(payment.key, { dueDate: event.target.value })}
                   />
                   <span className="flex-[1_1_160px] text-sm text-base-content/70">
-                    {t("dealsTerms.paymentN", { n })}, {t(`dealsCommon.trigger_${payment.trigger}`)}
+                    {t("dealsTerms.paymentN", { n })} · {t(`dealsCommon.trigger_${payment.trigger}`)}
                   </span>
                 </div>
               );

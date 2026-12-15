@@ -139,7 +139,7 @@ export function DealShell({
         </div>
       )}
       {state === "cancelled" && (
-        <div role="status" className="alert alert-warning alert-soft">
+        <div role="status" className="alert alert-warning alert-soft text-base-content">
           <WarningIcon className="flex-none" />
           <span>
             <strong>

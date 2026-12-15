@@ -200,7 +200,7 @@
     "approvedToast": "Deliverable approved.",
     "changesRequestedToast": "Changes requested. The creator has been told.",
     "postLink": "Link to the post",
-    "postLinkInvalid": "Enter the full link to the post, for example https://instagram.com/reel/...",
+    "postLinkInvalid": "Enter the full link to the published post.",
     "screenshotLabel": "Screenshot (optional)",
     "submit": "Submit for review",
     "submitAgain": "Submit again",

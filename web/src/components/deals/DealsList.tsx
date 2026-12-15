@@ -113,7 +113,7 @@ export function DealsList() {
             type="button"
             role="tab"
             aria-selected={tab === id}
-            className={cn("tab min-h-11", tab === id && "tab-active font-semibold")}
+            className={cn("tab min-h-11 flex-nowrap", tab === id && "tab-active font-semibold")}
             onClick={() => setTab(id)}
           >
             {t(`dealsList.tab_${id}`)}

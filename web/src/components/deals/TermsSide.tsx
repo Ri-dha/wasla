@@ -33,7 +33,7 @@ export function useChangeText() {
           to: format.count(Number(change.to)),
         });
       case "deliverableDueDate":
-        return t("dealsTerms.changeDueDate", { title: change.subject ?? "", date: format.day(String(change.to)) });
+        return t("dealsTerms.changeDueDate", { title: `\u2068${change.subject ?? ""}\u2069`, date: format.day(String(change.to)) });
       case "payments":
         return t("dealsTerms.changePayments");
     }
