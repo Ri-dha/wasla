@@ -18,6 +18,7 @@ import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { NotificationIcon, notificationAction, notificationDetail, notificationHref, notificationTitle } from "./notificationText";
 import { formatCount, formatDateTime, relativeTime } from "./time";
+import { announceUnreadChanged } from "./unread";
 
 const PAGE_SIZE = 8;
 
@@ -44,6 +45,7 @@ export function NotificationsPage() {
     try {
       await change();
       await Promise.all([list.reload(), unread.reload()]);
+      announceUnreadChanged();
       setAllDone(all);
     } catch (reason) {
       setActionError(isDataError(reason) ? reason.code : "generic");
@@ -118,7 +120,7 @@ export function NotificationsPage() {
         <Card padded={false}>
           <ul>
             {items.map((n) => (
-              <NotificationRow key={n.id} notification={n} onOpen={() => void ds.notifications.markRead(n.id).catch(() => undefined)} onMarkRead={() => void onMarkOne(n.id)} busy={busy} />
+              <NotificationRow key={n.id} notification={n} onOpen={() => void ds.notifications.markRead(n.id).then(announceUnreadChanged, () => undefined)} onMarkRead={() => void onMarkOne(n.id)} busy={busy} />
             ))}
           </ul>
         </Card>

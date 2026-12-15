@@ -132,6 +132,7 @@
     "overview": "تێڕوانینی گشتی",
     "users": "بەکارهێنەران",
     "notifications": "ئاگادارییەکان",
+    "notificationsUnread": "ئاگادارییەکان ({count} نەخوێنراوە)",
     "account": "هەژمار",
     "adminBadge": "بەڕێوەبەر"
   },

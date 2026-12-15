@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { BellIcon, SignOutIcon } from "@/components/shared/icons";
 import { InitialsAvatar } from "@/components/shared/InitialsAvatar";
+import { useUnreadCount } from "@/components/shell/unread";
 import { buttonVariants } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { formatNumber } from "@/lib/format";
 import { dashboardFor, routes, type Role } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -64,9 +67,18 @@ export function AppNav() {
   const links = role ? roleLinks[role] : status === "signedOut" ? publicLinks : [];
   const hrefs = links.map((link) => link.href(locale));
   const active = activeHref(pathname, hrefs);
+  const unread = useUnreadCount(signedIn ? user.id : null, pathname);
+  // Five or more links (brand, creator) need the full width until the screen is wide.
+  const many = links.length > 4;
+
+  // On a narrow screen the links are one row that scrolls sideways: keep the current page's link in view.
+  const linkRow = useRef<HTMLElement>(null);
+  useEffect(() => {
+    linkRow.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active, links.length]);
 
   return (
-    <header className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-base-300 bg-base-100 px-4 py-2 sm:px-6">
+    <header className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-5 border-b border-base-300 bg-base-100 px-4 py-2 sm:px-6">
       <Link
         href={signedIn ? dashboardFor(role, locale) : routes.home(locale)}
         className="inline-flex min-h-11 items-center gap-2 text-xl font-extrabold text-primary"
@@ -77,11 +89,17 @@ export function AppNav() {
         )}
       </Link>
 
+      {/* One row that never wraps: under the name and buttons until there is room beside them,
+          and scrolling sideways when even the full width is too narrow. */}
       <nav
+        ref={linkRow}
         aria-label={t("nav.main")}
-        className="order-last w-full overflow-x-auto lg:order-none lg:w-auto lg:flex-1"
+        className={cn(
+          "order-last w-full min-w-0 overflow-x-auto [scrollbar-width:thin]",
+          many ? "xl:order-none xl:w-auto xl:flex-1" : "lg:order-none lg:w-auto lg:flex-1",
+        )}
       >
-        <ul className="flex gap-0.5 lg:flex-wrap">
+        <ul className="flex w-max gap-0.5">
           {links.map((link, i) => (
             <li key={link.label}>
               <Link
@@ -101,17 +119,24 @@ export function AppNav() {
         </ul>
       </nav>
 
-      <div className="ms-auto flex flex-wrap items-center gap-2">
+      <div className="ms-auto flex items-center gap-1 sm:gap-2">
         <LanguageSwitcher />
         {signedIn ? (
           <>
             <Link
               href={routes.notifications(locale)}
-              aria-label={t("nav.notifications")}
+              aria-label={unread > 0 ? t("nav.notificationsUnread", { count: formatNumber(unread, locale) }) : t("nav.notifications")}
               aria-current={pathname === routes.notifications(locale) ? "page" : undefined}
               className={buttonVariants({ variant: "ghost", className: "btn-circle" })}
             >
-              <BellIcon />
+              <span className="indicator">
+                {unread > 0 && (
+                  <span aria-hidden="true" className="indicator-item badge badge-error badge-xs px-1 font-semibold tabular-nums">
+                    {unread > 9 ? `${formatNumber(9, locale)}+` : formatNumber(unread, locale)}
+                  </span>
+                )}
+                <BellIcon />
+              </span>
             </Link>
             <Link
               href={routes.settings(locale)}
@@ -129,7 +154,7 @@ export function AppNav() {
               aria-label={t("common.signOut")}
               title={t("common.signOut")}
               className={buttonVariants({ variant: "ghost", className: "btn-circle" })}
-              onClick={() => void logout(routes.home(locale))}
+              onClick={() => void logout(routes.login(locale))}
             >
               <SignOutIcon />
             </button>

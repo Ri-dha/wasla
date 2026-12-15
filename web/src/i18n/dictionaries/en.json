@@ -132,6 +132,7 @@
     "overview": "Overview",
     "users": "Users",
     "notifications": "Notifications",
+    "notificationsUnread": "Notifications ({count} unread)",
     "account": "Account",
     "adminBadge": "Admin"
   },

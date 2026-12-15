@@ -132,6 +132,7 @@
     "overview": "نظرة عامة",
     "users": "المستخدمون",
     "notifications": "الإشعارات",
+    "notificationsUnread": "الإشعارات ({count} غير مقروءة)",
     "account": "الحساب",
     "adminBadge": "مشرف"
   },
