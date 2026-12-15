@@ -111,6 +111,8 @@ export function AdminDeals() {
             columns={columns}
             rows={deals.data}
             rowKey={(row) => row.deal.id}
+            selectedRowId={selectedId}
+            onRowClick={(row) => open(row.deal.id)}
             caption={t("pages.adminDeals")}
             empty={
               <EmptyState
