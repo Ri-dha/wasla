@@ -25,7 +25,6 @@ function freshDb(): DemoDb {
   return structuredClone(buildSeed());
 }
 
-/** Uploads up to this size keep their bytes across a reload; larger ones fall back to a placeholder. */
 export const KEPT_UPLOAD_MAX_BYTES = 1_500_000;
 /** All kept uploads together, in characters of data URL: sessionStorage holds about 5 million. */
 export const KEPT_UPLOADS_MAX_CHARS = 3_000_000;
@@ -40,10 +39,7 @@ function blobOf(dataUrl: string): Blob | null {
   }
 }
 
-/**
- * Object URLs die with the page. After a reload every upload gets a new one made from its kept
- * bytes (`uploadData`); an upload that was too large to keep shows a placeholder instead.
- */
+/** Object URLs die with the page: give each upload a new one from its kept bytes, or the placeholder. */
 export function reviveUploads(db: DemoDb): void {
   const fresh = new Map<string, string>();
   const urlOf = (id: unknown): string => {
@@ -93,8 +89,7 @@ export function createDemoStore(options: { persist?: boolean } = {}): DemoStore 
       try {
         storage()?.setItem(STORAGE_KEY, JSON.stringify(store.db));
       } catch {
-        // Storage full: give up the kept upload bytes (those files show a placeholder after a
-        // reload) rather than lose every change made since the last save.
+        // Storage full: drop the kept upload bytes rather than lose every change since the last save.
         try {
           store.db.uploadData = {};
           storage()?.setItem(STORAGE_KEY, JSON.stringify(store.db));

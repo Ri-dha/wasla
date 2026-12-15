@@ -55,7 +55,6 @@ const versionKinds: NotificationKind[] = ["terms_changed", "terms_accepted", "te
 const paymentKinds: NotificationKind[] = ["payment_marked_paid", "payment_confirmed"];
 const workKinds: NotificationKind[] = ["deliverable_submitted", "deliverable_approved", "changes_requested"];
 
-/** Who did it, in the reader's language when the brand or creator gave their name in it. */
 function actorOf(n: Notification, locale: Locale): string | null {
   return n.actor ? textOf(n.actor, "text", locale) : n.actorName;
 }

@@ -83,13 +83,12 @@ export function SignupForm() {
       return;
     }
     if (isDemoMode && reviewDocument) {
-      // Demo only: file the chosen document on the new account, so the admin reviews that very file.
       try {
         const source = getDataSource();
         const file = await source.files.upload(reviewDocument, reviewDocument.name);
         await source.profiles.submitDocument(role === "BRAND" ? "TRADE_LICENCE" : "NATIONAL_ID", file);
       } catch {
-        // The account exists with the demo's sample document; the profile page can replace it.
+        // The account keeps the demo's sample document.
       }
     }
     setPending(false);

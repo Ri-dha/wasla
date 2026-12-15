@@ -68,10 +68,9 @@ export function AppNav() {
   const hrefs = links.map((link) => link.href(locale));
   const active = activeHref(pathname, hrefs);
   const unread = useUnreadCount(signedIn ? user.id : null, pathname);
-  // Five or more links (brand, creator) need the full width until the screen is wide.
   const many = links.length > 4;
 
-  // On a narrow screen the links are one row that scrolls sideways: keep the current page's link in view.
+  // The link row scrolls sideways on narrow screens: keep the current page's link in view.
   const linkRow = useRef<HTMLElement>(null);
   useEffect(() => {
     linkRow.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -89,8 +88,6 @@ export function AppNav() {
         )}
       </Link>
 
-      {/* One row that never wraps: under the name and buttons until there is room beside them,
-          and scrolling sideways when even the full width is too narrow. */}
       <nav
         ref={linkRow}
         aria-label={t("nav.main")}

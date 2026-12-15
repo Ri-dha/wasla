@@ -158,7 +158,6 @@ export interface BrandProfileInput {
 /** The little a list row needs to show a brand. */
 export interface BrandRef {
   id: string;
-  /** The account behind the brand, e.g. for an admin's link to the user. */
   userId: string;
   name: string;
   logo: FileRef | null;
@@ -200,7 +199,6 @@ export interface CreatorProfileInput {
 
 export interface CreatorRef {
   id: string;
-  /** The account behind the creator. */
   userId: string;
   displayName: string;
   photo: FileRef | null;
@@ -297,12 +295,9 @@ export interface CreatorProfileView {
   /** Filled when a brand is looking. */
   viewer: {
     saved: boolean;
-    /** Open campaigns of the viewing brand this creator is invited to or has applied to and is still in the running for. */
+    /** Open campaigns of the viewing brand where this creator is invited or still in the running. */
     invitedCampaignIds: string[];
-    /**
-     * Open campaigns of the viewing brand that cannot invite this creator: there is already an
-     * invitation or application, whatever became of it (rejected, declined and withdrawn included).
-     */
+    /** Open campaigns that cannot invite this creator: an invitation or application exists, in any state. */
     unavailableCampaignIds: string[];
   } | null;
 }
@@ -867,14 +862,13 @@ export interface Notification {
   topic: NotificationTopic | "account";
   createdAt: string;
   readAt: string | null;
-  /** Who did it, e.g. "Ali Eats", as written. */
+  /** Who did it, e.g. "Ali Eats". */
   actorName: string | null;
-  /** `actorName` with its translations where the brand or creator gave any. Filled in when notices are read. */
+  /** `actorName` with translations; filled in when notices are read. */
   actor?: TranslatedText | null;
   campaignId: string | null;
-  /** The campaign's title as written. */
   campaignTitle: string | null;
-  /** `campaignTitle` with its translations. Filled in when notices are read. */
+  /** `campaignTitle` with translations; filled in when notices are read. */
   campaign?: TranslatedText | null;
   dealId: string | null;
   /** Whole IQD, for payment notices. */
@@ -912,14 +906,14 @@ export type AttentionKind =
 export interface AttentionItem {
   id: string;
   kind: AttentionKind;
-  /** The other side, as written: a creator for a brand, a brand for a creator. */
+  /** The other side: a creator for a brand, a brand for a creator. */
   actorName: string | null;
-  /** `actorName` with its translations: show this one. */
+  /** `actorName` with translations. */
   actor: TranslatedText | null;
   actorImage: FileRef | null;
   campaignId: string | null;
   campaignTitle: string | null;
-  /** `campaignTitle` with its translations: show this one. */
+  /** `campaignTitle` with translations. */
   campaign: TranslatedText | null;
   dealId: string | null;
   paymentId: string | null;
@@ -965,9 +959,8 @@ export interface CreatorDashboard {
     applicationsWaiting: number;
     shortlisted: number;
     invitations: number;
-    /** The brand behind the newest invitation, as written. */
     invitationFrom: string | null;
-    /** `invitationFrom` with its translations: show this one. */
+    /** `invitationFrom` with translations. */
     invitationFromBrand: TranslatedText | null;
     activeDeals: number;
     deliverablesDueThisWeek: number;

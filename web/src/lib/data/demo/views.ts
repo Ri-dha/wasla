@@ -55,7 +55,6 @@ export function isVerified(db: DemoDb, creatorId: string): boolean {
   return accountsOf(db, creatorId).some((a) => a.status === "connected" && a.ageDays !== null && !a.stale);
 }
 
-/** One field of a row with its translations, in the shape `textOf(x, "text", locale)` reads. */
 export function translated<F extends string>(entity: Record<F, string> & { i18n?: Translations<string> }, field: F): TranslatedText {
   const i18n: Translations<"text"> = {};
   for (const [locale, fields] of Object.entries(entity.i18n ?? {})) {
@@ -65,10 +64,7 @@ export function translated<F extends string>(entity: Record<F, string> & { i18n?
   return { text: entity[field], ...(Object.keys(i18n).length ? { i18n } : {}) };
 }
 
-/**
- * A stored name (a notice's `actorName`) matched back to the brand or creator it names, so their
- * translations can be shown. A name that matches nobody ("Sara, Noor Skincare") stays as written.
- */
+/** Notices store only the actor's name: match it back to the brand or creator to get its translations. */
 export function translatedName(db: DemoDb, name: string): TranslatedText {
   const brand = db.brands.find((b) => b.name === name);
   if (brand) return translated(brand, "name");
@@ -134,10 +130,7 @@ export function creatorProfileView(db: DemoDb, creator: CreatorProfile, viewerBr
   };
 }
 
-/**
- * Open campaigns of this brand the creator is already invited to or has applied to. With
- * `anyState`, also the ones where that ended (rejected, declined, withdrawn): `invite` refuses those too.
- */
+/** Open campaigns of this brand the creator is invited to or has applied to; `anyState` includes ended ones, which `invite` also refuses. */
 function invitedCampaignIds(db: DemoDb, brandId: string, creatorId: string, anyState = false): string[] {
   const open = new Set(db.campaigns.filter((c) => c.brandId === brandId && c.state === "open").map((c) => c.id));
   return db.applications

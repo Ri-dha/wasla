@@ -1,17 +1,11 @@
 import type { Locale } from "@/i18n/config";
 
 /**
- * One place for how Wasla writes dates, numbers and money, so every page reads the same.
+ * How Wasla writes dates, numbers and money, on the Baghdad clock.
  *
- * - English: day first ("12 Mar"), 24-hour clock, Latin digits.
- * - Arabic: `ar-IQ` (Arabic-Indic digits, Iraqi month names).
- * - Kurdish Sorani: written here, never by `Intl`. Browsers mostly ship no `ckb` data and fall
- *   back to English without saying so, while Node does have it, so the server and the browser
- *   would print different text for the same page (a hydration error) and the visitor would see
- *   English dates on a Kurdish page. Where `ckb` data exists it is also thin ("١٫٦M", "-٣ d").
- *   The output below does not depend on what the runtime knows about `ckb`.
- *
- * Everything is shown on the Baghdad clock.
+ * Kurdish Sorani is written here, never by `Intl`: most browsers have no `ckb` data and fall back
+ * to English silently, while Node has it, so server and browser would print different text
+ * (a hydration error) and visitors would see English dates on a Kurdish page.
  */
 
 const TIME_ZONE = "Asia/Baghdad";
@@ -102,10 +96,7 @@ function numberFormat(tag: string, options: Intl.NumberFormatOptions): Intl.Numb
   return format;
 }
 
-/**
- * A timestamp, a calendar day (`YYYY-MM-DD`) or a month (`YYYY-MM`) as a moment inside that day
- * in Baghdad, so a day never slips to the one before.
- */
+/** Days and months become a moment inside that day in Baghdad, so they never slip to the day before. */
 function toDate(value: string | Date): Date {
   if (value instanceof Date) return value;
   if (/^\d{4}-\d{2}$/.test(value)) return new Date(`${value}-15T12:00:00+03:00`);
@@ -141,10 +132,7 @@ function ckbDate(date: Date, style: DateStyle): string {
   }
 }
 
-/**
- * A date in the page's language. `value` is a timestamp, a calendar day (`YYYY-MM-DD`), a month
- * (`YYYY-MM`) or a Date. Something that is not a date comes back unchanged.
- */
+/** `value`: a timestamp, a day (`YYYY-MM-DD`), a month (`YYYY-MM`) or a Date. A non-date comes back unchanged. */
 export function formatDate(value: string | Date, locale: Locale, style: DateStyle = "day"): string {
   const date = toDate(value);
   if (Number.isNaN(date.getTime())) return String(value);
@@ -153,7 +141,6 @@ export function formatDate(value: string | Date, locale: Locale, style: DateStyl
 }
 
 export interface NumberStyle {
-  /** Most digits after the decimal point (three when not given, one for compact numbers). */
   maximumFractionDigits?: number;
   minimumFractionDigits?: number;
   /** 1.6M, 41K */
@@ -184,7 +171,6 @@ function ckbNumber(value: number, style: NumberStyle): string {
   return sign + arabicDigits(numberFormat(EN_NUMBER, digits).format(size));
 }
 
-/** A number in the page's digits: "1,234", "١٬٢٣٤". */
 export function formatNumber(value: number, locale: Locale, style: NumberStyle = {}): string {
   if (locale === "ckb") return ckbNumber(value, style);
   const { compact, signed, ...digits } = style;
@@ -195,10 +181,7 @@ export function formatNumber(value: number, locale: Locale, style: NumberStyle =
   }).format(value);
 }
 
-/**
- * A percentage. `value` is already in percent: `6.8` -> "6.8%". One decimal place at most by
- * default; pass `fractionDigits` to always show that many ("6.0%").
- */
+/** `value` is already in percent: `6.8` -> "6.8%". `fractionDigits` fixes the decimals ("6.0%"). */
 export function formatPercent(value: number, locale: Locale, fractionDigits?: number): string {
   const digits = fractionDigits === undefined ? { maximumFractionDigits: 1 } : { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits };
   if (locale === "ckb") return `${ckbNumber(value, digits)}٪`;
@@ -226,7 +209,7 @@ export function formatRelative(value: number, unit: RelativeUnit, locale: Locale
   return new Intl.RelativeTimeFormat(locale === "en" ? EN_DATE : AR, { numeric: unit === "minute" ? "always" : "auto" }).format(value, unit);
 }
 
-/** "today", "yesterday", "3 days ago", "tomorrow", "in 2 days": `days` is negative for the past. */
+/** "yesterday", "in 2 days": `days` is negative for the past. */
 export function formatRelativeDays(days: number, locale: Locale): string {
   return formatRelative(days, "day", locale);
 }
@@ -241,16 +224,10 @@ export function formatList(items: string[], locale: Locale, type: "and" | "comma
   return new Intl.ListFormat(tag, type === "and" ? { style: "long", type: "conjunction" } : { style: "short", type: "unit" }).format(items);
 }
 
-/**
- * The dinar the way the Arabic pages write it ("د.ع.", with a mark that keeps the full stop on the
- * right side of the letters). Kurdish uses the same abbreviation.
- */
+/** As the Arabic pages write it; the mark keeps the full stop on the right side of the letters. */
 const CKB_DINAR = "د.ع.‏";
 
-/**
- * Wasla stores money as whole Iraqi dinars (IQD has no minor unit in practice), so amounts are
- * integers and are shown without decimals: "IQD 750,000", "٧٥٠٬٠٠٠ د.ع.".
- */
+/** Money is whole Iraqi dinars, shown without decimals: "IQD 750,000", "٧٥٠٬٠٠٠ د.ع.". */
 export function formatIqd(amount: number, locale: Locale, style: { compact?: boolean } = {}): string {
   if (locale === "ckb") return `${ckbNumber(amount, { compact: style.compact, maximumFractionDigits: style.compact ? 1 : 0 })} ${CKB_DINAR}`;
   return numberFormat(locale === "en" ? EN_NUMBER : AR, {

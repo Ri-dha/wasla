@@ -9,10 +9,7 @@ type SignupRequest = components["schemas"]["SignupRequest"];
 type LoginRequest = components["schemas"]["LoginRequest"];
 type Result = { ok: true } | { ok: false; problem: ApiProblem };
 
-/**
- * The signed-in user. `reviewStatus` (the admin's check of the sign-up document) is filled in demo
- * mode; the API's user has no such field yet, so there it is undefined.
- */
+/** `reviewStatus` is filled in demo mode only: the API's user has no such field yet. */
 export type AuthUser = UserView & { reviewStatus?: ReviewStatus };
 
 interface Auth {

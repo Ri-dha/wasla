@@ -135,7 +135,6 @@ export interface DataSource {
     listRateCards(): Promise<RateCard[]>;
     /** Throws `validation` (field `format`) when another of the creator's rates has that platform and format. */
     addRateCard(input: RateCardInput): Promise<RateCard>;
-    /** Same rule as adding: one rate per platform and format. */
     updateRateCard(rateCardId: string, input: RateCardInput): Promise<RateCard>;
     removeRateCard(rateCardId: string): Promise<void>;
     /** The signed-in user's own sign-up document, if any. */

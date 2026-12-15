@@ -171,7 +171,6 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
   const otherSide = (deal: Deal, party: Party): User => (party === "brand" ? userOfCreator(deal.creatorId) : userOfBrand(deal.brandId));
   const campaignOf = (deal: Deal) => find(db().campaigns, deal.campaignId);
   const dealContext = (deal: Deal) => ({ dealId: deal.id, campaignId: deal.campaignId, campaignTitle: campaignOf(deal).title });
-  /** The same for a dashboard row, which also carries the title's translations. */
   const dealAttention = (deal: Deal) => ({ ...dealContext(deal), campaign: translated(campaignOf(deal), "title") });
 
   function audit(deal: Deal, entity: "deal" | "deliverable" | "payment" | "terms", entityId: string, from: string | null, to: string, by: User | null) {
@@ -520,11 +519,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
     return file;
   }
 
-  /**
-   * Keeps a small upload's bytes in the store, so the file is still there after a reload (the
-   * object URL is not): a document chosen at sign-up is what the admin then opens. Runs in the
-   * background; a file that is too large, or a browser without FileReader, just skips it.
-   */
+  /** Keeps a small upload's bytes in the store: its object URL does not survive a reload. */
   function keepBytes(blob: Blob, fileId: string) {
     if (blob.size > KEPT_UPLOAD_MAX_BYTES || typeof FileReader === "undefined") return;
     const reader = new FileReader();
@@ -1502,7 +1497,6 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
           .notifications.filter((n) => n.userId === user.id)
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         const page = paginate(mine, query.page, query.pageSize ?? 20);
-        // Names and titles are stored as written; add their translations for the reader's language.
         const withText = (n: Notification): Notification => {
           const campaign = n.campaignId ? db().campaigns.find((c) => c.id === n.campaignId) : undefined;
           return {

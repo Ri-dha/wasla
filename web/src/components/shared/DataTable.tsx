@@ -10,7 +10,7 @@ export interface Column<Row> {
   numeric?: boolean;
   /** The cell that names the row; rendered as a row header. */
   rowHeader?: boolean;
-  /** This column's cell in the footer row (a total, usually). The row shows when any column has one. */
+  /** Footer (totals) cell; the footer row shows when any column has one. */
   footer?: ReactNode;
   className?: string;
 }
@@ -21,9 +21,6 @@ const CONTROLS = "a, button, input, select, textarea, label, summary";
 /**
  * daisyUI `table` on a white card. The card scrolls sideways when the table is wider than the
  * screen, so the page itself never does.
- *
- * With `onRowClick` a row can be picked with the pointer or, focused with Tab, with Enter or Space;
- * `selectedRowId` marks the picked row. Controls inside a row keep their own clicks.
  */
 export function DataTable<Row>({
   columns,
@@ -42,9 +39,8 @@ export function DataTable<Row>({
   caption?: string;
   /** Shown instead of the table when there are no rows (an `EmptyState`, usually). */
   empty?: ReactNode;
-  /** The `rowKey` of the row to show as picked. */
   selectedRowId?: Key | null;
-  /** Makes rows pickable. */
+  /** Rows become pickable by click, or Enter/Space when focused. */
   onRowClick?: (row: Row) => void;
   className?: string;
 }) {
