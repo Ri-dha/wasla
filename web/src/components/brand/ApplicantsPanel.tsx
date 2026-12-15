@@ -96,7 +96,7 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
       id: "creator",
       header: t("brandApplicants.colCreator"),
       rowHeader: true,
-      className: "min-w-52",
+      className: "min-w-48",
       cell: (row) => (
         <div className={cn("flex items-center gap-3 border-s-2 ps-2", selected?.application.id === row.application.id ? "border-primary" : "border-transparent")}>
           <Avatar name={nameOf(row)} image={row.creator.photo} />
@@ -166,7 +166,7 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
     {
       id: "decision",
       header: t("brandApplicants.colDecision"),
-      className: "min-w-56",
+      className: "min-w-44",
       cell: (row) => {
         const { application } = row;
         const busy = decide.pending;

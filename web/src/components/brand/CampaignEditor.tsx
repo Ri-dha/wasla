@@ -214,7 +214,7 @@ function EditorForm({ initial }: { initial: Campaign | null }) {
         title={
           <span className="flex flex-wrap items-center gap-3">
             {title}
-            {initial && <StatusBadge kind="campaign" state={initial.state} />}
+            {initial && <StatusBadge kind="campaign" state={initial.state} className="font-normal" />}
           </span>
         }
         description={isOpen ? t("brandEditor.subtitleOpen") : t("brandEditor.subtitle")}
@@ -407,7 +407,7 @@ function EditorForm({ initial }: { initial: Campaign | null }) {
         </div>
 
         {!isOpen && user && (
-          <div role="status" className={`alert alert-soft ${user.emailVerified && user.reviewStatus === "approved" ? "alert-info" : "alert-warning"}`}>
+          <div role="status" className={`alert alert-soft ${user.emailVerified && user.reviewStatus === "approved" ? "alert-info" : "alert-warning text-base-content"}`}>
             <ShieldIcon className="flex-none" />
             <span>
               {t("brandEditor.gateIntro")}{" "}

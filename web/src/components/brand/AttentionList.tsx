@@ -107,11 +107,11 @@ export function AttentionList({ items, titleOf }: { items: AttentionItem[]; titl
         return (
           <li key={item.id} className="list-row items-center max-sm:flex max-sm:flex-wrap">
             {line.icon}
-            <div className="min-w-0 max-sm:flex-1 max-sm:basis-40">
+            <div className="min-w-0 max-sm:basis-[calc(100%-3.75rem)]">
               <p className="font-semibold">{line.title}</p>
               <p className="text-sm text-base-content/70">{line.detail}</p>
             </div>
-            <Link href={line.href} className={cn("btn btn-sm min-h-9", line.primary ? "btn-primary" : "btn-outline")}>
+            <Link href={line.href} className={cn("btn btn-sm min-h-9 max-sm:ms-14", line.primary ? "btn-primary" : "btn-outline")}>
               {line.action}
             </Link>
           </li>

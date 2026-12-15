@@ -40,7 +40,7 @@ export function AccountBanners() {
   return (
     <div className="flex flex-col gap-3">
       {unverified && (
-        <div role="status" className="alert alert-warning alert-soft">
+        <div role="status" className="alert alert-warning alert-soft text-base-content">
           <WarningIcon className="flex-none" />
           <div className="min-w-0">
             <p>{t("brandDashboard.verifyBanner")}</p>

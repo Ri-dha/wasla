@@ -98,7 +98,7 @@ export function BrandCampaigns() {
               type="button"
               role="tab"
               aria-selected={tab === id}
-              className={cn("tab min-h-11 whitespace-nowrap", tab === id && "tab-active")}
+              className={cn("tab min-h-11 flex-nowrap whitespace-nowrap", tab === id && "tab-active")}
               onClick={() => setTab(id)}
             >
               {t(label)}

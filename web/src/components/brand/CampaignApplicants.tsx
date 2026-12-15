@@ -75,7 +75,7 @@ export function CampaignApplicants({ campaignId }: { campaignId: string }) {
         title={
           <span className="flex flex-wrap items-center gap-3">
             {title}
-            <StatusBadge kind="campaign" state={campaign.state} />
+            <StatusBadge kind="campaign" state={campaign.state} className="font-normal" />
           </span>
         }
         description={summary.length ? <bdi>{summary.join(" · ")}</bdi> : undefined}
@@ -107,7 +107,7 @@ export function CampaignApplicants({ campaignId }: { campaignId: string }) {
 
       {closed && <SuccessAlert>{t("brandApplicants.closedNotice")}</SuccessAlert>}
       {campaign.state === "draft" && (
-        <div role="status" className="alert alert-warning alert-soft">
+        <div role="status" className="alert alert-warning alert-soft text-base-content">
           <span>{t("brandApplicants.draftNotice")}</span>
           <Link href={routes.campaignEdit(locale, campaign.id)} className="btn btn-outline btn-sm min-h-9">
             {t("brandApplicants.finishDraft")}
@@ -123,7 +123,7 @@ export function CampaignApplicants({ campaignId }: { campaignId: string }) {
               type="button"
               role="tab"
               aria-selected={tab === id}
-              className={cn("tab min-h-11 whitespace-nowrap", tab === id && "tab-active")}
+              className={cn("tab min-h-11 flex-nowrap whitespace-nowrap", tab === id && "tab-active")}
               onClick={() => setTab(id)}
             >
               {t(label)}
