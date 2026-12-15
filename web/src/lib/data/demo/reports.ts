@@ -302,7 +302,7 @@ export function creatorReport(db: DemoDb, creatorId: string, filter: ReportFilte
         return { platform: a.platform, history, change: history.length ? history[history.length - 1].followers - history[0].followers : 0 };
       }),
     byBrand: brandIds
-      .map((id) => ({ brand: brandRef(db.brands.find((b) => b.id === id)!), ...brandRow(deals.filter((d) => d.brandId === id)) }))
+      .map((id) => ({ brand: brandRef(db, db.brands.find((b) => b.id === id)!), ...brandRow(deals.filter((d) => d.brandId === id)) }))
       .sort((a, b) => b.agreed - a.agreed),
     totals: brandRow(deals),
     posts: delivered
@@ -315,7 +315,7 @@ export function creatorReport(db: DemoDb, creatorId: string, filter: ReportFilte
           title: d.title,
           type: d.type,
           platform: d.platform,
-          brand: brandRef(db.brands.find((b) => b.id === deal.brandId)!),
+          brand: brandRef(db, db.brands.find((b) => b.id === deal.brandId)!),
           postedAt: d.submittedAt,
           views: d.metrics?.views ?? null,
           engagement: postEngagement(d),

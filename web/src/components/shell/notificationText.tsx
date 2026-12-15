@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { CashIcon, CheckIcon, ClockIcon, FileIcon, ShieldIcon, WarningIcon } from "@/components/shared/icons";
 import type { Locale } from "@/i18n/config";
 import type { I18nKey } from "@/i18n/I18nProvider";
-import type { Notification, NotificationKind, Role } from "@/lib/data";
+import { textOf, type Notification, type NotificationKind, type Role } from "@/lib/data";
 import { formatIqd } from "@/lib/money";
 import { routes } from "@/lib/routes";
 import { ChartIcon, ChatIcon, CrossIcon, UserIcon } from "./shellIcons";
@@ -55,9 +55,14 @@ const versionKinds: NotificationKind[] = ["terms_changed", "terms_accepted", "te
 const paymentKinds: NotificationKind[] = ["payment_marked_paid", "payment_confirmed"];
 const workKinds: NotificationKind[] = ["deliverable_submitted", "deliverable_approved", "changes_requested"];
 
+function actorOf(n: Notification, locale: Locale): string | null {
+  return n.actor ? textOf(n.actor, "text", locale) : n.actorName;
+}
+
 /** The sentence for a notice, e.g. "Ali Eats submitted a deliverable". */
 export function notificationTitle(n: Notification, t: T, locale: Locale): string {
-  const name = n.actorName ? isolate(n.actorName) : t("shellNotifications.someone");
+  const actor = actorOf(n, locale);
+  const name = actor ? isolate(actor) : t("shellNotifications.someone");
   const platform = n.detail && platformKeys[n.detail] ? t(platformKeys[n.detail]) : (n.detail ?? "");
   return t(titleKeys[n.kind] ?? "shellNotifications.title_unknown", {
     name,
@@ -69,7 +74,8 @@ export function notificationTitle(n: Notification, t: T, locale: Locale): string
 /** The muted second line: the campaign, then what the kind adds (an amount, a version, a preview). */
 export function notificationDetail(n: Notification, t: T, locale: Locale, role: Role | undefined): string {
   const parts: string[] = [];
-  if (n.campaignTitle) parts.push(isolate(n.campaignTitle));
+  const campaign = n.campaign ? textOf(n.campaign, "text", locale) : n.campaignTitle;
+  if (campaign) parts.push(isolate(campaign));
 
   if (versionKinds.includes(n.kind) && n.detail) {
     const version = Number(n.detail);
@@ -79,7 +85,7 @@ export function notificationDetail(n: Notification, t: T, locale: Locale, role: 
   } else if (n.kind === "payment_overdue" && n.amount != null) {
     const values = {
       amount: isolate(formatIqd(n.amount, locale)),
-      name: isolate(n.actorName ?? ""),
+      name: isolate(actorOf(n, locale) ?? ""),
       date: isolate(n.detail ? formatDay(n.detail, locale) : ""),
     };
     const key: I18nKey = !n.actorName || !n.detail

@@ -7,7 +7,7 @@ import { InitialsAvatar } from "@/components/shared/InitialsAvatar";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nProvider";
-import { DataError, getDataSource, type AccountDocument, type AdminUserRow } from "@/lib/data";
+import { getDataSource, type AccountDocument, type AdminUserRow } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
 import { AccountStatus, ErrorAlert, ROLE_LABEL, SuccessAlert } from "./adminBits";
 
@@ -38,14 +38,11 @@ export function UserReviewDialog({
     if (element && !element.open) element.showModal();
   }, []);
 
-  // The data layer has no "one user" read for admins, so the account comes from the full list.
   const account = useData(
     `admin-user:${userId}`,
     async () => {
-      const all = await ds.admin.listUsers({ pageSize: 10_000 });
-      const row = all.items.find((item) => item.user.id === userId);
-      if (!row) throw new DataError("not_found");
-      return { row, document: await ds.admin.getDocument(userId) };
+      const row = await ds.admin.getUser(userId);
+      return { row, document: row.document };
     },
     [userId],
   );

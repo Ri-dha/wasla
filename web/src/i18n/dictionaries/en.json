@@ -132,6 +132,7 @@
     "overview": "Overview",
     "users": "Users",
     "notifications": "Notifications",
+    "notificationsUnread": "Notifications ({count} unread)",
     "account": "Account",
     "adminBadge": "Admin"
   },
@@ -159,7 +160,7 @@
     "validation": "Check the highlighted fields.",
     "email_unverified": "Confirm your email first. Open the link we sent you, or ask for a new one.",
     "review_pending": "Your account is still in review. You can do this once an admin approves it.",
-    "review_rejected": "Your account was not approved. Upload a new document in Settings or contact support.",
+    "review_rejected": "Your account was not approved. Upload a new document on your profile page or contact support.",
     "wrong_credentials": "Wrong email or password.",
     "already_applied": "You have already applied to this campaign.",
     "deadline_passed": "The deadline for this campaign has passed.",

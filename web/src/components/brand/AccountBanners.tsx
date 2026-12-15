@@ -17,16 +17,13 @@ import { routes } from "@/lib/routes";
 export function AccountBanners() {
   const { t, tError, locale } = useI18n();
   const { user, resendVerification } = useAuth();
-  const account = useData(user ? `brand:account:${user.id}` : null, async () => {
-    const ds = getDataSource();
-    const [current, document] = await Promise.all([ds.session.currentUser(), ds.profiles.myDocument()]);
-    return { reviewStatus: current?.reviewStatus ?? "approved", document };
-  });
+  const review = user?.reviewStatus;
+  // Only a rejected account needs the document: it carries the reviewer's note.
+  const document = useData(user && review === "rejected" ? `brand:account-document:${user.id}` : null, () => getDataSource().profiles.myDocument());
   const [resend, setResend] = useState<{ state: "idle" | "sending" | "sent" } | { state: "failed"; code?: string }>({ state: "idle" });
 
   if (!user) return null;
-  const review = account.data?.reviewStatus;
-  const note = account.data?.document?.note;
+  const note = document.data?.note;
 
   const sendAgain = async () => {
     setResend({ state: "sending" });

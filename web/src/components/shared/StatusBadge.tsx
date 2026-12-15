@@ -36,7 +36,7 @@ export const STATUS: Record<StatusId, { tone: keyof typeof tones; label: I18nKey
   campaign_draft: { tone: "warning", label: "status.campaign_draft" },
   campaign_open: { tone: "success", label: "status.campaign_open" },
   campaign_closed: { tone: "ghost", label: "status.campaign_closed" },
-  campaign_completed: { tone: "ghost", label: "status.campaign_completed" },
+  campaign_completed: { tone: "info", label: "status.campaign_completed" },
 
   application_invited: { tone: "primary", label: "status.application_invited" },
   application_applied: { tone: "success", label: "status.application_applied" },
@@ -49,7 +49,7 @@ export const STATUS: Record<StatusId, { tone: keyof typeof tones; label: I18nKey
   deal_negotiating: { tone: "warning", label: "status.deal_negotiating" },
   deal_active: { tone: "success", label: "status.deal_active" },
   deal_in_review: { tone: "info", label: "status.deal_in_review" },
-  deal_completed: { tone: "info", label: "status.deal_completed" },
+  deal_completed: { tone: "ghost", label: "status.deal_completed" },
   deal_cancelled: { tone: "ghost", label: "status.deal_cancelled" },
   deal_disputed: { tone: "error", label: "status.deal_disputed" },
 

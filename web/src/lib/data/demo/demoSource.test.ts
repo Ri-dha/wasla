@@ -1,12 +1,13 @@
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { textOf } from "../text";
 import type { DataErrorCode } from "../types";
 import { DEMO_NOW, DEMO_TODAY, addDays } from "./clock";
 import { createDemoSource } from "./demoSource";
 import { buildSeed, personas } from "./seed";
 import roster from "./seed/roster.json";
-import { createDemoStore } from "./store";
+import { createDemoStore, reviveUploads } from "./store";
 
 function setup() {
   const store = createDemoStore({ persist: false });
@@ -620,5 +621,150 @@ describe("accounts and settings", () => {
     expect(await ds.session.currentUser()).toBeNull();
     await as("sara");
     expect(await ds.creators.listSaved()).toHaveLength(7);
+  });
+});
+
+describe("what the pages read", () => {
+  it("a creator card carries the public handle, or null when the page is off", async () => {
+    const { ds, as, store } = setup();
+    await as("sara");
+    const all = await ds.creators.search({ pageSize: 100 });
+    const ali = all.items.find((card) => card.id === "c-ali-eats")!;
+    expect(ali.publicHandle).toBe("alieats");
+    store.db.creators.find((c) => c.id === "c-ali-eats")!.publicProfileEnabled = false;
+    const again = await ds.creators.search({ pageSize: 100 });
+    expect(again.items.find((card) => card.id === "c-ali-eats")!.publicHandle).toBeNull();
+    const applicants = await ds.applications.listForCampaign("camp-ramadan");
+    for (const row of applicants.items) expect(row.creator.publicHandle === null || typeof row.creator.publicHandle === "string").toBe(true);
+  });
+
+  it("deal rows name the two accounts, and an admin can read one user", async () => {
+    const { ds, as } = setup();
+    await as("admin");
+    const deal = await ds.admin.getDeal("deal-ramadan-ali");
+    expect(deal.brand.userId).toBe("u-noor-skincare");
+    expect(deal.creator.userId).toBe("u-ali-eats");
+    const row = await ds.admin.getUser("u-rawan-vlogs");
+    expect(row.name).toBe("Rawan Vlogs");
+    expect(row.user.reviewStatus).toBe("pending");
+    expect(row.document?.kind).toBe("NATIONAL_ID");
+    const listed = (await ds.admin.listUsers({ pageSize: 1000 })).items.find((item) => item.user.id === "u-rawan-vlogs");
+    expect(row).toEqual(listed);
+    expect(await codeOf(ds.admin.getUser("u-nobody"))).toBe("not_found");
+    await as("sara");
+    expect(await codeOf(ds.admin.getUser("u-rawan-vlogs"))).toBe("not_allowed");
+  });
+
+  it("attention items and notices carry the translated campaign title and brand name", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    const brand = await ds.dashboards.brand();
+    const review = brand.attention.find((item) => item.kind === "review_deliverable" && item.dealId === "deal-ramadan-ali")!;
+    expect(review.campaign?.text).toBe("Ramadan skincare launch");
+    expect(review.campaignTitle).toBe(review.campaign?.text);
+    expect(review.campaign?.i18n?.ar?.text).toBeTruthy();
+    expect(textOf(review.campaign!, "text", "ar")).not.toBe("Ramadan skincare launch");
+    expect(textOf(review.campaign!, "text", "en")).toBe("Ramadan skincare launch");
+    expect(review.actor?.text).toBe("Ali Eats");
+    for (const item of brand.attention) {
+      expect(item.actor?.text ?? null).toBe(item.actorName);
+      expect(item.campaign?.text ?? null).toBe(item.campaignTitle);
+    }
+    const notices = await ds.notifications.list({ pageSize: 100 });
+    const submitted = notices.items.find((n) => n.kind === "deliverable_submitted")!;
+    expect(textOf(submitted.campaign!, "text", "ar")).toBe(textOf(review.campaign!, "text", "ar"));
+    expect(submitted.actor).toEqual({ text: "Ali Eats" });
+
+    await as("ali");
+    const creator = await ds.dashboards.creator();
+    const confirm = creator.attention.find((item) => item.kind === "confirm_payment")!;
+    expect(confirm.actor?.text).toBe(confirm.actorName);
+    expect(creator.stats.invitationFromBrand?.text ?? null).toBe(creator.stats.invitationFrom);
+    expect(textOf(creator.stats.invitationFromBrand!, "text", "ar")).toBe("بيت الشاي البغدادي");
+    const mine = await ds.notifications.list({ pageSize: 100 });
+    const fromNoor = mine.items.find((n) => n.actorName === "Noor Skincare")!;
+    expect(textOf(fromNoor.actor!, "text", "ckb")).toBe("نوور بۆ چاودێری پێست");
+    // What is stored stays as written: the translations are added on the way out.
+    expect(fromNoor.actorName).toBe("Noor Skincare");
+  });
+
+  it("a creator who was rejected on a campaign is not offered it again", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    const rejected = await ds.profiles.getCreator("c-karwan-laughs");
+    expect(rejected.viewer?.invitedCampaignIds).not.toContain("camp-ramadan");
+    expect(rejected.viewer?.unavailableCampaignIds).toContain("camp-ramadan");
+    expect(await codeOf(ds.applications.invite("camp-ramadan", "c-karwan-laughs"))).toBe("already_applied");
+    // Every campaign the dialog would still offer really can be used.
+    const open = (await ds.campaigns.listMine("open")).rows.map((row) => row.campaign.id);
+    const free = open.filter((id) => !rejected.viewer!.unavailableCampaignIds.includes(id));
+    expect(free.length).toBeGreaterThan(0);
+    expect((await ds.applications.invite(free[0], "c-karwan-laughs")).state).toBe("invited");
+    const after = await ds.profiles.getCreator("c-karwan-laughs");
+    expect(after.viewer?.unavailableCampaignIds).toContain(free[0]);
+    expect(after.viewer?.invitedCampaignIds).toContain(free[0]);
+  });
+
+  it("a rate card keeps one rate per platform and format, when adding and when editing", async () => {
+    const { ds, as } = setup();
+    await as("ali");
+    const rates = await ds.profiles.listRateCards();
+    const [first, other] = [rates[0], rates.find((r) => r.platform !== rates[0].platform || r.format !== rates[0].format)!];
+    expect(await codeOf(ds.profiles.addRateCard({ platform: first.platform, format: first.format, price: 100_000 }))).toBe("validation");
+    expect(await codeOf(ds.profiles.updateRateCard(other.id, { platform: first.platform, format: first.format, price: other.price }))).toBe("validation");
+    // Changing only the price of a rate is not a duplicate of itself.
+    expect((await ds.profiles.updateRateCard(first.id, { platform: first.platform, format: first.format, price: first.price + 50_000 })).price).toBe(first.price + 50_000);
+    expect(await ds.profiles.listRateCards()).toHaveLength(rates.length);
+  });
+});
+
+describe("uploads", () => {
+  it("a document chosen at sign-up replaces the sample one, with one notice for the admin", async () => {
+    const { ds, as } = setup();
+    await ds.session.signUp({ email: "new@brand.iq", password: "password1", role: "BRAND", displayName: "New Brand" });
+    expect((await ds.profiles.myDocument())?.file.name).toBe("sample-trade-licence.pdf");
+    const file = await ds.files.upload(new Blob(["%PDF-1.4 licence"], { type: "application/pdf" }), "my-licence.pdf");
+    expect(await codeOf(ds.profiles.submitDocument("NATIONAL_ID", file))).toBe("validation");
+    await ds.profiles.submitDocument("TRADE_LICENCE", file);
+    const me = (await ds.session.currentUser())!;
+    await as("admin");
+    const row = await ds.admin.getUser(me.id);
+    expect(row.document?.file).toMatchObject({ name: "my-licence.pdf", contentType: "application/pdf", size: 16 });
+    expect(row.document?.decision).toBe("pending");
+    const notices = (await ds.notifications.list({ pageSize: 100 })).items.filter((n) => n.kind === "account_to_review" && n.actorName === "New Brand");
+    expect(notices).toHaveLength(1);
+  });
+
+  it("a rejected account that sends a new document is announced to the admin again", async () => {
+    const { ds, as } = setup();
+    await as("admin");
+    const before = (await ds.notifications.list({ pageSize: 100 })).items.filter((n) => n.kind === "account_to_review").length;
+    const rawan = await ds.admin.getUser("u-rawan-vlogs");
+    await ds.admin.rejectDocument(rawan.document!.id, "The photo is cut off.");
+    await as("rawan");
+    await ds.profiles.submitDocument("NATIONAL_ID", await ds.files.upload(new Blob(["id"], { type: "image/png" }), "id.png"));
+    await as("admin");
+    expect((await ds.notifications.list({ pageSize: 100 })).items.filter((n) => n.kind === "account_to_review")).toHaveLength(before + 1);
+  });
+
+  it("after a reload an upload is rebuilt from its kept bytes, or shows the placeholder", async () => {
+    const db = buildSeed();
+    const kept = { id: "file-kept", name: "licence.pdf", contentType: "application/pdf", size: 5, url: "blob:http://localhost/dead-1" };
+    const lost = { id: "file-lost", name: "big.pdf", contentType: "application/pdf", size: 9_000_000, url: "blob:http://localhost/dead-2" };
+    db.uploads.push(kept, lost);
+    db.uploadData[kept.id] = `data:application/pdf;base64,${btoa("hello")}`;
+    db.documents[0].file = { ...kept };
+    db.documents[1].file = { ...lost };
+    const seedUrl = db.documents[2].file.url;
+    reviveUploads(db);
+    expect(db.uploads[db.uploads.length - 2].url).toMatch(/^blob:/);
+    expect(db.uploads[db.uploads.length - 2].url).not.toBe("blob:http://localhost/dead-1");
+    // Every copy of the same file gets the same new address.
+    expect(db.documents[0].file.url).toBe(db.uploads[db.uploads.length - 2].url);
+    const bytes = await (await fetch(db.documents[0].file.url)).text();
+    expect(bytes).toBe("hello");
+    expect(db.documents[1].file.url).toBe("/demo/uploads/placeholder.svg");
+    expect(db.documents[2].file.url).toBe(seedUrl);
+    expect(db.uploadData[kept.id]).toContain("data:application/pdf");
   });
 });

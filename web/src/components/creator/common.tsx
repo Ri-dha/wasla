@@ -5,8 +5,9 @@ import { CheckIcon, WarningIcon } from "@/components/shared/icons";
 import { InitialsAvatar } from "@/components/shared/InitialsAvatar";
 import { Money } from "@/components/shared/Money";
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
-import { getDataSource, type DataError, type DeliverableType, type FileRef, type Locale, type Platform, type ReferenceLists } from "@/lib/data";
+import { getDataSource, type DataError, type DeliverableType, type FileRef, type Platform, type ReferenceLists } from "@/lib/data";
 import { useData } from "@/lib/data/hooks";
+import { formatDate, formatNumber, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const PLATFORMS: Platform[] = ["instagram", "tiktok", "youtube"];
@@ -21,39 +22,23 @@ export const FORMATS: Record<Platform, DeliverableType[]> = {
 export const platformKey = (platform: Platform): I18nKey => `creatorCommon.platform_${platform}`;
 export const formatKey = (format: DeliverableType): I18nKey => `creatorCommon.format_${format}`;
 
-export function localeTag(locale: Locale): string {
-  return locale === "ckb" ? "ckb-IQ" : `${locale}-IQ`;
-}
-
-function toDate(iso: string): Date {
-  // A calendar day is read as noon in Baghdad, so it never slips to the day before.
-  return new Date(iso.length === 10 ? `${iso}T12:00:00+03:00` : iso);
-}
-
 /** Numbers, percentages and dates in the page's language. Dates are shown in Baghdad time. */
 export function useFormat() {
   const { locale } = useI18n();
-  return useMemo(() => {
-    const tag = localeTag(locale);
-    // British English for dates: day before month, 24-hour clock, as the designs show them.
-    const dateTag = locale === "en" ? "en-GB" : tag;
-    const number = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 });
-    const percent = new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 1 });
-    const day = new Intl.DateTimeFormat(dateTag, { day: "numeric", month: "short", timeZone: "Asia/Baghdad" });
-    const longDay = new Intl.DateTimeFormat(dateTag, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Baghdad" });
-    const time = new Intl.DateTimeFormat(dateTag, { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Baghdad" });
-    return {
-      number: (value: number) => number.format(value),
+  return useMemo(
+    () => ({
+      number: (value: number) => formatNumber(value, locale, { maximumFractionDigits: 0 }),
       /** `6.8` -> "6.8%". */
-      percent: (value: number) => percent.format(value / 100),
+      percent: (value: number) => formatPercent(value, locale),
       /** "14 Mar" */
-      day: (iso: string) => day.format(toDate(iso)),
+      day: (iso: string) => formatDate(iso, locale, "day"),
       /** "14 March 2027" */
-      longDay: (iso: string) => longDay.format(toDate(iso)),
+      longDay: (iso: string) => formatDate(iso, locale, "dayLongYear"),
       /** "06:00" */
-      time: (iso: string) => time.format(toDate(iso)),
-    };
-  }, [locale]);
+      time: (iso: string) => formatDate(iso, locale, "time"),
+    }),
+    [locale],
+  );
 }
 
 /** Niches, cities, languages and countries with a label lookup in the page's language. */

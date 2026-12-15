@@ -23,6 +23,8 @@ import type {
   SocialAccount,
   SocialAccountView,
   StatsSnapshot,
+  TranslatedText,
+  Translations,
 } from "../types";
 import { DEMO_TODAY, dayOf, daysBetween, monthOf } from "./clock";
 import type { DemoDb } from "./db";
@@ -53,9 +55,27 @@ export function isVerified(db: DemoDb, creatorId: string): boolean {
   return accountsOf(db, creatorId).some((a) => a.status === "connected" && a.ageDays !== null && !a.stale);
 }
 
-export function brandRef(brand: BrandProfile): BrandRef {
+export function translated<F extends string>(entity: Record<F, string> & { i18n?: Translations<string> }, field: F): TranslatedText {
+  const i18n: Translations<"text"> = {};
+  for (const [locale, fields] of Object.entries(entity.i18n ?? {})) {
+    const text = fields?.[field];
+    if (text) i18n[locale as keyof typeof i18n] = { text };
+  }
+  return { text: entity[field], ...(Object.keys(i18n).length ? { i18n } : {}) };
+}
+
+/** Notices store only the actor's name: match it back to the brand or creator to get its translations. */
+export function translatedName(db: DemoDb, name: string): TranslatedText {
+  const brand = db.brands.find((b) => b.name === name);
+  if (brand) return translated(brand, "name");
+  const creator = db.creators.find((c) => c.displayName === name);
+  return creator ? translated(creator, "displayName") : { text: name };
+}
+
+export function brandRef(db: DemoDb, brand: BrandProfile): BrandRef {
   return {
     id: brand.id,
+    userId: db.users.find((u) => u.brandId === brand.id)?.id ?? "",
     name: brand.name,
     logo: brand.logo,
     cityId: brand.cityId,
@@ -68,6 +88,7 @@ export function brandRef(brand: BrandProfile): BrandRef {
 export function creatorRef(db: DemoDb, creator: CreatorProfile): CreatorRef {
   return {
     id: creator.id,
+    userId: creator.userId,
     displayName: creator.displayName,
     photo: creator.photo,
     cityId: creator.cityId,
@@ -100,16 +121,20 @@ export function creatorProfileView(db: DemoDb, creator: CreatorProfile, viewerBr
     verified: isVerified(db, creator.id),
     completeness: completenessOf(db, creator),
     viewer: viewerBrandId
-      ? { saved: db.saved.some((s) => s.brandId === viewerBrandId && s.creatorId === creator.id), invitedCampaignIds: invitedCampaignIds(db, viewerBrandId, creator.id) }
+      ? {
+          saved: db.saved.some((s) => s.brandId === viewerBrandId && s.creatorId === creator.id),
+          invitedCampaignIds: invitedCampaignIds(db, viewerBrandId, creator.id),
+          unavailableCampaignIds: invitedCampaignIds(db, viewerBrandId, creator.id, true),
+        }
       : null,
   };
 }
 
-/** Open campaigns of this brand the creator is already invited to or has applied to. */
-function invitedCampaignIds(db: DemoDb, brandId: string, creatorId: string): string[] {
+/** Open campaigns of this brand the creator is invited to or has applied to; `anyState` includes ended ones, which `invite` also refuses. */
+function invitedCampaignIds(db: DemoDb, brandId: string, creatorId: string, anyState = false): string[] {
   const open = new Set(db.campaigns.filter((c) => c.brandId === brandId && c.state === "open").map((c) => c.id));
   return db.applications
-    .filter((a) => a.creatorId === creatorId && open.has(a.campaignId) && !["declined", "withdrawn", "rejected"].includes(a.state))
+    .filter((a) => a.creatorId === creatorId && open.has(a.campaignId) && (anyState || !["declined", "withdrawn", "rejected"].includes(a.state)))
     .map((a) => a.campaignId);
 }
 
@@ -135,6 +160,7 @@ export function creatorCard(db: DemoDb, creator: CreatorProfile, viewerBrandId: 
   return {
     id: creator.id,
     displayName: creator.displayName,
+    publicHandle: creator.publicProfileEnabled ? creator.publicHandle : null,
     photo: creator.photo,
     nicheIds: creator.nicheIds,
     cityId: creator.cityId,
@@ -248,7 +274,7 @@ export function paymentRow(db: DemoDb, payment: Payment): PaymentRow {
     of: db.payments.filter((p) => p.dealId === deal.id).length,
     deal: { id: deal.id, state: deal.state },
     campaign: { id: campaign.id, title: campaign.title, ...(campaign.i18n ? { i18n: campaign.i18n } : {}) },
-    brand: brandRef(db.brands.find((b) => b.id === deal.brandId)!),
+    brand: brandRef(db, db.brands.find((b) => b.id === deal.brandId)!),
     creator: creatorRef(db, db.creators.find((c) => c.id === deal.creatorId)!),
     daysOverdue: daysOverdue(payment),
   };
@@ -296,7 +322,7 @@ export function dealSummary(db: DemoDb, deal: Deal, viewer: Party): DealSummary 
   return {
     deal,
     campaign: { id: campaign.id, title: campaign.title, ...(campaign.i18n ? { i18n: campaign.i18n } : {}) },
-    brand: brandRef(db.brands.find((b) => b.id === deal.brandId)!),
+    brand: brandRef(db, db.brands.find((b) => b.id === deal.brandId)!),
     creator: creatorRef(db, db.creators.find((c) => c.id === deal.creatorId)!),
     deliverablesApproved: deliverables.filter((d) => d.state === "approved").length,
     deliverablesTotal: deliverables.length,

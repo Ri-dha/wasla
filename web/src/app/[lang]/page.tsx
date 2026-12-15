@@ -9,15 +9,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
+import { formatDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 
 /** The made-up due date on the example deal card. A fixed day, so the page stays static. */
 function exampleDueDate(lang: Locale): string {
-  return new Intl.DateTimeFormat(lang === "ckb" ? "ckb-IQ" : `${lang}-IQ`, {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(2027, 2, 14)));
+  return formatDate("2027-03-14", lang, "day");
 }
 
 export default async function Home({ params }: PageProps<"/[lang]">) {

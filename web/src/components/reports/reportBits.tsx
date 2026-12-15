@@ -264,8 +264,8 @@ export interface ReportColumn<Row> {
 }
 
 /**
- * A report table with its heading and an "Export CSV" button. It is the shared `DataTable`; when
- * the columns carry totals it draws the same table with a footer row, which `DataTable` has not got.
+ * A report table with its heading and an "Export CSV" button: the shared `DataTable`, with the
+ * columns' totals as its footer row.
  */
 export function ReportTable<Row>({
   id,
@@ -308,56 +308,8 @@ export function ReportTable<Row>({
       </div>
       {rows.length === 0 ? (
         empty
-      ) : !hasTotals ? (
-        <DataTable columns={columns} rows={rows} rowKey={rowKey} caption={title} />
       ) : (
-        <div className="overflow-x-auto rounded-box border border-base-300 bg-base-100">
-          <table className="table">
-            <caption className="sr-only">{title}</caption>
-            <thead>
-              <tr>
-                {columns.map((column) => (
-                  <th key={column.id} scope="col" className="font-semibold text-base-content/70">
-                    {column.header}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={rowKey(row)}>
-                  {columns.map((column) => {
-                    const classes = cn(column.numeric && "whitespace-nowrap tabular-nums", column.className);
-                    return column.rowHeader ? (
-                      <th key={column.id} scope="row" className={cn("font-normal", classes)}>
-                        {column.cell(row)}
-                      </th>
-                    ) : (
-                      <td key={column.id} className={classes}>
-                        {column.cell(row)}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                {columns.map((column) =>
-                  column.rowHeader ? (
-                    <th key={column.id} scope="row" className="text-sm font-semibold text-base-content">
-                      {column.total}
-                    </th>
-                  ) : (
-                    <td key={column.id} className={cn("text-sm font-semibold text-base-content", column.numeric && "whitespace-nowrap tabular-nums")}>
-                      {column.total}
-                    </td>
-                  ),
-                )}
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+        <DataTable columns={columns.map((column) => ({ ...column, footer: column.total }))} rows={rows} rowKey={rowKey} caption={title} />
       )}
       {note && <p className="text-sm text-base-content/70">{note}</p>}
     </section>

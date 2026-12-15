@@ -47,7 +47,7 @@ export function DealPanel({ dealId, onSettled }: { dealId: string; onSettled: ()
       <DealFacts detail={deal.data} />
       {deal.data.deal.state === "disputed" && (
         <SettleForm
-          dealId={dealId}
+          deal={deal.data}
           onSettled={(outcome) => {
             setJustSettled(outcome);
             void deal.reload();
@@ -143,7 +143,8 @@ function PaymentFact({ label, children }: { label: string; children: React.React
   );
 }
 
-function SettleForm({ dealId, onSettled }: { dealId: string; onSettled: (outcome: DisputeOutcome) => void }) {
+function SettleForm({ deal, onSettled }: { deal: DealDetail; onSettled: (outcome: DisputeOutcome) => void }) {
+  const dealId = deal.deal.id;
   const { t, locale } = useI18n();
   const ds = getDataSource();
   const outcomeId = useId();
@@ -202,9 +203,18 @@ function SettleForm({ dealId, onSettled }: { dealId: string; onSettled: (outcome
         </div>
         {settle.error && <ErrorAlert error={settle.error} />}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link href={routes.adminUsers(locale)} className="btn min-h-11 btn-ghost btn-sm">
-            {t("adminDeals.suspendUser")}
-          </Link>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <span className="text-base-content/70">{t("adminDeals.suspendUser")}</span>
+            <Link href={routes.adminUser(locale, deal.brand.userId)} className="link inline-flex min-h-11 items-center link-hover font-medium">
+              {textOf(deal.brand, "name", locale)}
+            </Link>
+            <span aria-hidden="true" className="text-base-content/40">
+              ·
+            </span>
+            <Link href={routes.adminUser(locale, deal.creator.userId)} className="link inline-flex min-h-11 items-center link-hover font-medium">
+              {textOf(deal.creator, "displayName", locale)}
+            </Link>
+          </p>
           <Button type="submit" disabled={settle.pending}>
             {t("adminDeals.settle")}
           </Button>

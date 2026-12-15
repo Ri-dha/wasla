@@ -11,7 +11,6 @@ import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { getDataSource, textOf, type CreatorCard, type CreatorSort } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
-import { useCreatorHandles } from "./CreatorName";
 import { CreatorResultCard } from "./CreatorResultCard";
 import { InviteToCampaignDialog } from "./InviteToCampaignDialog";
 import { NO_FILTERS, SearchFilters, type Filters } from "./SearchFilters";
@@ -78,7 +77,6 @@ export function CreatorSearch() {
 
   const campaignTitles = Object.fromEntries((openCampaigns.data?.rows ?? []).map((row) => [row.campaign.id, textOf(row.campaign, "title", locale)]));
   const cards = view === "saved" ? (saved.data ?? []) : (search.data?.items ?? []);
-  const handles = useCreatorHandles(cards.map((card) => card.id));
   const active = view === "saved" ? saved : search;
   const total = search.data?.total;
 
@@ -88,7 +86,6 @@ export function CreatorSearch() {
         <CreatorResultCard
           key={card.id}
           card={card}
-          handle={handles[card.id]}
           canAct={isBrand}
           campaignTitles={campaignTitles}
           openCampaignCount={openCampaigns.data?.rows.length ?? 0}

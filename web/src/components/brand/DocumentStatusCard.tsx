@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import { getDataSource } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
 import { ErrorAlert, SuccessAlert, useFormat } from "./shared";
@@ -19,6 +20,7 @@ export function DocumentStatusCard() {
   const { t } = useI18n();
   const format = useFormat();
   const ds = getDataSource();
+  const { reloadUser } = useAuth();
   const inputId = useId();
   const { data: document, loading, error, reload } = useData("brand:document", () => ds.profiles.myDocument());
   const [file, setFile] = useState<File | null>(null);
@@ -26,7 +28,10 @@ export function DocumentStatusCard() {
   const [sent, setSent] = useState(false);
   const submit = useAction(async (chosen: File) => {
     const ref = await ds.files.upload(chosen, chosen.name);
-    return ds.profiles.submitDocument("TRADE_LICENCE", ref);
+    const document = await ds.profiles.submitDocument("TRADE_LICENCE", ref);
+    // The account is in review again: the banners read that from the signed-in user.
+    await reloadUser();
+    return document;
   });
 
   const choose = (chosen: File | null) => {

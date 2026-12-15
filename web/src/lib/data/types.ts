@@ -23,6 +23,15 @@ export type Party = "brand" | "creator";
 /** Text the owner wrote, in other languages. The base field is always present; these are extras. */
 export type Translations<F extends string> = Partial<Record<Locale, Partial<Record<F, string>>>>;
 
+/**
+ * A name or title as its owner wrote it, with the translations the owner gave:
+ * `textOf(item.campaign, "text", locale)`.
+ */
+export interface TranslatedText {
+  text: string;
+  i18n?: Translations<"text">;
+}
+
 export interface FileRef {
   id: string;
   name: string;
@@ -149,6 +158,7 @@ export interface BrandProfileInput {
 /** The little a list row needs to show a brand. */
 export interface BrandRef {
   id: string;
+  userId: string;
   name: string;
   logo: FileRef | null;
   cityId: string;
@@ -189,6 +199,7 @@ export interface CreatorProfileInput {
 
 export interface CreatorRef {
   id: string;
+  userId: string;
   displayName: string;
   photo: FileRef | null;
   cityId: string;
@@ -282,13 +293,21 @@ export interface CreatorProfileView {
   verified: boolean;
   completeness: ProfileCompleteness;
   /** Filled when a brand is looking. */
-  viewer: { saved: boolean; invitedCampaignIds: string[] } | null;
+  viewer: {
+    saved: boolean;
+    /** Open campaigns of the viewing brand where this creator is invited or still in the running. */
+    invitedCampaignIds: string[];
+    /** Open campaigns that cannot invite this creator: an invitation or application exists, in any state. */
+    unavailableCampaignIds: string[];
+  } | null;
 }
 
 /** A creator as a search result or an applicant row. */
 export interface CreatorCard {
   id: string;
   displayName: string;
+  /** For the link to the public page; null when the creator has switched it off. */
+  publicHandle: string | null;
   photo: FileRef | null;
   nicheIds: string[];
   cityId: string;
@@ -845,8 +864,12 @@ export interface Notification {
   readAt: string | null;
   /** Who did it, e.g. "Ali Eats". */
   actorName: string | null;
+  /** `actorName` with translations; filled in when notices are read. */
+  actor?: TranslatedText | null;
   campaignId: string | null;
   campaignTitle: string | null;
+  /** `campaignTitle` with translations; filled in when notices are read. */
+  campaign?: TranslatedText | null;
   dealId: string | null;
   /** Whole IQD, for payment notices. */
   amount: number | null;
@@ -885,9 +908,13 @@ export interface AttentionItem {
   kind: AttentionKind;
   /** The other side: a creator for a brand, a brand for a creator. */
   actorName: string | null;
+  /** `actorName` with translations. */
+  actor: TranslatedText | null;
   actorImage: FileRef | null;
   campaignId: string | null;
   campaignTitle: string | null;
+  /** `campaignTitle` with translations. */
+  campaign: TranslatedText | null;
   dealId: string | null;
   paymentId: string | null;
   deliverableId: string | null;
@@ -933,6 +960,8 @@ export interface CreatorDashboard {
     shortlisted: number;
     invitations: number;
     invitationFrom: string | null;
+    /** `invitationFrom` with translations. */
+    invitationFromBrand: TranslatedText | null;
     activeDeals: number;
     deliverablesDueThisWeek: number;
     /** Not yet confirmed: pending, overdue and marked paid. */

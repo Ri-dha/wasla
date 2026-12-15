@@ -47,7 +47,8 @@ function InviteBody({ creatorId, onClose, onInvited }: Omit<InviteToCampaignDial
   const invite = useAction((campaignId: string) => ds.applications.invite(campaignId, creatorId));
 
   const name = data ? textOf(data.creator.profile, "displayName", locale) : "";
-  const taken = new Set(data?.creator.viewer?.invitedCampaignIds ?? []);
+  // Every campaign where this creator already has an invitation or application, however it ended: `invite` refuses those.
+  const taken = new Set(data?.creator.viewer?.unavailableCampaignIds ?? []);
   const free = data?.campaigns.filter((campaign) => !taken.has(campaign.id)) ?? [];
   // A campaign named in the address (?campaign=...), as when arriving from that campaign's page, is offered first.
   const wanted = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("campaign");

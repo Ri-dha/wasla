@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type MouseEvent } from "react";
+import { useState } from "react";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { DataTable, type Column } from "@/components/shared/DataTable";
 import { Money } from "@/components/shared/Money";
@@ -22,7 +22,7 @@ import {
 import { useAction, useData } from "@/lib/data/hooks";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { CreatorName, useCreatorHandles } from "./CreatorName";
+import { CreatorName } from "./CreatorName";
 import { SearchIcon } from "./icons";
 import { Avatar, ConfirmDialog, ErrorAlert, LoadingBlocks, platformKey, SuccessAlert, useFormat, useReference } from "./shared";
 
@@ -59,7 +59,6 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
     [text, platform, sort, page],
   );
   const rows = data?.items ?? [];
-  const handles = useCreatorHandles(rows.map((row) => row.creator.id));
   const selected = rows.find((row) => row.application.id === selectedId) ?? rows[0] ?? null;
   const nameOf = (row: ApplicantRow) => textOf(row.creator, "displayName", locale);
 
@@ -101,7 +100,7 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
         <div className={cn("flex items-center gap-3 border-s-2 ps-2", selected?.application.id === row.application.id ? "border-primary" : "border-transparent")}>
           <Avatar name={nameOf(row)} image={row.creator.photo} />
           <div className="min-w-0">
-            <CreatorName name={nameOf(row)} handle={handles[row.creator.id]} />
+            <CreatorName name={nameOf(row)} handle={row.creator.publicHandle} />
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/70">
               <span>{[...row.creator.nicheIds.slice(0, 1).map(reference.niche), reference.city(row.creator.cityId)].join(" · ")}</span>
               <StatusBadge kind="verification" state={row.creator.verified ? "verified" : "unverified"} size="sm" />
@@ -233,16 +232,6 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
     },
   ];
 
-  /** A click anywhere on a row (but not on its links and buttons) shows that creator's pitch. */
-  const onTableClick = (event: MouseEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement;
-    if (target.closest("a, button")) return;
-    const tr = target.closest("tbody tr");
-    if (!tr?.parentElement) return;
-    const row = rows[Array.prototype.indexOf.call(tr.parentElement.children, tr)];
-    if (row) setSelectedId(row.application.id);
-  };
-
   const doneText: Record<Decision, I18nKey> = {
     shortlist: "brandApplicants.doneShortlist",
     unshortlist: "brandApplicants.doneUnshortlist",
@@ -323,11 +312,13 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
       {!data && loading && <LoadingBlocks rows={2} />}
 
       {data && (
-        <div onClick={onTableClick} className="[&_tbody_tr]:cursor-pointer [&_tbody_tr:hover]:bg-base-200/50">
+        <>
           <DataTable
             columns={columns}
             rows={rows}
             rowKey={(row) => row.application.id}
+            selectedRowId={selected?.application.id}
+            onRowClick={(row) => setSelectedId(row.application.id)}
             caption={t("brandApplicants.tableCaption")}
             empty={
               <EmptyState
@@ -343,7 +334,7 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
               />
             }
           />
-        </div>
+        </>
       )}
 
       {data && selected && (

@@ -150,7 +150,7 @@
     "note": "Note to both sides",
     "notePlaceholder": "What you decided and why",
     "noteRequired": "Write a note: both sides need to know what you decided and why.",
-    "suspendUser": "Suspend a user",
+    "suspendUser": "Suspend an account:",
     "settle": "Settle dispute",
     "settleHint": "Both sides get a notice. The decision is stored in the deal's history.",
     "settledReturn": "Dispute settled. The deal is back at work and both sides were notified.",
