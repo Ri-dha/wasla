@@ -4,7 +4,7 @@ export type Role = "BRAND" | "CREATOR" | "ADMIN";
 
 /**
  * Every path the website links to, in one place. Each takes the locale, because all pages live
- * under /{lang}. Some of these pages are not built yet.
+ * under /{lang}.
  */
 export const routes = {
   home: (lang: Locale) => `/${lang}`,
@@ -23,11 +23,22 @@ export const routes = {
 
   dashboard: (lang: Locale) => `/${lang}/dashboard`,
   campaigns: (lang: Locale) => `/${lang}/campaigns`,
+  campaignNew: (lang: Locale) => `/${lang}/campaigns/new`,
+  /** The brand's applicants page, or the creator's detail-and-apply page. */
+  campaign: (lang: Locale, id: string) => `/${lang}/campaigns/${encodeURIComponent(id)}`,
+  campaignEdit: (lang: Locale, id: string) => `/${lang}/campaigns/${encodeURIComponent(id)}/edit`,
   creators: (lang: Locale) => `/${lang}/creators`,
+  /** A creator's public profile, by public handle. Open to signed-out visitors. */
+  creator: (lang: Locale, handle: string) => `/${lang}/creators/${encodeURIComponent(handle)}`,
   applications: (lang: Locale) => `/${lang}/applications`,
   deals: (lang: Locale) => `/${lang}/deals`,
+  /** A deal's terms tab. */
+  deal: (lang: Locale, id: string) => `/${lang}/deals/${encodeURIComponent(id)}`,
+  dealWork: (lang: Locale, id: string) => `/${lang}/deals/${encodeURIComponent(id)}/work`,
+  dealMessages: (lang: Locale, id: string) => `/${lang}/deals/${encodeURIComponent(id)}/messages`,
   payments: (lang: Locale) => `/${lang}/payments`,
   reports: (lang: Locale) => `/${lang}/reports`,
+  campaignReport: (lang: Locale, id: string) => `/${lang}/reports/campaigns/${encodeURIComponent(id)}`,
   profile: (lang: Locale) => `/${lang}/profile`,
   notifications: (lang: Locale) => `/${lang}/notifications`,
   settings: (lang: Locale) => `/${lang}/settings`,
@@ -36,6 +47,10 @@ export const routes = {
   adminUsers: (lang: Locale) => `/${lang}/admin/users`,
   adminDeals: (lang: Locale) => `/${lang}/admin/deals`,
   adminReports: (lang: Locale) => `/${lang}/admin/reports`,
+  /** The admin deals page with one deal open. */
+  adminDeal: (lang: Locale, id: string) => `/${lang}/admin/deals?deal=${encodeURIComponent(id)}`,
+  /** The admin users page with one user open. */
+  adminUser: (lang: Locale, id: string) => `/${lang}/admin/users?user=${encodeURIComponent(id)}`,
 } as const;
 
 /** Where a signed-in user of this role lands. */

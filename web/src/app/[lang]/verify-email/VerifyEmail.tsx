@@ -5,12 +5,14 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FormError } from "@/components/FormBits";
 import { CheckIcon, ClockIcon, WarningIcon } from "@/components/shared/icons";
+import { DemoVerifyEmail } from "@/components/shell/DemoVerifyEmail";
 import { StateCard } from "@/components/shared/StateCard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n/I18nProvider";
 import { api, asProblem, type ApiProblem } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { isDemoMode } from "@/lib/data";
 import { dashboardFor, routes } from "@/lib/routes";
 
 type Resend = { state: "idle" | "sending" | "sent" } | { state: "failed"; problem: ApiProblem };
@@ -144,6 +146,7 @@ export function VerifyEmail() {
           {after}
         </p>
         {resendResult}
+        {isDemoMode && <DemoVerifyEmail />}
       </StateCard>
     );
   }

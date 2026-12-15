@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
+  // Always give the demo flag a value, so it is written into the bundle as a constant and a build
+  // without it drops the demo data (see getDataSource in src/lib/data/index.ts).
+  env: { NEXT_PUBLIC_WASLA_DEMO: process.env.NEXT_PUBLIC_WASLA_DEMO === "true" ? "true" : "false" },
   turbopack: {
     rules: {
       "*.css": {
