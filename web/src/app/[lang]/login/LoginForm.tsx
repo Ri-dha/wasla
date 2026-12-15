@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Field, FormError } from "@/components/FormBits";
 import { GoogleSignIn } from "@/components/GoogleSignIn";
+import { DemoPersonaPicker } from "@/components/shell/DemoPersonaPicker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { ApiProblem } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { isDemoMode } from "@/lib/data";
 import { routes } from "@/lib/routes";
 
 export function LoginForm() {
@@ -70,6 +72,7 @@ export function LoginForm() {
           <GoogleSignIn />
         </form>
       </Card>
+      {isDemoMode && <DemoPersonaPicker />}
       <p className="text-center">
         {t("auth.noAccount")}{" "}
         <Link href={routes.signup(locale)} className="link inline-flex min-h-11 items-center font-semibold link-primary">
