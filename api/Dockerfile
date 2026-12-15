@@ -11,6 +11,8 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q package -DskipTests \
 FROM eclipse-temurin:25-jre
 RUN useradd --system --uid 10001 wasla
 WORKDIR /app
+# The dev profile writes a JSON log file under logs/; the app user must be able to create it.
+RUN mkdir logs && chown wasla logs
 COPY --from=build /app/dependencies/ ./
 COPY --from=build /app/spring-boot-loader/ ./
 COPY --from=build /app/snapshot-dependencies/ ./
