@@ -18,7 +18,7 @@ This plan breaks the whole build into about 150 small tasks, each focused on one
 - **Tracking:** each phase maps to a Linear parent issue (existing THE-n or a new one). Each task below becomes a Linear sub-issue with the task ID in its title (for example `C-03 Campaign create and edit API`).
 - **Briefs:** one record per parent issue in `docs/work/THE-n-<slug>/CONTEXT.md` (template `../../_templates/issue/CONTEXT.md`), listing its tasks. Ridha approves the brief before the first task of a phase starts (stage `01_spec`).
 - **Task layers, always in this order:** `DB` (migration + RLS policies + RLS test) → `API` (entity, service, controller, integration test) → `Types` (`npm run api:pull && npm run api:types`) → `Web` (page from the design, strings in `ar`, `ckb`, `en`).
-- **Done for every task:** `cd api && ./mvnw verify` and `cd web && npm run lint && npx next typegen && npm run typecheck && npm run build` pass; tests name their FR/NFR id; docs link check passes if `docs/` changed.
+- **Done for every task:** `cd api && ./mvnw verify` and `cd web && npm test && npm run lint && npx next typegen && npm run typecheck && npm run build` pass; tests name their FR/NFR id; docs link check passes if `docs/` changed.
 
 ## Decisions this plan rests on
 
@@ -52,6 +52,25 @@ Also recorded in [decisions.md](decisions.md).
 | H-05 | Fix the stale THE-10 record (`status`, PR link) and regenerate `docs/work/_index.md` | Index matches Linear |
 | H-06 | Linear: create parent issues (UI foundation, Sign-up documents and review, Settings, Reports) and sub-issues for phases 1 to 3; close THE-9 with a note | Issues exist with task IDs |
 | H-07 | Give Ridha the list of PRD/SRS additions (documents, review state, reports, per-post stats, daisyUI) for the live docs | List delivered |
+
+## Demo phase: every page on dummy data (added 2026-12-14, done)
+
+Ridha asked to see a clickable demo first, so the "Web" tasks of the later phases were built early
+against a demo data layer. What remains in each later phase is its `DB`, `API` and `Types` tasks,
+plus implementing that feature's methods in `web/src/lib/data/apiSource.ts`. See
+[web-pages](../conventions/web-pages.md).
+
+| ID | Task | Done when |
+|---|---|---|
+| D-01 | Typed data layer, dummy data matching the designs, generated sample files, demo sign-in | Merged (PR 14) |
+| D-02 | Route scaffold, role dispatch, page stubs, per-area dictionaries | Merged (PR 15) |
+| D-03 | Pages: shell, admin and reports, deals, brand, creator | Merged (PRs 16, 18, 19, 20, 21) |
+| D-04 | Shared polish: formatting, navigation, data-layer gaps, hydration warning | Merged |
+
+Web tasks this covered, to be re-checked against the real API when their backend lands: U-07 to
+U-09, A-03, R-09 to R-11, P-04, P-09, P-10, P-12, C-06, C-07, AP-06 to AP-08, AP-11, AP-13, S-04 to
+S-06, D-09 to D-12, DL-05, PY-05, PY-06, M-04, N-05 to N-09, AD-02, AD-05, ST-07, ST-08, RP-03 to
+RP-06, RP-10.
 
 ## Phase 1: UI foundation (THE-36)
 
