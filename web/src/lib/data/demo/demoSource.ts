@@ -57,6 +57,8 @@ import {
   paymentTotals,
   paymentView,
   termsOf,
+  translated,
+  translatedName,
 } from "./views";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -169,6 +171,8 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
   const otherSide = (deal: Deal, party: Party): User => (party === "brand" ? userOfCreator(deal.creatorId) : userOfBrand(deal.brandId));
   const campaignOf = (deal: Deal) => find(db().campaigns, deal.campaignId);
   const dealContext = (deal: Deal) => ({ dealId: deal.id, campaignId: deal.campaignId, campaignTitle: campaignOf(deal).title });
+  /** The same for a dashboard row, which also carries the title's translations. */
+  const dealAttention = (deal: Deal) => ({ ...dealContext(deal), campaign: translated(campaignOf(deal), "title") });
 
   function audit(deal: Deal, entity: "deal" | "deliverable" | "payment" | "terms", entityId: string, from: string | null, to: string, by: User | null) {
     db().audit.push({ id: newId("audit"), dealId: deal.id, entity, entityId, from, to, byUserId: by?.id ?? null, byName: by ? nameOf(by) : "Wasla", at: now() });
@@ -378,7 +382,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
     const mine = creatorId ? db().applications.find((a) => a.campaignId === campaign.id && a.creatorId === creatorId) : undefined;
     return {
       campaign,
-      brand: brandRef(brandOf(campaign.brandId)),
+      brand: brandRef(db(), brandOf(campaign.brandId)),
       myApplication: mine ? { id: mine.id, state: mine.state, dealId: mine.dealId } : null,
       eligible: creatorId ? meetsFollowerMin(campaign, creatorId) : true,
       closesInDays: closesInDays(campaign),
@@ -440,7 +444,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         state: campaign.state,
         ...(campaign.i18n ? { i18n: campaign.i18n } : {}),
       },
-      brand: brandRef(brandOf(campaign.brandId)),
+      brand: brandRef(db(), brandOf(campaign.brandId)),
       dealState: deal?.state ?? null,
     };
   };
@@ -519,9 +523,11 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
     id,
     kind,
     actorName: null,
+    actor: null,
     actorImage: null,
     campaignId: null,
     campaignTitle: null,
+    campaign: null,
     dealId: null,
     paymentId: null,
     deliverableId: null,
@@ -729,6 +735,9 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
       updateRateCard(rateCardId, input) {
         const rate = myRate(rateCardId);
         if (!isWholeAmount(input.price)) fail("validation", { field: "price" });
+        if (db().rateCards.some((r) => r.id !== rate.id && r.creatorId === rate.creatorId && r.platform === input.platform && r.format === input.format)) {
+          fail("validation", { field: "format" });
+        }
         Object.assign(rate, { platform: input.platform, format: input.format, price: input.price, quantity: input.quantity ?? rate.quantity });
         return rate;
       },
@@ -1468,7 +1477,17 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         const mine = db()
           .notifications.filter((n) => n.userId === user.id)
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-        return paginate(mine, query.page, query.pageSize ?? 20);
+        const page = paginate(mine, query.page, query.pageSize ?? 20);
+        // Names and titles are stored as written; add their translations for the reader's language.
+        const withText = (n: Notification): Notification => {
+          const campaign = n.campaignId ? db().campaigns.find((c) => c.id === n.campaignId) : undefined;
+          return {
+            ...n,
+            actor: n.actorName ? translatedName(db(), n.actorName) : null,
+            campaign: campaign ? translated(campaign, "title") : n.campaignTitle ? { text: n.campaignTitle } : null,
+          };
+        };
+        return { ...page, items: page.items.map(withText) };
       },
       unreadCount() {
         const user = me();
@@ -1586,7 +1605,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         const live = deals.filter((d) => d.state === "active" || d.state === "in_review");
         for (const deal of live) {
           const creator = creatorOf(deal.creatorId);
-          const base = { actorName: creator.displayName, actorImage: creator.photo, ...dealContext(deal) };
+          const base = { actorName: creator.displayName, actor: translated(creator, "displayName"), actorImage: creator.photo, ...dealAttention(deal) };
           for (const d of db().deliverables.filter((x) => x.dealId === deal.id && x.state === "submitted")) {
             attention.push({
               ...blankAttention(`review-${d.id}`, "review_deliverable"),
@@ -1604,8 +1623,9 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
             attention.push({
               ...blankAttention(`overdue-${p.id}`, "payment_overdue"),
               actorName: creator.displayName,
+              actor: translated(creator, "displayName"),
               actorImage: creator.photo,
-              ...dealContext(deal),
+              ...dealAttention(deal),
               paymentId: p.id,
               amount: p.amount,
               dueDate: p.dueDate,
@@ -1617,7 +1637,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
           const terms = currentTerms(db(), deal);
           if (terms.editedBy !== "creator" || terms.acceptedByBrandAt) continue;
           const creator = creatorOf(deal.creatorId);
-          attention.push({ ...blankAttention(`terms-${terms.id}`, "terms_changed"), actorName: creator.displayName, actorImage: creator.photo, ...dealContext(deal), changes: terms.changes });
+          attention.push({ ...blankAttention(`terms-${terms.id}`, "terms_changed"), actorName: creator.displayName, actor: translated(creator, "displayName"), actorImage: creator.photo, ...dealAttention(deal), changes: terms.changes });
         }
         for (const campaign of campaigns.filter((c) => c.state === "open")) {
           const counts = campaignCounts(db(), campaign.id);
@@ -1626,6 +1646,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
             ...blankAttention(`applicants-${campaign.id}`, "new_applicants"),
             campaignId: campaign.id,
             campaignTitle: campaign.title,
+            campaign: translated(campaign, "title"),
             count: counts.newApplicants,
             verifiedCount: counts.newVerifiedApplicants,
             dueDate: campaign.applicationDeadline,
@@ -1664,14 +1685,14 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         let dueThisWeek = 0;
         for (const deal of live) {
           const brand = brandOf(deal.brandId);
-          const base = { actorName: brand.name, actorImage: brand.logo, ...dealContext(deal) };
+          const base = { actorName: brand.name, actor: translated(brand, "name"), actorImage: brand.logo, ...dealAttention(deal) };
           for (const p of db().payments.filter((x) => x.dealId === deal.id && x.state === "marked_paid")) {
             attention.push({ ...blankAttention(`confirm-${p.id}`, "confirm_payment"), ...base, paymentId: p.id, amount: p.amount, dueDate: p.dueDate });
           }
         }
         for (const deal of live) {
           const brand = brandOf(deal.brandId);
-          const base = { actorName: brand.name, actorImage: brand.logo, ...dealContext(deal) };
+          const base = { actorName: brand.name, actor: translated(brand, "name"), actorImage: brand.logo, ...dealAttention(deal) };
           for (const d of db().deliverables.filter((x) => x.dealId === deal.id && (x.state === "todo" || x.state === "changes_requested"))) {
             const days = daysBetween(DEMO_TODAY, d.dueDate);
             if (days <= 7) dueThisWeek++;
@@ -1691,9 +1712,11 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
           attention.push({
             ...blankAttention(`invite-${invitation.id}`, "invitation"),
             actorName: brand.name,
+            actor: translated(brand, "name"),
             actorImage: brand.logo,
             campaignId: campaign.id,
             campaignTitle: campaign.title,
+            campaign: translated(campaign, "title"),
             applicationId: invitation.id,
             budgetMin: campaign.budgetMin,
             budgetMax: campaign.budgetMax,
@@ -1701,6 +1724,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
             days: closesInDays(campaign),
           });
         }
+        const invitationBrand = invitations[0] ? brandOf(find(db().campaigns, invitations[0].campaignId).brandId) : null;
         const mineIds = new Set(applications.filter((a) => a.state !== "invited").map((a) => a.campaignId));
         const suggested = db()
           .campaigns.filter(isBrowsable)
@@ -1715,7 +1739,8 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
             applicationsWaiting: applications.filter((a) => a.state === "applied" || a.state === "shortlisted").length,
             shortlisted: applications.filter((a) => a.state === "shortlisted").length,
             invitations: invitations.length,
-            invitationFrom: invitations[0] ? brandOf(find(db().campaigns, invitations[0].campaignId).brandId).name : null,
+            invitationFrom: invitationBrand?.name ?? null,
+            invitationFromBrand: invitationBrand ? translated(invitationBrand, "name") : null,
             activeDeals: live.length,
             deliverablesDueThisWeek: dueThisWeek,
             owedToYou: totals.outstanding,
@@ -1768,6 +1793,12 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
           .filter((row) => !text || row.name.toLowerCase().includes(text) || row.user.email.toLowerCase().includes(text))
           .sort((a, b) => Number(needsReview(b.user)) - Number(needsReview(a.user)) || b.user.createdAt.localeCompare(a.user.createdAt));
         return paginate(rows, query.page, query.pageSize ?? 6);
+      },
+      getUser(userId) {
+        meAs("ADMIN");
+        const user = find(db().users, userId);
+        if (user.status === "deleted") fail("not_found");
+        return adminUserRow(user);
       },
       getDocument(userId) {
         meAs("ADMIN");

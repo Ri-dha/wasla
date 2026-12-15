@@ -78,7 +78,7 @@ export function CreatorDashboard() {
           {
             label: t("creatorDashboard.statInvitations"),
             value: format.number(stats.invitations),
-            hint: stats.invitationFrom ? t("creatorDashboard.statInvitationFrom", { brand: stats.invitationFrom }) : t("creatorDashboard.statNoInvitations"),
+            hint: stats.invitationFromBrand ? t("creatorDashboard.statInvitationFrom", { brand: textOf(stats.invitationFromBrand, "text", locale) }) : t("creatorDashboard.statNoInvitations"),
           },
           {
             label: t("creatorDashboard.statDeals"),

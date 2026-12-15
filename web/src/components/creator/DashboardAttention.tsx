@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Money } from "@/components/shared/Money";
 import { buttonVariants } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nProvider";
-import type { AttentionItem } from "@/lib/data";
+import { textOf, type AttentionItem } from "@/lib/data";
 import { routes } from "@/lib/routes";
 import { Avatar, BudgetRange, DotList, useDaysPhrase, useFormat } from "./common";
 
@@ -24,14 +24,15 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
   const daysPhrase = useDaysPhrase();
 
   const rowOf = (item: AttentionItem): Row | null => {
-    const actor = item.actorName ?? "";
+    const actor = item.actor ? textOf(item.actor, "text", locale) : "";
+    const campaign = item.campaign ? textOf(item.campaign, "text", locale) : null;
     const title = item.deliverableTitle ?? "";
     const date = item.dueDate ? format.day(item.dueDate) : "";
     switch (item.kind) {
       case "confirm_payment":
         return {
           title: t("creatorDashboard.attnConfirmPayment", { actor }),
-          detail: [item.campaignTitle, item.amount !== null && <Money amount={item.amount} />, t("creatorDashboard.attnConfirmPaymentHint")],
+          detail: [campaign, item.amount !== null && <Money amount={item.amount} />, t("creatorDashboard.attnConfirmPaymentHint")],
           action: t("creatorDashboard.attnConfirmPaymentAction"),
           href: item.dealId ? routes.dealWork(locale, item.dealId) : routes.payments(locale),
           primary: true,
@@ -39,14 +40,14 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
       case "deliverable_due":
         return {
           title: t("creatorDashboard.attnDeliverableDue", { title, date }),
-          detail: [item.campaignTitle, item.days !== null && daysPhrase(item.days)],
+          detail: [campaign, item.days !== null && daysPhrase(item.days)],
           action: t("creatorDashboard.attnDeliverableDueAction"),
           href: item.dealId ? routes.dealWork(locale, item.dealId) : routes.deals(locale),
         };
       case "changes_requested":
         return {
           title: t("creatorDashboard.attnChangesRequested", { actor, title }),
-          detail: [item.campaignTitle, date && t("creatorDashboard.attnDueOn", { date }), item.days !== null && daysPhrase(item.days)],
+          detail: [campaign, date && t("creatorDashboard.attnDueOn", { date }), item.days !== null && daysPhrase(item.days)],
           action: t("creatorDashboard.attnChangesRequestedAction"),
           href: item.dealId ? routes.dealWork(locale, item.dealId) : routes.deals(locale),
         };
@@ -54,7 +55,7 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
         return {
           title: t("creatorDashboard.attnInvitation", { actor }),
           detail: [
-            item.campaignTitle,
+            campaign,
             (item.budgetMin !== null || item.budgetMax !== null) && <BudgetRange min={item.budgetMin} max={item.budgetMax} />,
             date && t("creatorCommon.replyBy", { date }),
           ],
@@ -64,7 +65,7 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
       case "terms_changed":
         return {
           title: t("creatorDashboard.attnTermsChanged", { actor }),
-          detail: [item.campaignTitle],
+          detail: [campaign],
           action: t("creatorDashboard.attnTermsChangedAction"),
           href: item.dealId ? routes.deal(locale, item.dealId) : routes.deals(locale),
         };
@@ -82,7 +83,7 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
     <ul className="list rounded-box border border-base-300 bg-base-100">
       {rows.map(({ item, row }) => (
         <li key={item.id} className="list-row flex flex-wrap items-center">
-          <Avatar name={item.actorName ?? "?"} image={item.actorImage} shape="brand" />
+          <Avatar name={item.actor ? textOf(item.actor, "text", locale) : "?"} image={item.actorImage} shape="brand" />
           <div className="min-w-44 flex-1">
             <div className="font-semibold">{row.title}</div>
             <div className="text-sm text-base-content/70">

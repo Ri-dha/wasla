@@ -11,7 +11,7 @@ import { Money } from "@/components/shared/Money";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n/I18nProvider";
-import { getDataSource, textOf, type AttentionItem, type BrandCampaignRow } from "@/lib/data";
+import { getDataSource, textOf, type BrandCampaignRow } from "@/lib/data";
 import { useData } from "@/lib/data/hooks";
 import { routes } from "@/lib/routes";
 import { AccountBanners } from "./AccountBanners";
@@ -47,11 +47,6 @@ export function BrandDashboard() {
   const count = attention.length;
   const needs =
     count === 0 ? t("brandDashboard.nothingNeedsYou") : count === 1 ? t("brandDashboard.oneThingNeedsYou") : t("brandDashboard.thingsNeedYou", { count: format.number(count) });
-  const titleOf = (item: AttentionItem) => {
-    const row = campaigns.find((r) => r.campaign.id === item.campaignId);
-    return row ? textOf(row.campaign, "title", locale) : (item.campaignTitle ?? "");
-  };
-
   return (
     <PageContainer>
       <AccountBanners />
@@ -113,7 +108,7 @@ export function BrandDashboard() {
         {attention.length === 0 ? (
           <EmptyState icon={<CheckIcon />} title={t("brandDashboard.attentionEmptyTitle")} description={t("brandDashboard.attentionEmptyBody")} />
         ) : (
-          <AttentionList items={attention} titleOf={titleOf} />
+          <AttentionList items={attention} />
         )}
       </SplitLayout>
     </PageContainer>

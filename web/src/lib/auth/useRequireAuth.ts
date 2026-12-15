@@ -2,10 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import type { UserView } from "@/lib/api/client";
 import { useI18n } from "@/i18n/I18nProvider";
 import { dashboardFor, routes, type Role } from "@/lib/routes";
-import { useAuth } from "./AuthProvider";
+import { useAuth, type AuthUser } from "./AuthProvider";
 
 /**
  * Guards a signed-in page. Signed-out visitors go to the login page; a user whose role is not
@@ -14,7 +13,7 @@ import { useAuth } from "./AuthProvider";
  *
  * This only hides pages in the browser. The API decides what a user may read or change.
  */
-export function useRequireAuth({ role }: { role?: Role | Role[] } = {}): UserView | null {
+export function useRequireAuth({ role }: { role?: Role | Role[] } = {}): AuthUser | null {
   const { status, user } = useAuth();
   const { locale } = useI18n();
   const router = useRouter();

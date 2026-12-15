@@ -3,15 +3,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, bearer, type ApiProblem, type AuthResponse, type UserView } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
-import { getDataSource, isDataError, isDemoMode, resetDemo, type DemoPersona, type User } from "@/lib/data";
+import { getDataSource, isDataError, isDemoMode, resetDemo, type DemoPersona, type ReviewStatus, type User } from "@/lib/data";
 
 type SignupRequest = components["schemas"]["SignupRequest"];
 type LoginRequest = components["schemas"]["LoginRequest"];
 type Result = { ok: true } | { ok: false; problem: ApiProblem };
 
+/**
+ * The signed-in user. `reviewStatus` (the admin's check of the sign-up document) is filled in demo
+ * mode; the API's user has no such field yet, so there it is undefined.
+ */
+export type AuthUser = UserView & { reviewStatus?: ReviewStatus };
+
 interface Auth {
   status: "loading" | "signedIn" | "signedOut";
-  user: UserView | null;
+  user: AuthUser | null;
   accessToken: string | null;
   signup: (body: SignupRequest) => Promise<Result>;
   login: (body: LoginRequest) => Promise<Result>;
@@ -150,8 +156,16 @@ function demoProblem(reason: unknown): ApiProblem {
   };
 }
 
-function toUserView(user: User): UserView {
-  return { id: user.id, email: user.email, displayName: user.displayName, role: user.role, locale: user.locale, emailVerified: user.emailVerified };
+function toUserView(user: User): AuthUser {
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    role: user.role,
+    locale: user.locale,
+    emailVerified: user.emailVerified,
+    reviewStatus: user.reviewStatus,
+  };
 }
 
 /** There is no token in the demo; pages that pass one to the API only do so outside demo mode. */
@@ -164,7 +178,7 @@ const DEMO_TOKEN = "demo";
  */
 function DemoAuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Auth["status"]>("loading");
-  const [user, setUser] = useState<UserView | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [personas, setPersonas] = useState<DemoPersona[]>([]);
 
   const apply = useCallback((next: User | null) => {

@@ -23,6 +23,15 @@ export type Party = "brand" | "creator";
 /** Text the owner wrote, in other languages. The base field is always present; these are extras. */
 export type Translations<F extends string> = Partial<Record<Locale, Partial<Record<F, string>>>>;
 
+/**
+ * A name or title as its owner wrote it, with the translations the owner gave:
+ * `textOf(item.campaign, "text", locale)`.
+ */
+export interface TranslatedText {
+  text: string;
+  i18n?: Translations<"text">;
+}
+
 export interface FileRef {
   id: string;
   name: string;
@@ -149,6 +158,8 @@ export interface BrandProfileInput {
 /** The little a list row needs to show a brand. */
 export interface BrandRef {
   id: string;
+  /** The account behind the brand, e.g. for an admin's link to the user. */
+  userId: string;
   name: string;
   logo: FileRef | null;
   cityId: string;
@@ -189,6 +200,8 @@ export interface CreatorProfileInput {
 
 export interface CreatorRef {
   id: string;
+  /** The account behind the creator. */
+  userId: string;
   displayName: string;
   photo: FileRef | null;
   cityId: string;
@@ -282,13 +295,24 @@ export interface CreatorProfileView {
   verified: boolean;
   completeness: ProfileCompleteness;
   /** Filled when a brand is looking. */
-  viewer: { saved: boolean; invitedCampaignIds: string[] } | null;
+  viewer: {
+    saved: boolean;
+    /** Open campaigns of the viewing brand this creator is invited to or has applied to and is still in the running for. */
+    invitedCampaignIds: string[];
+    /**
+     * Open campaigns of the viewing brand that cannot invite this creator: there is already an
+     * invitation or application, whatever became of it (rejected, declined and withdrawn included).
+     */
+    unavailableCampaignIds: string[];
+  } | null;
 }
 
 /** A creator as a search result or an applicant row. */
 export interface CreatorCard {
   id: string;
   displayName: string;
+  /** For the link to the public page; null when the creator has switched it off. */
+  publicHandle: string | null;
   photo: FileRef | null;
   nicheIds: string[];
   cityId: string;
@@ -843,10 +867,15 @@ export interface Notification {
   topic: NotificationTopic | "account";
   createdAt: string;
   readAt: string | null;
-  /** Who did it, e.g. "Ali Eats". */
+  /** Who did it, e.g. "Ali Eats", as written. */
   actorName: string | null;
+  /** `actorName` with its translations where the brand or creator gave any. Filled in when notices are read. */
+  actor?: TranslatedText | null;
   campaignId: string | null;
+  /** The campaign's title as written. */
   campaignTitle: string | null;
+  /** `campaignTitle` with its translations. Filled in when notices are read. */
+  campaign?: TranslatedText | null;
   dealId: string | null;
   /** Whole IQD, for payment notices. */
   amount: number | null;
@@ -883,11 +912,15 @@ export type AttentionKind =
 export interface AttentionItem {
   id: string;
   kind: AttentionKind;
-  /** The other side: a creator for a brand, a brand for a creator. */
+  /** The other side, as written: a creator for a brand, a brand for a creator. */
   actorName: string | null;
+  /** `actorName` with its translations: show this one. */
+  actor: TranslatedText | null;
   actorImage: FileRef | null;
   campaignId: string | null;
   campaignTitle: string | null;
+  /** `campaignTitle` with its translations: show this one. */
+  campaign: TranslatedText | null;
   dealId: string | null;
   paymentId: string | null;
   deliverableId: string | null;
@@ -932,7 +965,10 @@ export interface CreatorDashboard {
     applicationsWaiting: number;
     shortlisted: number;
     invitations: number;
+    /** The brand behind the newest invitation, as written. */
     invitationFrom: string | null;
+    /** `invitationFrom` with its translations: show this one. */
+    invitationFromBrand: TranslatedText | null;
     activeDeals: number;
     deliverablesDueThisWeek: number;
     /** Not yet confirmed: pending, overdue and marked paid. */

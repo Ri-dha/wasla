@@ -11,7 +11,6 @@ import { Avatar, platformKey, typeKey, useFormat, useReference } from "./shared"
 /** One creator in the search results or the saved shortlist. */
 export function CreatorResultCard({
   card,
-  handle,
   canAct,
   campaignTitles,
   openCampaignCount,
@@ -20,7 +19,6 @@ export function CreatorResultCard({
   onToggleSave,
 }: {
   card: CreatorCard;
-  handle: string | null | undefined;
   /** False for an admin: no invite or save. */
   canAct: boolean;
   /** Titles of the brand's open campaigns, by id. */
@@ -52,7 +50,7 @@ export function CreatorResultCard({
             <Avatar name={name} image={card.photo} />
             <div className="min-w-0">
               <h3>
-                <CreatorName name={name} handle={handle} />
+                <CreatorName name={name} handle={card.publicHandle} />
               </h3>
               <p className="text-sm text-base-content/70">{about.join(" · ")}</p>
             </div>

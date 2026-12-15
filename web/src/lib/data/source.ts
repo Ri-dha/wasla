@@ -133,7 +133,9 @@ export interface DataSource {
     setPublicProfile(enabled: boolean): Promise<CreatorProfileView>;
     /** The signed-in creator's rate card. */
     listRateCards(): Promise<RateCard[]>;
+    /** Throws `validation` (field `format`) when another of the creator's rates has that platform and format. */
     addRateCard(input: RateCardInput): Promise<RateCard>;
+    /** Same rule as adding: one rate per platform and format. */
     updateRateCard(rateCardId: string, input: RateCardInput): Promise<RateCard>;
     removeRateCard(rateCardId: string): Promise<void>;
     /** The signed-in user's own sign-up document, if any. */
@@ -189,7 +191,7 @@ export interface DataSource {
     accept(applicationId: string): Promise<{ application: Application; dealId: string }>;
     /** applied or shortlisted -> rejected. */
     reject(applicationId: string): Promise<Application>;
-    /** The brand invites a creator to one of its open campaigns. Throws `already_applied` if there is one already. */
+    /** The brand invites a creator to one of its open campaigns. Throws `already_applied` if the creator already has an invitation or application there, in any state. */
     invite(campaignId: string, creatorId: string): Promise<Application>;
     /** The creator accepts an invitation; creates the deal. The price defaults to the campaign's lower budget. */
     acceptInvitation(applicationId: string, input?: { proposedPrice?: number }): Promise<{ application: Application; dealId: string }>;
@@ -199,7 +201,7 @@ export interface DataSource {
 
   /** Creator search for brands. */
   creators: {
-    /** Filters, sort and paging (4 per page by default). Verified creators always come first. */
+    /** Filters, sort and paging (12 per page by default). Verified creators always come first. */
     search(query?: CreatorSearchQuery): Promise<Page<CreatorCard>>;
     save(creatorId: string): Promise<void>;
     unsave(creatorId: string): Promise<void>;
@@ -286,6 +288,8 @@ export interface DataSource {
     overview(): Promise<AdminOverview>;
     /** Users with text, role and status filters (6 per page by default); accounts to review first. */
     listUsers(query?: AdminUserQuery): Promise<Page<AdminUserRow>>;
+    /** One user as a row of the list. Throws `not_found`. */
+    getUser(userId: string): Promise<AdminUserRow>;
     /** A user's sign-up document. */
     getDocument(userId: string): Promise<AccountDocument | null>;
     /** Approves the document and the account ("Verify"). */

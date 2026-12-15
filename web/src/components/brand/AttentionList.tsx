@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CashIcon } from "@/components/shared/icons";
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
-import type { AttentionItem, TermsChange } from "@/lib/data";
+import { textOf, type AttentionItem, type TermsChange } from "@/lib/data";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { UserIcon } from "./icons";
@@ -29,13 +29,13 @@ interface Line {
 }
 
 /** "Needs your attention": one sentence, its context and where to go, per item. */
-export function AttentionList({ items, titleOf }: { items: AttentionItem[]; titleOf: (item: AttentionItem) => string }) {
+export function AttentionList({ items }: { items: AttentionItem[] }) {
   const { t, locale } = useI18n();
   const format = useFormat();
 
   const lineOf = (item: AttentionItem): Line | null => {
-    const actor = item.actorName ?? "";
-    const campaign = titleOf(item);
+    const actor = item.actor ? textOf(item.actor, "text", locale) : "";
+    const campaign = item.campaign ? textOf(item.campaign, "text", locale) : "";
     const avatar = <Avatar name={actor} image={item.actorImage} />;
     const round = (tone: string, icon: ReactNode) => (
       <span aria-hidden="true" className={cn("flex size-11 flex-none items-center justify-center rounded-full", tone)}>
