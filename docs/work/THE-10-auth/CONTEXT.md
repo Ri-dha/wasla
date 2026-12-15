@@ -1,7 +1,7 @@
 ---
 title: "THE-10 Auth: sign-up, roles and email verification"
 description: "Brands and creators sign up, verify email and stay signed in safely"
-status: in-review   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-10
 pr: https://github.com/Ri-dha/wasla/pull/1
 ---
@@ -17,7 +17,7 @@ Brands and creators can sign up with email and password, verify their email, and
 
 ## Scope
 - In: sign-up, login, refresh-token rotation, logout, email verification link, rate limits, sign-in pages in three languages.
-- Out (still THE-10): Google sign-in, password reset, a real mail sender (Resend).
+- Out (still THE-10): Google sign-in, password reset, a real mail sender (Resend). These are tasks A-01 to A-10 in `../../_shared/plan/tasks.md`; they get a new brief, and THE-10 stays In Progress in Linear until they ship.
 
 ## Changes
 - Data: `V001__accounts_and_rls.sql` (users, refresh and verification tokens, RLS helpers and policies)

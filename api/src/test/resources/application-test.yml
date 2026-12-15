@@ -3,3 +3,5 @@ wasla:
     jwt-secret: test-only-jwt-secret-0123456789abcdef0123456789
     secure-cookies: false
     web-base-url: http://localhost:3000
+    # No trusted proxies: X-Forwarded-For is ignored unless a test sets this.
+    trusted-proxies: ""
