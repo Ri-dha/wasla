@@ -57,6 +57,19 @@ class TemplatedAccountMailer implements AccountMailer {
         send("reset", user, Map.of("name", user.getDisplayName(), EmailTemplates.LINK, link));
     }
 
+    @Override
+    public void sendDocumentApproved(User user, String link) {
+        send("review.approved", user, Map.of("name", user.getDisplayName(), EmailTemplates.LINK, link));
+    }
+
+    @Override
+    public void sendDocumentRejected(User user, String note, String link) {
+        send("review.rejected", user, Map.of(
+                "name", user.getDisplayName(),
+                EmailTemplates.LINK, link,
+                EmailTemplates.NOTE, note == null ? "" : note));
+    }
+
     /** Queues the template {@code email.<templateKey>.*} for the user; never blocks and never throws. */
     private void send(String templateKey, User user, Map<String, String> vars) {
         // Read the entity here: the worker thread must not touch it.
