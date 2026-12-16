@@ -38,6 +38,10 @@ public class User extends BaseEntity {
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "review_status", nullable = false)
+    private ReviewStatus reviewStatus;
+
     protected User() {
     }
 
@@ -47,6 +51,8 @@ public class User extends BaseEntity {
         this.role = role;
         this.displayName = displayName;
         this.locale = locale;
+        // Admins are never reviewed (users_admin_approved, V005).
+        this.reviewStatus = role == UserRole.ADMIN ? ReviewStatus.APPROVED : ReviewStatus.PENDING;
     }
 
     public String getEmail() {
@@ -77,6 +83,10 @@ public class User extends BaseEntity {
         return emailVerifiedAt;
     }
 
+    public ReviewStatus getReviewStatus() {
+        return reviewStatus;
+    }
+
     public boolean isEmailVerified() {
         return emailVerifiedAt != null;
     }
@@ -93,5 +103,13 @@ public class User extends BaseEntity {
 
     public void suspend() {
         status = UserStatus.SUSPENDED;
+    }
+
+    public void liftSuspension() {
+        status = UserStatus.ACTIVE;
+    }
+
+    public void review(ReviewStatus newStatus) {
+        reviewStatus = newStatus;
     }
 }
