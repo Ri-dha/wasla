@@ -1,7 +1,7 @@
 ---
 title: "THE-37 Sign-up documents and account review"
 description: "A new brand or creator attaches one document at sign-up and an admin approves it before they can publish or apply"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-37
 pr:
 ---
