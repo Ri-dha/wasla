@@ -20,6 +20,9 @@ import org.springframework.web.util.HtmlUtils;
  * {@code {name}}, filled from the variables passed to {@link #render}; the variable {@code link}
  * is required and is the button's target. Adding an email therefore needs no new code here.
  *
+ * <p>The optional variable {@code note} is not a placeholder: it is shown as a quoted block under
+ * the paragraph, with its line breaks.
+ *
  * <p>Variables are user input (a display name): they are HTML-escaped in the HTML version and
  * are substituted in one pass, so a value that itself looks like a placeholder is not expanded.
  */
@@ -28,6 +31,9 @@ public class EmailTemplates {
 
     /** The variable every template needs: where the button goes. */
     public static final String LINK = "link";
+
+    /** Optional: someone's own words, shown as a quoted block under the body, in whatever direction they read. */
+    public static final String NOTE = "note";
 
     private static final Set<String> RTL_LANGUAGES = Set.of("ar", "ckb");
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([A-Za-z][A-Za-z0-9_-]*)}");
@@ -57,8 +63,11 @@ public class EmailTemplates {
         String linkHint = message(prefix + "link-hint", locale, vars);
         String footer = message(prefix + "footer", locale, vars);
 
-        String text = String.join("\n\n", greeting, body, action + ":\n" + link, footer) + "\n";
-        String html = html(locale, brand, subject, greeting, body, action, linkHint, footer, link);
+        String note = vars.getOrDefault(NOTE, "").strip().replaceAll("\\R", "\n");
+
+        String bodyAndNote = note.isEmpty() ? body : body + "\n\n" + note;
+        String text = String.join("\n\n", greeting, bodyAndNote, action + ":\n" + link, footer) + "\n";
+        String html = html(locale, brand, subject, greeting, body, action, linkHint, footer, link, note);
         return new RenderedEmail(subject, text, html);
     }
 
@@ -89,7 +98,7 @@ public class EmailTemplates {
      * direction is set on every block, because some clients drop the attribute from html/body.
      */
     private static String html(Locale locale, String brand, String subject, String greeting, String body,
-            String action, String linkHint, String footer, String link) {
+            String action, String linkHint, String footer, String link, String note) {
         boolean rtl = isRightToLeft(locale);
         String dir = rtl ? "rtl" : "ltr";
         String align = rtl ? "right" : "left";
@@ -114,7 +123,7 @@ public class EmailTemplates {
                 <tr>
                 <td dir="%2$s" style="padding:20px 32px 0 32px;text-align:%3$s;%5$sfont-size:16px;line-height:1.6;color:#1c1917;">
                 <p style="margin:0 0 12px 0;">%7$s</p>
-                <p style="margin:0;">%8$s</p>
+                <p style="margin:0;">%8$s</p>%13$s
                 </td>
                 </tr>
                 <tr>
@@ -143,6 +152,17 @@ public class EmailTemplates {
                 HtmlUtils.htmlEscape(locale.toLanguageTag()), dir, align,
                 HtmlUtils.htmlEscape(subject), font, HtmlUtils.htmlEscape(brand),
                 HtmlUtils.htmlEscape(greeting), HtmlUtils.htmlEscape(body), HtmlUtils.htmlEscape(action),
-                HtmlUtils.htmlEscape(linkHint), href, HtmlUtils.htmlEscape(footer));
+                HtmlUtils.htmlEscape(linkHint), href, HtmlUtils.htmlEscape(footer), noteBlock(note));
+    }
+
+    /** dir="auto" and the isolate keep a note in another language or direction from reordering the text around it. */
+    private static String noteBlock(String note) {
+        if (note.isEmpty()) {
+            return "";
+        }
+        return """
+
+                <blockquote dir="auto" style="margin:16px 0 0 0;padding:12px 16px;background-color:#f5f5f4;border:1px solid #e7e5e4;border-radius:8px;unicode-bidi:isolate;text-align:start;overflow-wrap:anywhere;word-break:break-word;">%s</blockquote>"""
+                .formatted(HtmlUtils.htmlEscape(note).replace("\n", "<br>\n"));
     }
 }

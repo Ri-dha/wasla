@@ -287,7 +287,7 @@ public class AuthService {
                 + URLEncoder.encode(token, StandardCharsets.UTF_8);
     }
 
-    private static String normalise(String email) {
+    static String normalise(String email) {
         return email.strip().toLowerCase(Locale.ROOT);
     }
 
