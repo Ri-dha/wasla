@@ -21,6 +21,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      # Uploads are limited to 10 MB (see FileService); the request adds the other form fields.
+      max-file-size: 10MB
+      max-request-size: 11MB
   messages:
     basename: messages
     fallback-to-system-locale: false
@@ -35,6 +40,13 @@ wasla:
     # CIDR ranges of the proxies in front of the API. Only they are believed about
     # X-Forwarded-* headers (see ClientAddressResolver). Empty: believe nobody, use the peer address.
     trusted-proxies: ${WASLA_TRUSTED_PROXIES:}
+  storage:
+    # SeaweedFS through its S3 API. The bucket is private; files are served through the API only.
+    endpoint: ${WASLA_S3_ENDPOINT:http://localhost:8333}
+    region: ${WASLA_S3_REGION:us-east-1}
+    access-key: ${WASLA_S3_ACCESS_KEY}
+    secret-key: ${WASLA_S3_SECRET_KEY}
+    bucket: ${WASLA_S3_BUCKET:wasla}
   admin:
     # The first admin, created at start-up when no admin exists (see AdminBootstrap). Empty: none.
     email: ${WASLA_ADMIN_EMAIL:}
@@ -66,3 +78,9 @@ management:
 springdoc:
   api-docs:
     path: /v3/api-docs
+
+server:
+  tomcat:
+    # Read an oversized upload to its end (up to this much) so the client gets the 413 problem
+    # detail instead of a connection reset.
+    max-swallow-size: 20MB

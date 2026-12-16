@@ -7,7 +7,8 @@ A modular monolith: one package per domain under `src/main/java/iq/wasla/`. Buil
 | Package | State | What it is |
 |---|---|---|
 | `accounts` | live | sign-up, login, JWT + refresh cookie, email verification (THE-10) |
-| `common` | live | RLS transaction manager, security, rate limiting, logging, API errors, mail sender (`common/mail`) |
+| `common` | live | RLS transaction manager, security, rate limiting, logging, API errors, mail sender (`common/mail`), object storage client for SeaweedFS (`common/storage`) |
+| `files` | live | upload and private download of PDF, JPEG and PNG files; `files` table (THE-37) |
 | `profiles` | not built | brand and creator profiles, rate cards (THE-13) |
 | `campaigns` | not built | campaigns and applications (THE-14..THE-16) |
 | `deals` | not built | deals, terms, deliverables, messages (THE-18, THE-19, THE-21) |
