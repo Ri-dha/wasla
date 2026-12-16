@@ -48,9 +48,10 @@ First backend slice behind the demo pages: real file storage, the sign-up docume
 - Web: `apiSource` tests against a mocked client; by hand, sign up with a file, sign in as the admin, see that file, approve it.
 
 ## Open questions
-- Is the document required to create an account, or may a user sign up first and attach it later from their profile?
-- How long are sign-up documents kept after a decision? National IDs are sensitive.
-- First admin: is one address from `WASLA_ADMIN_EMAIL` enough, or do you want more than one admin from the start?
-- Should a rejected user be told the admin's note by email as written, or only "your document was not accepted, see your profile"?
+None open. Answered by Ridha on 2026-12-16:
+- The document is required to create an account.
+- Retention of sign-up documents is left to the lawyer review (THE-34); files are kept for now.
+- One first admin, from `WASLA_ADMIN_EMAIL`.
+- The rejection email includes the admin's note as written.
 
 ## Built
