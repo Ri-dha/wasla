@@ -62,6 +62,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      seaweedfs:
+        condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: ${WASLA_SPRING_PROFILE:-prod}
       WASLA_DB_URL: jdbc:postgresql://postgres:5432/wasla
@@ -79,7 +81,9 @@ services:
       WASLA_RESEND_API_KEY: ${WASLA_RESEND_API_KEY:-}
       WASLA_S3_ENDPOINT: http://seaweedfs:8333
       WASLA_S3_ACCESS_KEY: ${WASLA_S3_ACCESS_KEY:-wasla_dev}
-      WASLA_S3_SECRET_KEY: ${WASLA_S3_SECRET_KEY:-wasla_dev_secret}
+      WASLA_S3_SECRET_KEY: ${WASLA_S3_SECRET_KEY:-}
+      # Created at start-up in the dev profile only; in prod it must already exist.
+      WASLA_S3_BUCKET: ${WASLA_S3_BUCKET:-wasla}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
     ports:
       - "127.0.0.1:8080:8080"

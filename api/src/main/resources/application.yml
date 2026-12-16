@@ -35,6 +35,13 @@ wasla:
     # CIDR ranges of the proxies in front of the API. Only they are believed about
     # X-Forwarded-* headers (see ClientAddressResolver). Empty: believe nobody, use the peer address.
     trusted-proxies: ${WASLA_TRUSTED_PROXIES:}
+  storage:
+    # SeaweedFS through its S3 API. The bucket is private; files are served through the API only.
+    endpoint: ${WASLA_S3_ENDPOINT:http://localhost:8333}
+    region: ${WASLA_S3_REGION:us-east-1}
+    access-key: ${WASLA_S3_ACCESS_KEY}
+    secret-key: ${WASLA_S3_SECRET_KEY}
+    bucket: ${WASLA_S3_BUCKET:wasla}
   mail:
     # log (dev, test) | resend | none. The prod profile defaults to resend, see application-prod.yml.
     provider: ${WASLA_MAIL_PROVIDER:log}

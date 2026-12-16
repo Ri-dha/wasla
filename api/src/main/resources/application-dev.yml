@@ -10,6 +10,9 @@ wasla:
   security:
     jwt-secret: ${WASLA_JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
     secure-cookies: ${WASLA_SECURE_COOKIES:false}
+  storage:
+    access-key: ${WASLA_S3_ACCESS_KEY:wasla_dev}
+    secret-key: ${WASLA_S3_SECRET_KEY:wasla_dev_secret}
 
 logging:
   level:

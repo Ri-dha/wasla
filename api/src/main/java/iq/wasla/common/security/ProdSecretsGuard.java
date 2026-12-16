@@ -23,16 +23,18 @@ class ProdSecretsGuard {
     static final String DEV_JWT_SECRET_PREFIX = "dev-only-";
     static final String DEV_OWNER_PASSWORD = "wasla_dev";
     static final String DEV_APP_PASSWORD = "wasla_app_dev";
+    static final String DEV_S3_SECRET_KEY = "wasla_dev_secret";
 
     @Bean
     static BeanFactoryPostProcessor rejectDevSecrets(Environment env) {
         return beanFactory -> check(
                 env.getProperty("wasla.security.jwt-secret"),
                 env.getProperty("spring.datasource.password"),
-                env.getProperty("spring.flyway.password"));
+                env.getProperty("spring.flyway.password"),
+                env.getProperty("wasla.storage.secret-key"));
     }
 
-    static void check(String jwtSecret, String appPassword, String ownerPassword) {
+    static void check(String jwtSecret, String appPassword, String ownerPassword, String s3SecretKey) {
         List<String> problems = new ArrayList<>();
         if (isBlank(jwtSecret) || jwtSecret.startsWith(DEV_JWT_SECRET_PREFIX)) {
             problems.add("WASLA_JWT_SECRET");
@@ -42,6 +44,9 @@ class ProdSecretsGuard {
         }
         if (isBlank(ownerPassword) || ownerPassword.equals(DEV_OWNER_PASSWORD)) {
             problems.add("WASLA_DB_OWNER_PASSWORD");
+        }
+        if (isBlank(s3SecretKey) || s3SecretKey.equals(DEV_S3_SECRET_KEY)) {
+            problems.add("WASLA_S3_SECRET_KEY");
         }
         if (!problems.isEmpty()) {
             throw new IllegalStateException("Refusing to start in the prod profile: " + String.join(", ", problems)
