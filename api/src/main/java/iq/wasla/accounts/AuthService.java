@@ -21,6 +21,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Sign-up, login, refresh-token rotation, logout, email verification and password reset
@@ -39,6 +40,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenIssuer accessTokens;
     private final AccountMailer mailer;
+    private final AccountDocumentService documents;
     private final RateLimiter rateLimiter;
     private final TransactionTemplate tx;
     private final WaslaSecurityProperties properties;
@@ -48,8 +50,8 @@ public class AuthService {
     AuthService(UserRepository users, RefreshTokenRepository refreshTokens,
             EmailVerificationTokenRepository verificationTokens,
             PasswordResetTokenRepository passwordResetTokens, PasswordEncoder passwordEncoder,
-            AccessTokenIssuer accessTokens, AccountMailer mailer, RateLimiter rateLimiter,
-            TransactionTemplate tx, WaslaSecurityProperties properties, Clock clock) {
+            AccessTokenIssuer accessTokens, AccountMailer mailer, AccountDocumentService documents,
+            RateLimiter rateLimiter, TransactionTemplate tx, WaslaSecurityProperties properties, Clock clock) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.verificationTokens = verificationTokens;
@@ -57,6 +59,7 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.accessTokens = accessTokens;
         this.mailer = mailer;
+        this.documents = documents;
         this.rateLimiter = rateLimiter;
         this.tx = tx;
         this.properties = properties;
@@ -68,11 +71,16 @@ public class AuthService {
     public record Session(String accessToken, long expiresIn, String refreshToken, UserView user) {
     }
 
-    public Session signup(SignupRequest request, String clientIp) {
+    /**
+     * The user, the document and the tokens are written in one transaction, so a refused document
+     * or a taken email leaves no account, no file and no stored object behind.
+     */
+    public Session signup(SignupRequest request, MultipartFile document, String clientIp) {
         rateLimiter.check("signup:ip:" + clientIp, 10, Duration.ofHours(1));
         if (request.role() == UserRole.ADMIN) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "role_not_allowed", "Choose Brand or Creator");
         }
+        AccountDocumentService.requirePresent(document);
         String email = normalise(request.email());
         String passwordHash = passwordEncoder.encode(request.password());
         UiLocale locale = request.locale() == null ? UiLocale.ar : request.locale();
@@ -87,6 +95,7 @@ public class AuthService {
                 }
                 User user = users.saveAndFlush(
                         new User(email, passwordHash, request.role(), request.displayName().strip(), locale));
+                documents.attach(user, document);
                 return new Created(user, issueRefreshToken(user.getId()), issueVerificationToken(user.getId()));
             });
         } catch (DataIntegrityViolationException e) {

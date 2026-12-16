@@ -19,13 +19,16 @@ import iq.wasla.common.web.ClientAddressResolver;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -44,11 +47,16 @@ class AuthController {
         this.clientAddresses = clientAddresses;
     }
 
-    /** FR-01: sign up as a Brand or a Creator. Sends a verification email (FR-02). */
-    @PostMapping("/signup")
+    /**
+     * FR-01, FR-02: sign up as a Brand or a Creator with the document the account is reviewed on.
+     * Multipart: a JSON part "account" and a file part "document".
+     */
+    @PostMapping(path = "/signup", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    AuthResponse signup(@Valid @RequestBody SignupRequest body, HttpServletRequest request, HttpServletResponse response) {
-        return respond(auth.signup(body, clientAddresses.resolve(request)), response);
+    AuthResponse signup(@Valid @RequestPart("account") SignupRequest account,
+            @RequestPart(name = "document", required = false) MultipartFile document,
+            HttpServletRequest request, HttpServletResponse response) {
+        return respond(auth.signup(account, document, clientAddresses.resolve(request)), response);
     }
 
     @PostMapping("/login")

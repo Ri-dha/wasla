@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.UUID;
 
 import iq.wasla.IntegrationTest;
+import iq.wasla.Signups;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** NFR-05: a client that is not a trusted proxy cannot dodge the per-address limit with X-Forwarded-For. */
@@ -55,10 +57,15 @@ class ClientAddressRateLimitIT extends IntegrationTest {
         mvc.perform(login(peer, "198.51.100.200")).andExpect(status().isTooManyRequests());
     }
 
-    private static MockHttpServletRequestBuilder signup(String peer, String forwardedFor) {
-        return from(post("/api/v1/auth/signup"), peer, forwardedFor).content("""
+    private static RequestBuilder signup(String peer, String forwardedFor) {
+        return Signups.signup("""
                 {"email":"%s","password":"correct horse battery","role":"BRAND","displayName":"Test"}
-                """.formatted(uniqueEmail()));
+                """.formatted(uniqueEmail()))
+                .header("X-Forwarded-For", forwardedFor)
+                .with(r -> {
+                    r.setRemoteAddr(peer);
+                    return r;
+                });
     }
 
     /** A new email each time, so only the per-address limit can trip. */

@@ -43,11 +43,12 @@ public final class AuthDtos {
             String displayName,
             UserRole role,
             UiLocale locale,
-            boolean emailVerified) {
+            boolean emailVerified,
+            ReviewStatus reviewStatus) {
 
         static UserView of(User user) {
             return new UserView(user.getId(), user.getEmail(), user.getDisplayName(), user.getRole(),
-                    user.getLocale(), user.isEmailVerified());
+                    user.getLocale(), user.isEmailVerified(), user.getReviewStatus());
         }
     }
 
