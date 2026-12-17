@@ -1,7 +1,7 @@
 ---
 title: "THE-13 Brand and creator profiles"
 description: "A brand and a creator fill in their profile, a creator sets a rate card, and a creator's profile has a shareable public link"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-13
 pr:
 ---
