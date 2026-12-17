@@ -10,6 +10,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { getDataSource } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
+import { useFileUrl } from "@/lib/data/useFileUrl";
 import { ErrorAlert, SuccessAlert, useFormat } from "./shared";
 
 const DOCUMENT_TYPES = ["application/pdf", "image/jpeg", "image/png"];
@@ -23,6 +24,7 @@ export function DocumentStatusCard() {
   const { reloadUser } = useAuth();
   const inputId = useId();
   const { data: document, loading, error, reload } = useData("brand:document", () => ds.profiles.myDocument());
+  const fileUrl = useFileUrl(document?.file).url ?? undefined;
   const [file, setFile] = useState<File | null>(null);
   const [fileProblem, setFileProblem] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -70,7 +72,7 @@ export function DocumentStatusCard() {
               <FileIcon />
             </span>
             <div className="min-w-0">
-              <a href={document.file.url} target="_blank" rel="noreferrer" className="link font-medium break-all link-primary" dir="ltr">
+              <a href={fileUrl} target="_blank" rel="noreferrer" className="link font-medium break-all link-primary" dir="ltr">
                 {document.file.name}
               </a>
               <p className="text-sm text-base-content/70">

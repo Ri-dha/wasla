@@ -48,7 +48,10 @@ export function CreatorProfileEditor() {
         loading ? (
           <LoadingBlocks rows={4} />
         ) : (
-          <ErrorNotice error={error} />
+          <>
+            <ErrorNotice error={error} />
+            <EditorDocument />
+          </>
         )
       ) : (
         <>

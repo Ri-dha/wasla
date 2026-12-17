@@ -118,3 +118,37 @@ describe("files", () => {
     expect(await codeOf(downloadFile(fileView))).toBe("file_not_found");
   });
 });
+
+describe("profiles", () => {
+  it("myDocument maps the document", async () => {
+    answerWith(200, documentView);
+    const document = await apiSource.profiles.myDocument();
+    const { method, path, request } = sent();
+    expect([method, path]).toEqual(["GET", "/api/v1/me/document"]);
+    expect(request.headers.get("Authorization")).toBe("Bearer token-1");
+    expect(document).toEqual({ ...documentView, file: fileView });
+  });
+
+  it("myDocument is null when the API answers 404 document_not_found", async () => {
+    answerWith(404, { code: "document_not_found" });
+    expect(await apiSource.profiles.myDocument()).toBeNull();
+  });
+
+  it("submitDocument puts the raw file as the `document` part", async () => {
+    answerWith(200, { ...documentView, kind: "NATIONAL_ID" });
+    const document = await apiSource.profiles.submitDocument(new Blob(["png"], { type: "image/png" }), "id.png");
+    const { method, path, request } = sent();
+    expect([method, path]).toEqual(["PUT", "/api/v1/me/document"]);
+    expect(request.headers.get("Authorization")).toBe("Bearer token-1");
+    const form = await request.formData();
+    expect([...form.keys()]).toEqual(["document"]);
+    const part = form.get("document") as File;
+    expect([part.name, part.type, await part.text()]).toEqual(["id.png", "image/png", "png"]);
+    expect(document).toMatchObject({ kind: "NATIONAL_ID", decision: "pending" });
+  });
+
+  it("submitDocument reports document_already_submitted", async () => {
+    answerWith(409, { code: "document_already_submitted" });
+    expect(await codeOf(apiSource.profiles.submitDocument(new Blob(["x"])))).toBe("document_already_submitted");
+  });
+});
