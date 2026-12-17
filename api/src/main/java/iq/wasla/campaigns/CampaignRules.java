@@ -139,7 +139,8 @@ final class CampaignRules {
         }
         if (campaign.getDeliverableTypes().isEmpty()) {
             errors.put("deliverableTypes", "Choose at least one content type");
-        } else if (!offeredBy(campaign.getPlatforms(), campaign.getDeliverableTypes())) {
+        } else if (!campaign.getPlatforms().isEmpty()
+                && !offeredBy(campaign.getPlatforms(), campaign.getDeliverableTypes())) {
             errors.put("deliverableTypes", "Choose content types that the chosen platforms have");
         }
         if (campaign.getBudgetMin() == null) {

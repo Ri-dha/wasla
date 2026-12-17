@@ -22,6 +22,7 @@ import iq.wasla.common.persistence.BaseEntity;
 import iq.wasla.profiles.DeliverableFormat;
 import iq.wasla.profiles.Platform;
 
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -72,18 +73,21 @@ public class Campaign extends BaseEntity {
     private Instant closedAt;
 
     @ElementCollection
+    @BatchSize(size = 50)
     @CollectionTable(name = "campaign_platforms", joinColumns = @JoinColumn(name = "campaign_id"))
     @Enumerated(EnumType.STRING)
     @Column(name = "platform", nullable = false)
     private Set<Platform> platforms = EnumSet.noneOf(Platform.class);
 
     @ElementCollection
+    @BatchSize(size = 50)
     @CollectionTable(name = "campaign_deliverable_types", joinColumns = @JoinColumn(name = "campaign_id"))
     @Enumerated(EnumType.STRING)
     @Column(name = "deliverable_type", nullable = false)
     private Set<DeliverableFormat> deliverableTypes = EnumSet.noneOf(DeliverableFormat.class);
 
     @ElementCollection
+    @BatchSize(size = 50)
     @CollectionTable(name = "campaign_niches", joinColumns = @JoinColumn(name = "campaign_id"))
     @OrderColumn(name = "position")
     @Column(name = "niche_id", nullable = false)

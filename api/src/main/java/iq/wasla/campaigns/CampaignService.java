@@ -2,15 +2,20 @@ package iq.wasla.campaigns;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import iq.wasla.accounts.AccountGate;
+import iq.wasla.campaigns.BrandCampaignListView.BrandCampaignRowView;
+import iq.wasla.campaigns.BrandCampaignListView.CampaignStateCountsView;
 import iq.wasla.campaigns.CampaignRules.Checked;
 import iq.wasla.common.security.CurrentUser;
 import iq.wasla.common.web.ApiException;
 import iq.wasla.profiles.BrandProfile;
+import iq.wasla.profiles.BrandProfileDtos.BrandProfileView;
 import iq.wasla.profiles.BrandProfileRepository;
+import iq.wasla.profiles.BrandProfileService;
 import iq.wasla.reference.ReferenceData;
 
 import org.springframework.http.HttpStatus;
@@ -23,16 +28,19 @@ class CampaignService {
 
     private final CampaignRepository campaigns;
     private final BrandProfileRepository brandProfiles;
+    private final BrandProfileService brands;
     private final ReferenceData reference;
     private final AccountGate gate;
     private final CampaignStateMachine states;
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    CampaignService(CampaignRepository campaigns, BrandProfileRepository brandProfiles, ReferenceData reference,
-            AccountGate gate, CampaignStateMachine states, TransactionTemplate tx, Clock clock) {
+    CampaignService(CampaignRepository campaigns, BrandProfileRepository brandProfiles, BrandProfileService brands,
+            ReferenceData reference, AccountGate gate, CampaignStateMachine states, TransactionTemplate tx,
+            Clock clock) {
         this.campaigns = campaigns;
         this.brandProfiles = brandProfiles;
+        this.brands = brands;
         this.reference = reference;
         this.gate = gate;
         this.states = states;
@@ -87,6 +95,56 @@ class CampaignService {
             states.move(campaign, CampaignState.OPEN, "published");
             return CampaignView.of(campaigns.saveAndFlush(campaign));
         });
+    }
+
+    CampaignView close(UUID id) {
+        return tx.execute(s -> {
+            Campaign campaign = mine(id);
+            states.move(campaign, CampaignState.CLOSED, "closed");
+            return CampaignView.of(campaigns.saveAndFlush(campaign));
+        });
+    }
+
+    /** FR-09: an admin can close any open campaign. */
+    CampaignView closeAsAdmin(UUID id) {
+        return tx.execute(s -> {
+            Campaign campaign = campaigns.findByIdForUpdate(id).orElseThrow(CampaignService::notFound);
+            states.move(campaign, CampaignState.CLOSED, "closed_by_admin");
+            return CampaignView.of(campaigns.saveAndFlush(campaign));
+        });
+    }
+
+    BrandCampaignListView listMine(CampaignState state) {
+        return tx.execute(s -> {
+            List<Campaign> mine = campaigns.findByBrandProfileIdOrderByCreatedAtDescIdDesc(myProfileId());
+            List<BrandCampaignRowView> rows = mine.stream()
+                    .filter(campaign -> state == null || campaign.getState() == state)
+                    .map(campaign -> new BrandCampaignRowView(CampaignView.of(campaign), CampaignCountsView.NONE_YET))
+                    .toList();
+            return new BrandCampaignListView(rows, new CampaignStateCountsView(count(mine, CampaignState.DRAFT),
+                    count(mine, CampaignState.OPEN), count(mine, CampaignState.CLOSED),
+                    count(mine, CampaignState.COMPLETED), mine.size()));
+        });
+    }
+
+    CampaignDetailView detail(UUID id, boolean admin) {
+        UUID userId = CurrentUser.id();
+        CampaignView campaign = tx.execute(s -> {
+            Campaign found = campaigns.findById(id).orElseThrow(CampaignService::notFound);
+            boolean owner = brandProfiles.findByUserId(userId)
+                    .filter(profile -> profile.getId().equals(found.getBrandProfileId())).isPresent();
+            // Row-level security already lets a creator read an open campaign; THE-15 opens this door.
+            if (!owner && !admin) {
+                throw notFound();
+            }
+            return CampaignView.of(found);
+        });
+        BrandProfileView brand = admin ? brands.byId(campaign.brandId(), true) : brands.mine(userId);
+        return CampaignDetailView.forOwnerOrAdmin(campaign, brand);
+    }
+
+    private static long count(List<Campaign> campaigns, CampaignState state) {
+        return campaigns.stream().filter(campaign -> campaign.getState() == state).count();
     }
 
     private static void apply(Campaign campaign, Checked input) {
