@@ -33,9 +33,9 @@ Second backend slice behind the demo pages. Brands and creators get real profile
   - `GET` and `PUT /api/v1/me/creator-profile`; `GET /api/v1/creators/{id}`; `PUT /api/v1/me/creator-profile/public-link` `{enabled}`.
   - `GET`, `POST /api/v1/me/rate-cards`; `PUT`, `DELETE /api/v1/me/rate-cards/{id}`.
   - `GET /api/v1/public/creators/{handle}` (no sign-in; 404 when the link is off or the account is not active).
-  - Logos and photos are uploaded through the existing `POST /api/v1/files` and attached by file id; the API checks the file belongs to the caller and has the right purpose.
+  - Logos and photos are uploaded through the existing `POST /api/v1/files` and attached by file id; the API checks the file belongs to the caller and has the right purpose. `GET /api/v1/files/{id}` serves files with purpose `LOGO` or `AVATAR` to anyone, signed in or not; every other purpose stays owner-or-admin.
   - Sign-up creates the profile row in the same transaction.
-- Web: `web/src/lib/data/api/{reference,profiles}.ts` added to `apiSource`; `useFileUrl` (or a plain URL, see open question 3) for logos and photos; the three pages run in API mode with no redesign.
+- Web: `web/src/lib/data/api/{reference,profiles}.ts` added to `apiSource`; logos and photos load as plain public URLs; the three pages run in API mode with no redesign.
 
 ## Tests
 - RLS tests per table: another user cannot change a profile or a rate card; a signed-out reader gets nothing through the tables; an admin reads all.
@@ -44,9 +44,10 @@ Second backend slice behind the demo pages. Brands and creators get real profile
 - Web: mocked-fetch tests for each new `apiSource` method; by hand in API mode: edit and save both profiles with a logo and a photo, build a rate card, open the public link signed out.
 
 ## Open questions
-- Who can see a creator's profile before an admin has approved the account: nobody but the creator and admins, or brands too?
-- The public profile link: on by default once the account is approved, or off until the creator switches it on?
-- Are logos and profile photos public images (anyone with the address can load them, which the public profile page needs), with sign-up documents staying private?
-- The public handle (the last part of the profile link): generated once from the display name, or editable by the creator?
+None open. Answered by Ridha on 2026-12-17:
+- Until an admin approves the account, only the creator and admins see the creator's profile; the same holds while an account is suspended.
+- The public profile link is on by default once the account is approved; the creator can switch it off.
+- Logos and profile photos are public images; sign-up documents stay private.
+- The public handle is generated once from the display name and does not change.
 
 ## Built
