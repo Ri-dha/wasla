@@ -1,6 +1,7 @@
 import { admin } from "./api/admin";
 import { files } from "./api/files";
 import { profiles } from "./api/profiles";
+import { reference } from "./api/reference";
 import { session } from "./api/session";
 import { DataError, type DataSource } from "./source";
 
@@ -10,6 +11,7 @@ import { DataError, type DataSource } from "./source";
  */
 const implemented: { [Group in keyof DataSource]?: Partial<DataSource[Group]> } = {
   session,
+  reference,
   files,
   profiles,
   admin,
