@@ -215,8 +215,10 @@ describe("applying to a campaign", () => {
     const rawan = await as("rawan");
     expect(await codeOf(ds.applications.apply("camp-honey", pitch))).toBe("review_pending");
     await as("admin");
-    const document = await ds.admin.getDocument(rawan.id);
-    await ds.admin.approveDocument(document!.id);
+    expect((await ds.admin.getDocument(rawan.id))?.decision).toBe("pending");
+    const row = await ds.admin.approveDocument(rawan.id);
+    expect(row.user.reviewStatus).toBe("approved");
+    expect(row.document?.decision).toBe("approved");
     await as("rawan");
     expect((await ds.applications.apply("camp-honey", pitch)).state).toBe("applied");
   });
@@ -529,12 +531,12 @@ describe("admin", () => {
   it("suspending signs the user out and hides them; lifting brings them back", async () => {
     const { ds, as } = setup();
     await as("admin");
-    await ds.admin.suspendUser("u-lana-beauty");
+    expect((await ds.admin.suspendUser("u-lana-beauty")).user.status).toBe("suspended");
     expect(await codeOf(ds.session.signInAs("u-lana-beauty"))).toBe("account_suspended");
     await as("sara");
     expect((await ds.creators.search({ pageSize: 100 })).items.some((c) => c.displayName === "Lana Beauty")).toBe(false);
     await as("admin");
-    await ds.admin.liftSuspension("u-lana-beauty");
+    expect((await ds.admin.liftSuspension("u-lana-beauty")).user.status).toBe("active");
     expect((await ds.session.signInAs("u-lana-beauty")).status).toBe("active");
   });
 
@@ -723,9 +725,8 @@ describe("uploads", () => {
     const { ds, as } = setup();
     await ds.session.signUp({ email: "new@brand.iq", password: "password1", role: "BRAND", displayName: "New Brand" });
     expect((await ds.profiles.myDocument())?.file.name).toBe("sample-trade-licence.pdf");
-    const file = await ds.files.upload(new Blob(["%PDF-1.4 licence"], { type: "application/pdf" }), "my-licence.pdf");
-    expect(await codeOf(ds.profiles.submitDocument("NATIONAL_ID", file))).toBe("validation");
-    await ds.profiles.submitDocument("TRADE_LICENCE", file);
+    const submitted = await ds.profiles.submitDocument(new Blob(["%PDF-1.4 licence"], { type: "application/pdf" }), "my-licence.pdf");
+    expect(submitted.kind).toBe("TRADE_LICENCE");
     const me = (await ds.session.currentUser())!;
     await as("admin");
     const row = await ds.admin.getUser(me.id);
@@ -740,9 +741,10 @@ describe("uploads", () => {
     await as("admin");
     const before = (await ds.notifications.list({ pageSize: 100 })).items.filter((n) => n.kind === "account_to_review").length;
     const rawan = await ds.admin.getUser("u-rawan-vlogs");
-    await ds.admin.rejectDocument(rawan.document!.id, "The photo is cut off.");
+    const rejected = await ds.admin.rejectDocument(rawan.user.id, "The photo is cut off.");
+    expect(rejected.document).toMatchObject({ decision: "rejected", note: "The photo is cut off." });
     await as("rawan");
-    await ds.profiles.submitDocument("NATIONAL_ID", await ds.files.upload(new Blob(["id"], { type: "image/png" }), "id.png"));
+    expect((await ds.profiles.submitDocument(new Blob(["id"], { type: "image/png" }), "id.png")).kind).toBe("NATIONAL_ID");
     await as("admin");
     expect((await ds.notifications.list({ pageSize: 100 })).items.filter((n) => n.kind === "account_to_review")).toHaveLength(before + 1);
   });

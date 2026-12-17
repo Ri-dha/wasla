@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CheckIcon, FileIcon, WarningIcon } from "@/components/shared/icons";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/I18nProvider";
-import { getDataSource, type DataError, type FileRef } from "@/lib/data";
+import { getDataSource, type DataError, type FilePurpose, type FileRef } from "@/lib/data";
 import { useAction } from "@/lib/data/hooks";
 import { cn } from "@/lib/utils";
 import { MAX_FILE_BYTES, useDealFormat } from "./format";
@@ -106,16 +106,18 @@ export function FileUpload({
   value,
   onChange,
   accept,
+  purpose,
 }: {
   label: string;
   value: FileRef | null;
   onChange: (file: FileRef | null) => void;
   accept?: string;
+  purpose: FilePurpose;
 }) {
   const { t, tError } = useI18n();
   const ds = getDataSource();
   const id = useId();
-  const upload = useAction((file: File) => ds.files.upload(file, file.name));
+  const upload = useAction((file: File) => ds.files.upload(file, file.name, purpose));
   const [tooLarge, setTooLarge] = useState(false);
   const problem = tooLarge ? tError("file_too_large") : upload.error ? tError(upload.error.code) : null;
   return (

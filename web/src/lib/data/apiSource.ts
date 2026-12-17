@@ -1,21 +1,28 @@
+import { admin } from "./api/admin";
+import { files } from "./api/files";
+import { profiles } from "./api/profiles";
+import { session } from "./api/session";
 import { DataError, type DataSource } from "./source";
 
 /**
- * The real-API source, not built yet: every method rejects with `DataError("not_implemented")`.
- * Sign-up, login, logout, refresh, email verification and `/me` already have API endpoints; those
- * stay with `AuthProvider` and are deliberately not repeated here. Replace the groups below with
- * calls through `@/lib/api/client` as each endpoint ships.
+ * The groups wired to the API so far, one file each under `api/`. A method that is not listed
+ * here answers `not_implemented`. Sign-up, login, logout and refresh stay with `AuthProvider`.
  */
-const notImplemented = new Proxy(
-  {},
-  {
-    get: () => () => Promise.reject(new DataError("not_implemented")),
-  },
-);
+const implemented: { [Group in keyof DataSource]?: Partial<DataSource[Group]> } = {
+  session,
+  files,
+  profiles,
+  admin,
+};
+
+const notImplemented = () => Promise.reject(new DataError("not_implemented"));
 
 export const apiSource = new Proxy(
   {},
   {
-    get: () => notImplemented,
+    get: (_, group: string) =>
+      new Proxy((implemented as Record<string, Record<string, unknown>>)[group] ?? {}, {
+        get: (methods, name: string) => methods[name] ?? notImplemented,
+      }),
   },
 ) as DataSource;

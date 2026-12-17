@@ -13,7 +13,7 @@ import { LOCALE_COOKIE, isLocale, localeNames, locales, type Locale } from "@/i1
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
 import type { ApiProblem } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { getDataSource, isDemoMode } from "@/lib/data";
+import { isDemoMode } from "@/lib/data";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -65,33 +65,28 @@ export function SignupForm() {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    // The demo files a sample document when none is chosen; the API refuses the sign-up.
+    if (!reviewDocument && !isDemoMode) {
+      setDocumentError("errors.document_required");
+      return;
+    }
     setPending(true);
     setProblem(null);
-    // TODO(R-05): the API does not accept the document yet. When it does, send `reviewDocument` (the
-    // file held in state) with the sign-up, or upload it right after the account exists. Until
-    // then the file stays in the browser and only the JSON below is sent.
-    const result = await signup({
-      role,
-      displayName: String(form.get("displayName") ?? ""),
-      email: String(form.get("email") ?? ""),
-      password: String(form.get("password") ?? ""),
-      locale: language,
-    });
+    const result = await signup(
+      {
+        role,
+        displayName: String(form.get("displayName") ?? ""),
+        email: String(form.get("email") ?? ""),
+        password: String(form.get("password") ?? ""),
+        locale: language,
+      },
+      reviewDocument,
+    );
+    setPending(false);
     if (!result.ok) {
-      setPending(false);
       setProblem(result.problem);
       return;
     }
-    if (isDemoMode && reviewDocument) {
-      try {
-        const source = getDataSource();
-        const file = await source.files.upload(reviewDocument, reviewDocument.name);
-        await source.profiles.submitDocument(role === "BRAND" ? "TRADE_LICENCE" : "NATIONAL_ID", file);
-      } catch {
-        // The account keeps the demo's sample document.
-      }
-    }
-    setPending(false);
     if (language !== locale) {
       document.cookie = `${LOCALE_COOKIE}=${language}; path=/; max-age=31536000; samesite=lax`;
     }
@@ -183,6 +178,7 @@ export function SignupForm() {
                 type="file"
                 accept={DOCUMENT_ACCEPT}
                 onChange={onDocumentChange}
+                required={!isDemoMode}
                 aria-invalid={!!documentError}
                 aria-describedby={`${documentId}-hint`}
                 className={cn("file-input h-11 w-full", documentError && "file-input-error")}

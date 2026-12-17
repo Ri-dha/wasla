@@ -10,6 +10,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { getDataSource } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
+import { useFileUrl } from "@/lib/data/useFileUrl";
 import { ErrorNotice, LoadingBlocks, Notice, useFormat } from "./common";
 
 const ALLOWED = ["application/pdf", "image/jpeg", "image/png"];
@@ -28,8 +29,7 @@ export function EditorDocument() {
   const [sent, setSent] = useState(false);
 
   const submit = useAction(async (chosen: File) => {
-    const ref = await ds.files.upload(chosen, chosen.name);
-    await ds.profiles.submitDocument("NATIONAL_ID", ref);
+    await ds.profiles.submitDocument(chosen, chosen.name);
     await Promise.all([document.reload(), reloadUser()]);
     setFile(null);
     setSent(true);
@@ -46,6 +46,7 @@ export function EditorDocument() {
   };
 
   const doc = document.data;
+  const fileUrl = useFileUrl(doc?.file).url ?? undefined;
   const canReplace = !document.loading && !document.error && (!doc || doc.decision === "rejected");
 
   return (
@@ -64,7 +65,7 @@ export function EditorDocument() {
           <div className="flex min-w-0 items-center gap-3">
             <FileIcon className="flex-none text-base-content/70" />
             <div className="min-w-0">
-              <a href={doc.file.url} target="_blank" rel="noreferrer" className="link inline-flex min-h-11 items-center font-medium break-all">
+              <a href={fileUrl} target="_blank" rel="noreferrer" className="link inline-flex min-h-11 items-center font-medium break-all">
                 <bdi>{doc.file.name}</bdi>
               </a>
               <p className="text-sm text-base-content/70">{t("creatorEdit.documentUploaded", { date: format.longDay(doc.uploadedAt) })}</p>

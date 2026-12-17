@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nProvider";
 import { getDataSource, type AccountDocument, type AdminUserRow } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
+import { useFileUrl } from "@/lib/data/useFileUrl";
 import { AccountStatus, ErrorAlert, ROLE_LABEL, SuccessAlert } from "./adminBits";
 
 /** What the dialog should open ready to confirm; null just shows the account. */
@@ -94,8 +95,8 @@ function ReviewBody({ row, document, intent, onChanged }: { row: AdminUserRow; d
   const [noteMissing, setNoteMissing] = useState(false);
   const [done, setDone] = useState<Done>(null);
 
-  const approve = useAction((documentId: string) => ds.admin.approveDocument(documentId));
-  const reject = useAction((documentId: string, reason: string) => ds.admin.rejectDocument(documentId, reason));
+  const approve = useAction(() => ds.admin.approveDocument(user.id));
+  const reject = useAction((reason: string) => ds.admin.rejectDocument(user.id, reason));
   const suspend = useAction(() => ds.admin.suspendUser(user.id));
   const lift = useAction(() => ds.admin.liftSuspension(user.id));
   const pending = approve.pending || reject.pending || suspend.pending || lift.pending;
@@ -187,7 +188,7 @@ function ReviewBody({ row, document, intent, onChanged }: { row: AdminUserRow; d
           onSubmit={async (event) => {
             event.preventDefault();
             if (!note.trim()) return setNoteMissing(true);
-            finish(await reject.run(document.id, note), "rejected");
+            finish(await reject.run(note), "rejected");
           }}
         >
           <label htmlFor={noteId} className="font-medium">
@@ -264,7 +265,7 @@ function ReviewBody({ row, document, intent, onChanged }: { row: AdminUserRow; d
               disabled={pending}
               onClick={async () => {
                 start(null);
-                finish(await approve.run(document.id), "verified");
+                finish(await approve.run(), "verified");
               }}
             >
               {t("adminUsers.verify")}
@@ -282,19 +283,22 @@ function DocumentPreview({ document }: { document: AccountDocument }) {
   const { file } = document;
   const isImage = file.contentType.startsWith("image/");
   const isPdf = file.contentType === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  const { url, error } = useFileUrl(file);
+  if (error) return <ErrorAlert error={error} />;
+  if (!url) return <div role="status" aria-label={t("common.loading")} className="h-80 w-full skeleton" />;
   return (
     <div className="flex flex-col gap-2">
       {isImage ? (
         // eslint-disable-next-line @next/next/no-img-element -- an uploaded file behind an object URL; the image optimiser cannot fetch it
-        <img src={file.url} alt={t("adminUsers.documentAlt", { name: file.name })} className="max-h-96 w-full rounded-box border border-base-300 object-contain" />
+        <img src={url} alt={t("adminUsers.documentAlt", { name: file.name })} className="max-h-96 w-full rounded-box border border-base-300 object-contain" />
       ) : isPdf ? (
-        <object data={`${file.url}#view=FitH&navpanes=0`} type="application/pdf" aria-label={t("adminUsers.documentAlt", { name: file.name })} className="h-80 w-full rounded-box border border-base-300 bg-base-200">
+        <object data={`${url}#view=FitH&navpanes=0`} type="application/pdf" aria-label={t("adminUsers.documentAlt", { name: file.name })} className="h-80 w-full rounded-box border border-base-300 bg-base-200">
           <p className="p-4 text-sm text-base-content/70">{t("adminUsers.documentNoPreview")}</p>
         </object>
       ) : (
         <p className="text-sm text-base-content/70">{t("adminUsers.documentNoPreview")}</p>
       )}
-      <a href={file.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 self-start link link-primary">
+      <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 self-start link link-primary">
         <FileIcon className="flex-none" />
         <span>
           {t("adminUsers.documentOpen")} <bdi dir="ltr">({file.name})</bdi>

@@ -163,7 +163,7 @@ function Composer({ dealId, onSent }: { dealId: string; onSent: () => Promise<vo
   const fileInput = useRef<HTMLInputElement>(null);
   const upload = useAction(async (files: File[]) => {
     const stored: FileRef[] = [];
-    for (const file of files) stored.push(await ds.files.upload(file, file.name));
+    for (const file of files) stored.push(await ds.files.upload(file, file.name, "MESSAGE_ATTACHMENT"));
     return stored;
   });
   const send = useAction((text: string, files: FileRef[]) => ds.messages.send(dealId, { body: text, attachments: files }));
