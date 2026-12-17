@@ -1,0 +1,20 @@
+---
+description: How uploaded files are stored, checked and served
+---
+# Files
+
+- Objects live in SeaweedFS through the S3 API (`iq.wasla.common.storage.ObjectStorage`), in one
+  private bucket (`WASLA_S3_BUCKET`). Dev and test create the bucket; other profiles refuse to
+  start without it.
+- Every object has a row in `files` (owner, purpose, object key, content type, size) under
+  row-level security: the owner and admins read, only system code writes.
+- Upload with `POST /api/v1/files` (multipart `file` and `purpose`): 10 MB, PDF, JPEG or PNG decided
+  from the file's first bytes, never its name; 30 an hour per user. Server code that already has
+  the owner calls `FileService.store(ownerId, purpose, file)`.
+- Read with `GET /api/v1/files/{id}`: the owner or an admin; everyone else gets 404.
+- A feature that attaches a file takes its id and checks that the file belongs to the caller and
+  has the right purpose.
+- The object is written before its row; if the row or the surrounding transaction fails, the
+  object is deleted.
+
+Source: `api/src/main/java/iq/wasla/{files,common/storage}/`, `V004__files.sql`.
