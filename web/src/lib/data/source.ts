@@ -1,6 +1,6 @@
 /**
  * The one interface every page reads and writes through. `demo/demoSource.ts` implements it against
- * an in-memory store; `apiSource.ts` will implement it against the Spring Boot API.
+ * an in-memory store; `apiSource.ts` implements it against the Spring Boot API, one group at a time.
  *
  * Every method is async. A method that is refused throws a `DataError` whose `code` the page
  * translates; nothing in here returns user-interface text.
@@ -43,7 +43,7 @@ import type {
   Deliverable,
   DemoPersona,
   DisputeOutcome,
-  DocumentKind,
+  FilePurpose,
   FileRef,
   Locale,
   Message,
@@ -139,8 +139,8 @@ export interface DataSource {
     removeRateCard(rateCardId: string): Promise<void>;
     /** The signed-in user's own sign-up document, if any. */
     myDocument(): Promise<AccountDocument | null>;
-    /** Attaches or replaces the signed-in user's sign-up document and puts the account back in review. */
-    submitDocument(kind: DocumentKind, file: FileRef): Promise<AccountDocument>;
+    /** Attaches or replaces the signed-in user's sign-up document and puts the account back in review. The kind follows the role. */
+    submitDocument(file: Blob, name?: string): Promise<AccountDocument>;
   };
 
   /** Connected platforms of the signed-in creator. The OAuth step is simulated in the demo. */
@@ -275,7 +275,7 @@ export interface DataSource {
 
   files: {
     /** Stores a file and returns its reference. In the demo it lives in memory behind an object URL. Max 10 MB. */
-    upload(file: Blob, name?: string): Promise<FileRef>;
+    upload(file: Blob, name?: string, purpose?: FilePurpose): Promise<FileRef>;
   };
 
   dashboards: {
@@ -292,12 +292,12 @@ export interface DataSource {
     /** A user's sign-up document. */
     getDocument(userId: string): Promise<AccountDocument | null>;
     /** Approves the document and the account ("Verify"). */
-    approveDocument(documentId: string): Promise<AccountDocument>;
+    approveDocument(userId: string): Promise<AdminUserRow>;
     /** Rejects the document with a note; the account stays blocked from publishing and applying. */
-    rejectDocument(documentId: string, note: string): Promise<AccountDocument>;
+    rejectDocument(userId: string, note: string): Promise<AdminUserRow>;
     /** FR-04: a suspended user cannot sign in and is hidden from search and browse. */
-    suspendUser(userId: string): Promise<User>;
-    liftSuspension(userId: string): Promise<User>;
+    suspendUser(userId: string): Promise<AdminUserRow>;
+    liftSuspension(userId: string): Promise<AdminUserRow>;
     /** Every deal, disputed first. */
     listDeals(query?: AdminDealQuery): Promise<AdminDealRow[]>;
     /** Same record the two sides see. */

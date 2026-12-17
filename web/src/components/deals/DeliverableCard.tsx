@@ -237,7 +237,7 @@ function SubmitForm({ deliverable, reload, notify }: Props) {
           </p>
         )}
       </div>
-      <FileUpload label={t("dealsWork.screenshotLabel")} value={screenshot} onChange={setScreenshot} accept="image/*,application/pdf" />
+      <FileUpload label={t("dealsWork.screenshotLabel")} value={screenshot} onChange={setScreenshot} purpose="DELIVERABLE_SCREENSHOT" accept="image/*,application/pdf" />
       {submit.error && submit.error.code !== "validation" && <ErrorNote error={submit.error} />}
       <div className="flex justify-end">
         <Button type="submit" disabled={submit.pending}>

@@ -53,7 +53,7 @@ function ProfileForm({ brand }: { brand: BrandProfile }) {
   const [logoProblem, setLogoProblem] = useState<string | null>(null);
   const [logoKey, setLogoKey] = useState(0);
   const [done, setDone] = useState(false);
-  const upload = useAction((file: File) => ds.files.upload(file, file.name));
+  const upload = useAction((file: File) => ds.files.upload(file, file.name, "LOGO"));
   const save = useAction((input: BrandProfileInput) => ds.profiles.updateBrand(input));
 
   const set = <K extends keyof BrandProfileInput>(key: K, value: BrandProfileInput[K]) => {

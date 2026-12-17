@@ -28,8 +28,7 @@ export function EditorDocument() {
   const [sent, setSent] = useState(false);
 
   const submit = useAction(async (chosen: File) => {
-    const ref = await ds.files.upload(chosen, chosen.name);
-    await ds.profiles.submitDocument("NATIONAL_ID", ref);
+    await ds.profiles.submitDocument(chosen, chosen.name);
     await Promise.all([document.reload(), reloadUser()]);
     setFile(null);
     setSent(true);

@@ -1,22 +1,22 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, bearer, type ApiProblem, type AuthResponse, type UserView } from "@/lib/api/client";
+import { api, bearer, formBody, jsonPart, setAccessTokenSource, type ApiProblem, type AuthResponse, type UserView } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
-import { getDataSource, isDataError, isDemoMode, resetDemo, type DemoPersona, type ReviewStatus, type User } from "@/lib/data";
+import { getDataSource, isDataError, isDemoMode, resetDemo, type DemoPersona, type User } from "@/lib/data";
 
 type SignupRequest = components["schemas"]["SignupRequest"];
 type LoginRequest = components["schemas"]["LoginRequest"];
 type Result = { ok: true } | { ok: false; problem: ApiProblem };
 
-/** `reviewStatus` is filled in demo mode only: the API's user has no such field yet. */
-export type AuthUser = UserView & { reviewStatus?: ReviewStatus };
+export type AuthUser = UserView;
 
 interface Auth {
   status: "loading" | "signedIn" | "signedOut";
   user: AuthUser | null;
   accessToken: string | null;
-  signup: (body: SignupRequest) => Promise<Result>;
+  /** `document` is the trade licence (brand) or ID (creator); the API refuses a sign-up without one. */
+  signup: (body: SignupRequest, document: File | null) => Promise<Result>;
   login: (body: LoginRequest) => Promise<Result>;
   /** Ends the session, then loads `redirectTo` fresh so no signed-in state survives in memory. */
   logout: (redirectTo: string) => Promise<void>;
@@ -76,18 +76,20 @@ function ApiAuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<{ renewInMs: number } | null>(null);
 
   const apply = useCallback((next: AuthResponse | null) => {
-    if (!next?.accessToken) {
+    const token = next?.accessToken ?? null;
+    setAccessTokenSource(token ? () => token : null);
+    if (!token) {
       setAccessToken(null);
       setUser(null);
       setStatus("signedOut");
       setSession(null);
       return;
     }
-    setAccessToken(next.accessToken);
-    setUser(next.user ?? null);
+    setAccessToken(token);
+    setUser(next?.user ?? null);
     setStatus("signedIn");
     // Renew a minute before the access token expires.
-    setSession({ renewInMs: Math.max(((next.expiresIn ?? 900) - 60) * 1000, 10_000) });
+    setSession({ renewInMs: Math.max(((next?.expiresIn ?? 900) - 60) * 1000, 10_000) });
   }, []);
 
   useEffect(() => {
@@ -113,10 +115,12 @@ function ApiAuthProvider({ children }: { children: ReactNode }) {
       status,
       user,
       accessToken,
-      signup: (body) => signIn(api.POST("/api/v1/auth/signup", { body })),
+      signup: (body, document) =>
+        signIn(api.POST("/api/v1/auth/signup", { body: formBody({ account: jsonPart(body), ...(document ? { document } : {}) }) })),
       login: (body) => signIn(api.POST("/api/v1/auth/login", { body })),
       logout: async (redirectTo) => {
         await api.POST("/api/v1/auth/logout");
+        setAccessTokenSource(null);
         window.location.replace(redirectTo);
       },
       reloadUser: async () => {
@@ -203,8 +207,12 @@ function DemoAuthProvider({ children }: { children: ReactNode }) {
       status,
       user,
       accessToken: user ? DEMO_TOKEN : null,
-      signup: (body) =>
-        signIn(() => source.session.signUp({ email: body.email, password: body.password, role: body.role, displayName: body.displayName, locale: body.locale })),
+      signup: (body, document) =>
+        signIn(async () => {
+          // A file that cannot be stored leaves the account with the demo's sample document.
+          const stored = document ? await source.files.upload(document, document.name, "ACCOUNT_DOCUMENT").catch(() => null) : null;
+          return source.session.signUp({ email: body.email, password: body.password, role: body.role, displayName: body.displayName, locale: body.locale, document: stored });
+        }),
       login: (body) => signIn(() => source.session.signInWithEmail(body.email)),
       logout: async (redirectTo) => {
         await source.session.signOut();

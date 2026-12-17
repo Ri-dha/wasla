@@ -41,6 +41,9 @@ export interface FileRef {
   url: string;
 }
 
+/** What an upload is for; the API files it under this. */
+export type FilePurpose = "ACCOUNT_DOCUMENT" | "AVATAR" | "LOGO" | "DELIVERABLE_SCREENSHOT" | "PAYMENT_RECEIPT" | "MESSAGE_ATTACHMENT";
+
 export interface ReferenceItem {
   id: string;
   label: Record<Locale, string>;
@@ -1235,4 +1238,17 @@ export type DataErrorCode =
   | "note_required"
   | "revisions_exhausted"
   | "file_too_large"
-  | "active_deals";
+  | "active_deals"
+  | "document_required"
+  | "document_already_submitted"
+  | "document_not_found"
+  | "file_empty"
+  | "file_purpose_invalid"
+  | "file_type_not_allowed"
+  | "file_not_found"
+  | "storage_unavailable"
+  | "user_not_found"
+  | "note_too_long"
+  | "rate_limited"
+  | "network"
+  | "generic";

@@ -94,8 +94,8 @@ function ReviewBody({ row, document, intent, onChanged }: { row: AdminUserRow; d
   const [noteMissing, setNoteMissing] = useState(false);
   const [done, setDone] = useState<Done>(null);
 
-  const approve = useAction((documentId: string) => ds.admin.approveDocument(documentId));
-  const reject = useAction((documentId: string, reason: string) => ds.admin.rejectDocument(documentId, reason));
+  const approve = useAction(() => ds.admin.approveDocument(user.id));
+  const reject = useAction((reason: string) => ds.admin.rejectDocument(user.id, reason));
   const suspend = useAction(() => ds.admin.suspendUser(user.id));
   const lift = useAction(() => ds.admin.liftSuspension(user.id));
   const pending = approve.pending || reject.pending || suspend.pending || lift.pending;
@@ -187,7 +187,7 @@ function ReviewBody({ row, document, intent, onChanged }: { row: AdminUserRow; d
           onSubmit={async (event) => {
             event.preventDefault();
             if (!note.trim()) return setNoteMissing(true);
-            finish(await reject.run(document.id, note), "rejected");
+            finish(await reject.run(note), "rejected");
           }}
         >
           <label htmlFor={noteId} className="font-medium">
@@ -264,7 +264,7 @@ function ReviewBody({ row, document, intent, onChanged }: { row: AdminUserRow; d
               disabled={pending}
               onClick={async () => {
                 start(null);
-                finish(await approve.run(document.id), "verified");
+                finish(await approve.run(), "verified");
               }}
             >
               {t("adminUsers.verify")}

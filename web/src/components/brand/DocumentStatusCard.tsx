@@ -27,8 +27,7 @@ export function DocumentStatusCard() {
   const [fileProblem, setFileProblem] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const submit = useAction(async (chosen: File) => {
-    const ref = await ds.files.upload(chosen, chosen.name);
-    const document = await ds.profiles.submitDocument("TRADE_LICENCE", ref);
+    const document = await ds.profiles.submitDocument(chosen, chosen.name);
     // The account is in review again: the banners read that from the signed-in user.
     await reloadUser();
     return document;

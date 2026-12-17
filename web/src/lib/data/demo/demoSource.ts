@@ -502,6 +502,8 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
     };
   }
 
+  const documentOf = (userId: string) => db().documents.find((d) => d.userId === userId) ?? fail("not_found");
+
   const needsReview = (user: User) => user.role !== "ADMIN" && user.status === "active" && user.reviewStatus === "pending";
 
   function storeFile(blob: Blob, name?: string): FileRef {
@@ -640,8 +642,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
             createdAt,
           });
         }
-        // The sign-up form cannot send its file to the API yet, so the demo files a sample in its place
-        // and the admin always has something to review.
+        // Without a chosen file the demo files a sample, so the admin always has something to review.
         {
           db().documents.push({
             id: newId("doc"),
@@ -764,10 +765,11 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         const user = me();
         return db().documents.find((d) => d.userId === user.id) ?? null;
       },
-      submitDocument(kind, file) {
+      submitDocument(blob, name) {
         const user = me();
         if (user.role === "ADMIN") fail("not_allowed");
-        if ((user.role === "BRAND") !== (kind === "TRADE_LICENCE")) fail("validation", { field: "kind" });
+        const kind = user.role === "BRAND" ? ("TRADE_LICENCE" as const) : ("NATIONAL_ID" as const);
+        const file = storeFile(blob, name);
         db().documents = db().documents.filter((d) => d.userId !== user.id);
         const document = { id: newId("doc"), userId: user.id, kind, file, decision: "pending" as const, note: null, uploadedAt: now(), decidedAt: null, decidedByUserId: null };
         db().documents.push(document);
@@ -1822,20 +1824,20 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         meAs("ADMIN");
         return db().documents.find((d) => d.userId === userId) ?? null;
       },
-      approveDocument(documentId) {
+      approveDocument(userId) {
         const admin = meAs("ADMIN");
-        const document = find(db().documents, documentId);
+        const document = documentOf(userId);
         document.decision = "approved";
         document.note = null;
         document.decidedAt = now();
         document.decidedByUserId = admin.id;
         find(db().users, document.userId).reviewStatus = "approved";
         notify(document.userId, "account_approved", "account", { type: "profile" });
-        return document;
+        return adminUserRow(find(db().users, userId));
       },
-      rejectDocument(documentId, note) {
+      rejectDocument(userId, note) {
         const admin = meAs("ADMIN");
-        const document = find(db().documents, documentId);
+        const document = documentOf(userId);
         if (!note.trim()) fail("note_required");
         document.decision = "rejected";
         document.note = note.trim();
@@ -1843,7 +1845,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         document.decidedByUserId = admin.id;
         find(db().users, document.userId).reviewStatus = "rejected";
         notify(document.userId, "account_rejected", "account", { type: "profile" }, { detail: document.note });
-        return document;
+        return adminUserRow(find(db().users, userId));
       },
       suspendUser(userId) {
         meAs("ADMIN");
@@ -1851,14 +1853,14 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         if (user.role === "ADMIN") fail("not_allowed");
         if (user.status !== "active") fail("invalid_state", { state: user.status });
         user.status = "suspended";
-        return user;
+        return adminUserRow(user);
       },
       liftSuspension(userId) {
         meAs("ADMIN");
         const user = find(db().users, userId);
         if (user.status !== "suspended") fail("invalid_state", { state: user.status });
         user.status = "active";
-        return user;
+        return adminUserRow(user);
       },
       listDeals(query = {}) {
         meAs("ADMIN");

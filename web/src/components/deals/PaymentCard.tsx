@@ -53,7 +53,7 @@ export function MarkPaidForm({
           onChange={(event) => setReference(event.target.value)}
         />
       </div>
-      <FileUpload label={t("dealsWork.receiptLabel")} value={receipt} onChange={setReceipt} accept="image/*,application/pdf" />
+      <FileUpload label={t("dealsWork.receiptLabel")} value={receipt} onChange={setReceipt} purpose="PAYMENT_RECEIPT" accept="image/*,application/pdf" />
       <ErrorNote error={mark.error} />
       <div className={cn("flex flex-wrap gap-2", onCancel && "modal-action mt-0")}>
         {onCancel && (

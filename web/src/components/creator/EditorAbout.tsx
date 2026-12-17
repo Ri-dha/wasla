@@ -35,7 +35,7 @@ export function EditorAbout({ view, onSaved, onCancel }: { view: CreatorProfileV
   const [photoProblem, setPhotoProblem] = useState<"type" | "size" | null>(null);
   const [saved, setSaved] = useState(false);
 
-  const upload = useAction((file: File) => ds.files.upload(file, file.name));
+  const upload = useAction((file: File) => ds.files.upload(file, file.name, "AVATAR"));
   const save = useAction(() => ds.profiles.updateCreator({ displayName, photo, bio, nicheIds, country, cityId, languageIds }));
 
   const nameMissing = !displayName.trim();
