@@ -20,14 +20,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/api/v1/files")
 class FileController {
 
     private static final int UPLOADS_PER_HOUR = 30;
@@ -40,7 +38,7 @@ class FileController {
         this.rateLimiter = rateLimiter;
     }
 
-    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(path = "/api/v1/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<FileView> upload(@RequestPart(name = "file", required = false) MultipartFile file,
             @RequestParam(name = "purpose", required = false) String purpose) {
         UUID userId = CurrentUser.id();
@@ -50,9 +48,18 @@ class FileController {
     }
 
     // 404 for a file that exists but is not the caller's, so ids cannot be probed.
-    @GetMapping("/{id}")
+    @GetMapping("/api/v1/files/{id}")
     ResponseEntity<InputStreamResource> download(@PathVariable String id) {
-        Download download = parseId(id).flatMap(files::open).orElseThrow(
+        return respond(parseId(id).flatMap(files::open), "private, no-store");
+    }
+
+    @GetMapping("/api/v1/public/files/{id}")
+    ResponseEntity<InputStreamResource> publicDownload(@PathVariable String id) {
+        return respond(parseId(id).flatMap(files::openPublic), "public, max-age=86400, immutable");
+    }
+
+    private static ResponseEntity<InputStreamResource> respond(Optional<Download> found, String cacheControl) {
+        Download download = found.orElseThrow(
                 () -> new ApiException(HttpStatus.NOT_FOUND, "file_not_found", "File not found"));
         StoredFile file = download.file();
         return ResponseEntity.ok()
@@ -61,7 +68,7 @@ class FileController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
                         .filename(file.getOriginalName(), StandardCharsets.UTF_8).build().toString())
                 .header("X-Content-Type-Options", "nosniff")
-                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .header(HttpHeaders.CACHE_CONTROL, cacheControl)
                 .body(new InputStreamResource(download.object().content()));
     }
 

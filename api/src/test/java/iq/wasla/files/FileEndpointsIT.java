@@ -160,6 +160,68 @@ class FileEndpointsIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("THE-13 FR-05: a logo and a profile photo are public images, readable when not signed in")
+    void anonymousReadsALogoAndAnAvatar() throws Exception {
+        User brand = newUser(UserRole.BRAND);
+        for (String purpose : new String[] {"LOGO", "AVATAR"}) {
+            MvcResult upload = mvc.perform(upload(brand, "image.png", "image/png", PNG, purpose))
+                    .andExpect(status().isCreated()).andReturn();
+            String id = JsonPath.read(upload.getResponse().getContentAsString(), "$.id");
+            String url = JsonPath.read(upload.getResponse().getContentAsString(), "$.url");
+            assertThat(url).isEqualTo("/api/v1/public/files/" + id);
+
+            mvc.perform(get(url))
+                    .andExpect(status().isOk())
+                    .andExpect(content().bytes(PNG))
+                    .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "image/png"))
+                    .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                    .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "public, max-age=86400, immutable"));
+            mvc.perform(get("/api/v1/files/" + id)).andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Test
+    @DisplayName("NFR-03: the public URL serves no other purpose: a sign-up document answers 404, even to its owner")
+    void publicUrlRefusesEveryOtherPurpose() throws Exception {
+        User owner = newUser(UserRole.BRAND);
+        String documentId = uploaded(owner, PDF).substring("/api/v1/files/".length());
+
+        for (String path : new String[] {"/api/v1/public/files/" + documentId,
+                "/api/v1/public/files/" + UUID.randomUUID(), "/api/v1/public/files/not-a-uuid"}) {
+            mvc.perform(get(path))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("file_not_found"));
+        }
+        mvc.perform(get("/api/v1/public/files/" + documentId).header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("THE-13 FR-05: a file is attached only by its owner and only with the expected purpose")
+    void requireOwnedFileChecksOwnerAndPurpose() {
+        User owner = newUser(UserRole.BRAND);
+        User other = newUser(UserRole.BRAND);
+        StoredFile logo = fileService.store(owner.getId(), FilePurpose.LOGO,
+                new MockMultipartFile("file", "l.png", "image/png", PNG));
+
+        assertThat(fileService.requireOwnedFile(logo.getId(), owner.getId(), FilePurpose.LOGO).getId())
+                .isEqualTo(logo.getId());
+
+        assertNotAllowed(logo.getId(), other.getId(), FilePurpose.LOGO);
+        assertNotAllowed(logo.getId(), owner.getId(), FilePurpose.AVATAR);
+        assertNotAllowed(UUID.randomUUID(), owner.getId(), FilePurpose.LOGO);
+        assertNotAllowed(null, owner.getId(), FilePurpose.LOGO);
+    }
+
+    private void assertNotAllowed(UUID fileId, UUID ownerId, FilePurpose purpose) {
+        assertThatThrownBy(() -> fileService.requireOwnedFile(fileId, ownerId, purpose))
+                .isInstanceOfSatisfying(ApiException.class, e -> {
+                    assertThat(e.status().value()).isEqualTo(400);
+                    assertThat(e.code()).isEqualTo("file_not_allowed");
+                });
+    }
+
+    @Test
     void typeComesFromTheBytesNotTheNameOrTheClientHeader() throws Exception {
         User user = newUser(UserRole.CREATOR);
 

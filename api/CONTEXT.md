@@ -8,7 +8,7 @@ A modular monolith: one package per domain under `src/main/java/iq/wasla/`. Buil
 |---|---|---|
 | `accounts` | live | sign-up with the review document, login, JWT + refresh cookie, email verification (THE-10); review status, `account_documents`, `/me/document` and the `AccountGate` for publish and apply (THE-37) |
 | `common` | live | RLS transaction manager, security, rate limiting, logging, API errors, mail sender (`common/mail`), object storage client for SeaweedFS (`common/storage`) |
-| `files` | live | upload and private download of PDF, JPEG and PNG files; `files` table (THE-37) |
+| `files` | live | upload and private download of PDF, JPEG and PNG files; `files` table (THE-37); logos and profile photos served to anyone at `/api/v1/public/files/{id}`, `FileService.requireOwnedFile` to attach a file by id (THE-13) |
 | `reference` | live | niches, industries, Iraqi cities, languages and countries with labels in three languages; `GET /api/v1/reference` and `ReferenceData` to check ids (THE-13 P-01) |
 | `profiles` | not built | brand and creator profiles, rate cards (THE-13) |
 | `campaigns` | not built | campaigns and applications (THE-14..THE-16) |
