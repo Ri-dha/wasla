@@ -119,3 +119,50 @@ describe("creator profile (THE-13 P-09, FR-05)", () => {
     expect(await failure(apiSource.profiles.updateCreator(input))).toMatchObject({ code: "file_not_allowed" });
   });
 });
+
+describe("rate card (THE-13 P-10, FR-05)", () => {
+  it("listRateCards reads the signed-in creator's rates", async () => {
+    answerWith(200, [rateView, { ...rateView, id: "r-2", format: "story", price: 90000, quantity: 3 }]);
+    const rates = await apiSource.profiles.listRateCards();
+    const { method, path, request } = await sent();
+    expect([method, path]).toEqual(["GET", "/api/v1/me/rate-cards"]);
+    expect(request.headers.get("Authorization")).toBe("Bearer token-1");
+    expect(rates).toEqual([rateView, { id: "r-2", creatorId: PROFILE_ID, platform: "instagram", format: "story", price: 90000, quantity: 3 }]);
+  });
+
+  it("addRateCard posts platform, format and price", async () => {
+    answerWith(201, rateView);
+    const rate = await apiSource.profiles.addRateCard({ platform: "instagram", format: "reel", price: 250000 });
+    const { method, path, body } = await sent();
+    expect([method, path]).toEqual(["POST", "/api/v1/me/rate-cards"]);
+    expect(body).toEqual({ platform: "instagram", format: "reel", price: 250000 });
+    expect(rate).toEqual(rateView);
+  });
+
+  it("addRateCard reports a second rate for one platform and format as validation on 'format'", async () => {
+    answerWith(400, { code: "validation_failed", fields: { format: "You already have a rate for this platform and format" } });
+    expect(await failure(apiSource.profiles.addRateCard({ platform: "instagram", format: "reel", price: 1000 }))).toEqual({ code: "validation", details: { field: "format" } });
+  });
+
+  it("updateRateCard puts the rate by id, with the quantity when given", async () => {
+    answerWith(200, { ...rateView, platform: "tiktok", format: "video", price: 300000, quantity: 2 });
+    const rate = await apiSource.profiles.updateRateCard(RATE_ID, { platform: "tiktok", format: "video", price: 300000, quantity: 2 });
+    const { method, path, body } = await sent();
+    expect([method, path]).toEqual(["PUT", `/api/v1/me/rate-cards/${RATE_ID}`]);
+    expect(body).toEqual({ platform: "tiktok", format: "video", price: 300000, quantity: 2 });
+    expect(rate).toMatchObject({ id: RATE_ID, platform: "tiktok", format: "video", price: 300000, quantity: 2 });
+  });
+
+  it("updateRateCard passes rate_card_not_found through for someone else's rate", async () => {
+    answerWith(404, { code: "rate_card_not_found" });
+    expect(await failure(apiSource.profiles.updateRateCard(RATE_ID, { platform: "tiktok", format: "video", price: 1 }))).toMatchObject({ code: "rate_card_not_found" });
+  });
+
+  it("removeRateCard deletes the rate by id and resolves on 204", async () => {
+    fetchMock.mockImplementation(async () => new Response(null, { status: 204 }));
+    await expect(apiSource.profiles.removeRateCard(RATE_ID)).resolves.toBeUndefined();
+    const { method, path, request } = await sent();
+    expect([method, path]).toEqual(["DELETE", `/api/v1/me/rate-cards/${RATE_ID}`]);
+    expect(request.headers.get("Authorization")).toBe("Bearer token-1");
+  });
+});

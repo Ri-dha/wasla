@@ -1,7 +1,7 @@
 import { api, authHeaders } from "@/lib/api/client";
 import { DataError, type DataSource } from "../source";
 import { unwrap } from "./errors";
-import { toCreatorProfileRequest, toCreatorProfileView } from "./mappersCreator";
+import { toCreatorProfileRequest, toCreatorProfileView, toRateCard, toRateCardRequest } from "./mappersCreator";
 
 /** The pages ask for `not_found` when a profile is missing, hidden or switched off. */
 async function orNotFound<T>(call: Promise<T>): Promise<T> {
@@ -22,5 +22,17 @@ export const creatorProfileMethods: Partial<DataSource["profiles"]> = {
   },
   async updateCreator(input) {
     return toCreatorProfileView(await unwrap(api.PUT("/api/v1/me/creator-profile", { body: toCreatorProfileRequest(input), headers: authHeaders() })));
+  },
+  async listRateCards() {
+    return (await unwrap(api.GET("/api/v1/me/rate-cards", { headers: authHeaders() }))).map(toRateCard);
+  },
+  async addRateCard(input) {
+    return toRateCard(await unwrap(api.POST("/api/v1/me/rate-cards", { body: toRateCardRequest(input), headers: authHeaders() })));
+  },
+  async updateRateCard(rateCardId, input) {
+    return toRateCard(await unwrap(api.PUT("/api/v1/me/rate-cards/{id}", { params: { path: { id: rateCardId } }, body: toRateCardRequest(input), headers: authHeaders() })));
+  },
+  async removeRateCard(rateCardId) {
+    await unwrap(api.DELETE("/api/v1/me/rate-cards/{id}", { params: { path: { id: rateCardId } }, headers: authHeaders() }));
   },
 };
