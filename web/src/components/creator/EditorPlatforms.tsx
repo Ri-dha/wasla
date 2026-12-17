@@ -15,7 +15,7 @@ type Done = { kind: "connected" | "reconnected" | "disconnected"; platform: Plat
 
 /** "Connected platforms": connect, refresh a stale one, or disconnect (after a confirmation). */
 export function EditorPlatforms({ defaultHandle, onChanged }: { defaultHandle: string; onChanged: () => Promise<void> }) {
-  const { t } = useI18n();
+  const { t, tError } = useI18n();
   const format = useFormat();
   const ds = getDataSource();
   const accounts = useData("my-social-accounts", () => ds.social.list(), []);
@@ -60,6 +60,8 @@ export function EditorPlatforms({ defaultHandle, onChanged }: { defaultHandle: s
       {!accounts.data ? (
         accounts.loading ? (
           <LoadingBlocks rows={2} />
+        ) : accounts.error?.code === "not_implemented" ? (
+          <Notice tone="info">{tError("not_implemented")}</Notice>
         ) : (
           <ErrorNotice error={accounts.error} />
         )

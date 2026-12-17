@@ -182,7 +182,10 @@
     "user_not_found": "We couldn't find this account.",
     "note_too_long": "The note is too long. Shorten it to 1,000 characters or fewer.",
     "network": "We couldn't reach the server. Check your connection and try again.",
-    "generic": "Something went wrong. Try again."
+    "generic": "Something went wrong. Try again.",
+    "profile_not_found": "We couldn't find this profile. It may be hidden or switched off.",
+    "file_not_allowed": "This file can't be used here. Upload it again.",
+    "rate_card_not_found": "We couldn't find this rate. It may have been removed."
   },
   "landing": {
     "badge": "Built for Iraq · Arabic, Kurdish and English",

@@ -14,6 +14,7 @@ import { Avatar, ErrorNotice, Notice, useFormat, useReference } from "./common";
 const BIO_MAX = 600;
 const MAX_NICHES = 3;
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+const PHOTO_TYPES = ["image/jpeg", "image/png"];
 
 /** "About you": photo, name, bio, niches, where the creator is and the languages they create in. */
 export function EditorAbout({ view, onSaved, onCancel }: { view: CreatorProfileView; onSaved: () => Promise<void>; onCancel: () => void }) {
@@ -46,7 +47,7 @@ export function EditorAbout({ view, onSaved, onCancel }: { view: CreatorProfileV
   const pickPhoto = async (file: File | undefined) => {
     setPhotoProblem(null);
     if (!file) return;
-    if (!file.type.startsWith("image/")) return setPhotoProblem("type");
+    if (!PHOTO_TYPES.includes(file.type)) return setPhotoProblem("type");
     if (file.size > PHOTO_MAX_BYTES) return setPhotoProblem("size");
     const ref = await upload.run(file);
     if (ref) setPhoto(ref);
@@ -78,7 +79,7 @@ export function EditorAbout({ view, onSaved, onCancel }: { view: CreatorProfileV
             <input
               id={`${id}-photo`}
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept="image/png,image/jpeg"
               className="file-input h-11 w-full"
               aria-describedby={`${id}-photo-hint`}
               disabled={upload.pending}
@@ -181,7 +182,14 @@ export function EditorAbout({ view, onSaved, onCancel }: { view: CreatorProfileV
           </div>
           <div className="space-y-2">
             <Label htmlFor={`${id}-city`}>{t("creatorEdit.city")}</Label>
-            <select id={`${id}-city`} className="select h-11 w-full" value={cityId} onChange={(event) => setCityId(event.target.value)}>
+            <select
+              id={`${id}-city`}
+              className="select h-11 w-full"
+              value={cityId}
+              aria-invalid={field === "cityId"}
+              onChange={(event) => setCityId(event.target.value)}
+            >
+              {!cityId && <option value="">{t("creatorEdit.cityChoose")}</option>}
               {(reference.lists?.cities ?? []).map((item) => (
                 <option key={item.id} value={item.id}>
                   {reference.label("cities", item.id)}
@@ -206,10 +214,11 @@ export function EditorAbout({ view, onSaved, onCancel }: { view: CreatorProfileV
               </label>
             ))}
           </div>
+          {field === "languageIds" && <p className="text-sm text-error">{t("creatorDashboard.missing_languages")}</p>}
         </fieldset>
 
         {saved && <Notice>{t("creatorEdit.saved")}</Notice>}
-        {save.error && field !== "displayName" && field !== "nicheIds" && <ErrorNotice error={save.error} />}
+        {save.error && field !== "displayName" && field !== "nicheIds" && field !== "languageIds" && <ErrorNotice error={save.error} />}
 
         <div className="flex flex-wrap justify-end gap-3">
           <Button variant="ghost" onClick={onCancel} disabled={save.pending}>

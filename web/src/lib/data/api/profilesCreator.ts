@@ -1,3 +1,26 @@
-import type { DataSource } from "../source";
+import { api, authHeaders } from "@/lib/api/client";
+import { DataError, type DataSource } from "../source";
+import { unwrap } from "./errors";
+import { toCreatorProfileRequest, toCreatorProfileView } from "./mappersCreator";
 
-export const creatorProfileMethods: Partial<DataSource["profiles"]> = {};
+/** The pages ask for `not_found` when a profile is missing, hidden or switched off. */
+async function orNotFound<T>(call: Promise<T>): Promise<T> {
+  try {
+    return await call;
+  } catch (reason) {
+    if (reason instanceof DataError && (reason.code as string) === "profile_not_found") throw new DataError("not_found");
+    throw reason;
+  }
+}
+
+export const creatorProfileMethods: Partial<DataSource["profiles"]> = {
+  async getCreator(creatorId) {
+    const call = creatorId
+      ? api.GET("/api/v1/creators/{id}", { params: { path: { id: creatorId } }, headers: authHeaders() })
+      : api.GET("/api/v1/me/creator-profile", { headers: authHeaders() });
+    return toCreatorProfileView(await orNotFound(unwrap(call)));
+  },
+  async updateCreator(input) {
+    return toCreatorProfileView(await unwrap(api.PUT("/api/v1/me/creator-profile", { body: toCreatorProfileRequest(input), headers: authHeaders() })));
+  },
+};
