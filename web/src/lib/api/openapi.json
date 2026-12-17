@@ -200,6 +200,66 @@
         }
       }
     },
+    "/api/v1/me/campaigns/{id}": {
+      "put": {
+        "tags": [
+          "my-campaigns-controller"
+        ],
+        "operationId": "update_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "my-campaigns-controller"
+        ],
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/me/brand-profile": {
       "get": {
         "tags": [
@@ -223,7 +283,7 @@
         "tags": [
           "brand-profile-controller"
         ],
-        "operationId": "update_2",
+        "operationId": "update_3",
         "requestBody": {
           "content": {
             "application/json": {
@@ -291,6 +351,123 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/CreatorRateCardView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/campaigns": {
+      "get": {
+        "tags": [
+          "my-campaigns-controller"
+        ],
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandCampaignListView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "my-campaigns-controller"
+        ],
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/campaigns/{id}/publish": {
+      "post": {
+        "tags": [
+          "my-campaigns-controller"
+        ],
+        "operationId": "publish",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/campaigns/{id}/close": {
+      "post": {
+        "tags": [
+          "my-campaigns-controller"
+        ],
+        "operationId": "close",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignView"
                 }
               }
             }
@@ -685,6 +862,36 @@
         }
       }
     },
+    "/api/v1/admin/campaigns/{id}/close": {
+      "post": {
+        "tags": [
+          "campaign-controller"
+        ],
+        "operationId": "closeAsAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reference": {
       "get": {
         "tags": [
@@ -847,6 +1054,36 @@
         }
       }
     },
+    "/api/v1/campaigns/{id}": {
+      "get": {
+        "tags": [
+          "campaign-controller"
+        ],
+        "operationId": "get_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDetailView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/brands/{id}": {
       "get": {
         "tags": [
@@ -882,7 +1119,7 @@
         "tags": [
           "admin-users-controller"
         ],
-        "operationId": "list_1",
+        "operationId": "list_2",
         "parameters": [
           {
             "name": "text",
@@ -948,7 +1185,7 @@
         "tags": [
           "admin-users-controller"
         ],
-        "operationId": "get_1",
+        "operationId": "get_2",
         "parameters": [
           {
             "name": "id",
@@ -1276,6 +1513,176 @@
         "properties": {
           "enabled": {
             "type": "boolean"
+          }
+        }
+      },
+      "CampaignRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "brief": {
+            "type": "string"
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "instagram",
+                "tiktok",
+                "youtube"
+              ]
+            }
+          },
+          "deliverableTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "post",
+                "reel",
+                "story",
+                "video"
+              ]
+            }
+          },
+          "budgetMin": {
+            "type": "number"
+          },
+          "budgetMax": {
+            "type": "number"
+          },
+          "nicheIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetCountry": {
+            "type": "string"
+          },
+          "followerMin": {
+            "type": "number"
+          },
+          "applicationDeadline": {
+            "type": "string",
+            "format": "date"
+          },
+          "contentDueDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "CampaignView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "brandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "brief": {
+            "type": "string"
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "instagram",
+                "tiktok",
+                "youtube"
+              ]
+            }
+          },
+          "deliverableTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "post",
+                "reel",
+                "story",
+                "video"
+              ]
+            }
+          },
+          "budgetMin": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "budgetMax": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nicheIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetCountry": {
+            "type": "string"
+          },
+          "followerMin": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "applicationDeadline": {
+            "type": "string",
+            "format": "date"
+          },
+          "contentDueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "open",
+              "closed",
+              "completed"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -1661,6 +2068,116 @@
               "$ref": "#/components/schemas/ReferenceItem"
             }
           }
+        }
+      },
+      "BrandCampaignListView": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrandCampaignRowView"
+            }
+          },
+          "countsByState": {
+            "$ref": "#/components/schemas/CampaignStateCountsView"
+          }
+        }
+      },
+      "BrandCampaignRowView": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "$ref": "#/components/schemas/CampaignView"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/CampaignCountsView"
+          }
+        }
+      },
+      "CampaignCountsView": {
+        "type": "object",
+        "properties": {
+          "applicants": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "newApplicants": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "newVerifiedApplicants": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "shortlisted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "invited": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rejected": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dealsInProgress": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CampaignStateCountsView": {
+        "type": "object",
+        "properties": {
+          "draft": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "open": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "closed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "all": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CampaignDetailView": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "$ref": "#/components/schemas/CampaignView"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/BrandProfileView"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/CampaignCountsView"
+          },
+          "myApplication": {},
+          "eligible": {
+            "type": "boolean"
+          },
+          "closesInDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "applyAs": {}
         }
       },
       "UserPage": {
