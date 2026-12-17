@@ -1,7 +1,7 @@
 ---
 title: "THE-15 Creators browse campaigns and apply"
 description: "A creator finds open campaigns, applies once with a pitch and a price, and follows their applications"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-15
 pr:
 ---
