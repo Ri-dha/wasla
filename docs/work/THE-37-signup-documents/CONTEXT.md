@@ -1,9 +1,9 @@
 ---
 title: "THE-37 Sign-up documents and account review"
 description: "A new brand or creator attaches one document at sign-up and an admin approves it before they can publish or apply"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-37
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/29
 ---
 # THE-37 Sign-up documents and account review
 
@@ -55,3 +55,8 @@ None open. Answered by Ridha on 2026-12-16:
 - The rejection email includes the admin's note as written.
 
 ## Built
+Merged into `dev` in pull requests 26 (R-08, R-12), 27 (R-01 to R-03), 28 (R-04 to R-07) and 29 (R-09 to R-11).
+
+- As briefed, with these differences: files live in their own `iq.wasla.files` package; admin actions are keyed by user id and return the whole user row; `PUT /api/v1/me/document` takes the file itself and derives the kind from the role; `GET /api/v1/me/document` answers 404 when there is none.
+- Checked end to end against the API in Compose on 2026-12-17: sign-up refused without a document, pending with one, admin-only access to the admin API and to the document, reject needs a note, replace puts the account back in review, approve, suspension blocks login.
+- Left open: a suspended user's access token works until it expires; no malware scan of uploads (THE-30); document retention (THE-34); the production bucket is created by hand (THE-29); a rate-limited large upload through the Next dev proxy shows a generic error; no retry on an expired access token in the website.

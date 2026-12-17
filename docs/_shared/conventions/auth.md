@@ -3,7 +3,15 @@ description: Sign-up, login, tokens, cookies, password reset and email as built
 ---
 # Auth
 
-- `POST /api/v1/auth/signup` with role `BRAND` or `CREATOR`, `POST /api/v1/auth/login`.
+- `POST /api/v1/auth/signup` is `multipart/form-data`: a JSON part `account` (role `BRAND` or
+  `CREATOR`) and a required file part `document` (trade licence for a brand, ID for a creator).
+  `POST /api/v1/auth/login`.
+- Account review: every account has `reviewStatus` (`pending`, `approved`, `rejected`), returned by
+  `/api/v1/me`. An admin approves or rejects the document under `/api/v1/admin/users`. Code that
+  publishes or applies calls `AccountGate.requireVerifiedAndApproved`. Suspending blocks login and
+  refresh at once; an access token already issued works until it expires.
+- The first admin is created at start-up from `WASLA_ADMIN_EMAIL` and sets a password through
+  forgot-password.
 - A 15-minute JWT access token in the response body, kept in memory by the website.
 - A 30-day refresh token in an HttpOnly, SameSite=Strict cookie on `/api/v1/auth`, rotated on every
   use. The token row is locked during rotation. Replaying an old refresh token revokes all of that
@@ -31,5 +39,5 @@ description: Sign-up, login, tokens, cookies, password reset and email as built
 
 Not built yet (rest of THE-10): Google sign-in (A-10), server error messages by code (A-09).
 
-Source: `api/src/main/java/iq/wasla/accounts/`, `api/src/main/java/iq/wasla/common/{mail,web,audit,security}/`,
+Source: `api/src/main/java/iq/wasla/{accounts,admin}/`, `api/src/main/java/iq/wasla/common/{mail,web,audit,security}/`,
 `web/src/lib/auth/AuthProvider.tsx`.

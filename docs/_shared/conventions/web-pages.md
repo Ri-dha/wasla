@@ -27,8 +27,15 @@ means implementing its `DataSource` methods in `apiSource.ts`; the page does not
   `types.ts` holds the entity and report types. Pages call `getDataSource()` and use `useData` and
   `useAction` from `hooks.ts`. A refused call throws `DataError` with a `code` that `tError`
   translates.
-- `apiSource.ts` is the real implementation. Today every method answers `not_implemented`; sign-in
-  itself goes through `AuthProvider` and the generated API client ([api-client](api-client.md)).
+- `apiSource.ts` is the real implementation, one file per group under `web/src/lib/data/api/`. A
+  group or method that is not built yet answers `not_implemented`. To move a feature to the API:
+  write `api/<group>.ts` with the typed client ([api-client](api-client.md)), wrap each call in
+  `unwrap(...)` from `api/errors.ts` (it turns a problem detail into a `DataError`), send
+  `authHeaders()`, map the response in `api/mappers.ts`, and add the group in `apiSource.ts`.
+- Built so far: `session`, `files`, `profiles.myDocument` and `submitDocument`, the `admin` user
+  methods. Sign-in itself goes through `AuthProvider`, which also hands the access token to the
+  data layer.
+- Private files (`/api/v1/files/{id}`) need the access token: show them with `useFileUrl(file)`.
 
 ## Demo mode
 
