@@ -1,9 +1,9 @@
 ---
 title: "THE-13 Brand and creator profiles"
 description: "A brand and a creator fill in their profile, a creator sets a rate card, and a creator's profile has a shareable public link"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-13
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/35
 ---
 # THE-13 Brand and creator profiles
 
@@ -51,3 +51,9 @@ None open. Answered by Ridha on 2026-12-17:
 - The public handle is generated once from the display name and does not change.
 
 ## Built
+Merged into `dev` in pull requests 33 (P-01 and the shared seams), 34 (P-02 to P-04) and 35 (P-05 to P-13).
+
+- As briefed, with these differences: logos and photos are served from `GET /api/v1/public/files/{id}`, a separate public path, instead of opening `/api/v1/files/{id}`; `/brands/{id}` and `/creators/{id}` take the profile id; saving a profile also updates the account's display name; rate formats are limited to what each platform offers; profile photos accept JPG and PNG only.
+- Sign-up creates profiles through `AccountCreatedHook`, so `AuthService` did not change per profile type.
+- Checked end to end against the API in Compose on 2026-12-17: profiles exist after sign-up; generated handles (`ali-eats`, `ali-eats-2`, `creator` for an Arabic name); validation of niches, website, rates and file ownership; a logo loads signed out; a creator's profile is hidden from brands and anonymous visitors while in review, visible after approval with no email in the response, hidden again with the link off or the account suspended.
+- Left open: stats and connected platforms (THE-24 to THE-28); saved and invited marks (THE-16, THE-17); no hint for a creator in review that the public link works after approval; an unapproved brand can read an approved creator; `personName` cannot be set.

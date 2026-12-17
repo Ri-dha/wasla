@@ -12,8 +12,10 @@ description: How uploaded files are stored, checked and served
   from the file's first bytes, never its name; 30 an hour per user. Server code that already has
   the owner calls `FileService.store(ownerId, purpose, file)`.
 - Read with `GET /api/v1/files/{id}`: the owner or an admin; everyone else gets 404.
-- A feature that attaches a file takes its id and checks that the file belongs to the caller and
-  has the right purpose.
+- Logos and profile photos (purpose `LOGO` or `AVATAR`) are public images: their `url` is
+  `/api/v1/public/files/{id}`, served to anyone. Every other purpose stays private.
+- A feature that attaches a file takes its id and checks it with
+  `FileService.requireOwnedFile(fileId, ownerId, purpose)`.
 - The object is written before its row; if the row or the surrounding transaction fails, the
   object is deleted.
 
