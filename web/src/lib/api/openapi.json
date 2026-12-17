@@ -11,6 +11,66 @@
     }
   ],
   "paths": {
+    "/api/v1/me/rate-cards/{id}": {
+      "put": {
+        "tags": [
+          "creator-rate-card-controller"
+        ],
+        "operationId": "update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatorRateCardRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorRateCardView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "creator-rate-card-controller"
+        ],
+        "operationId": "remove",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/me/document": {
       "get": {
         "tags": [
@@ -64,12 +124,88 @@
         }
       }
     },
+    "/api/v1/me/creator-profile": {
+      "get": {
+        "tags": [
+          "creator-profile-controller"
+        ],
+        "operationId": "mine",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorProfileView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "creator-profile-controller"
+        ],
+        "operationId": "update_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatorProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorProfileView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/creator-profile/public-link": {
+      "put": {
+        "tags": [
+          "creator-profile-controller"
+        ],
+        "operationId": "setPublicLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatorPublicLinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorProfileView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/brand-profile": {
       "get": {
         "tags": [
           "brand-profile-controller"
         ],
-        "operationId": "mine",
+        "operationId": "mine_1",
         "responses": {
           "200": {
             "description": "OK",
@@ -87,7 +223,7 @@
         "tags": [
           "brand-profile-controller"
         ],
-        "operationId": "update",
+        "operationId": "update_2",
         "requestBody": {
           "content": {
             "application/json": {
@@ -105,6 +241,56 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/BrandProfileView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/rate-cards": {
+      "get": {
+        "tags": [
+          "creator-rate-card-controller"
+        ],
+        "operationId": "list",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CreatorRateCardView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "creator-rate-card-controller"
+        ],
+        "operationId": "add",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatorRateCardRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorRateCardView"
                 }
               }
             }
@@ -550,6 +736,36 @@
         }
       }
     },
+    "/api/v1/public/creators/{handle}": {
+      "get": {
+        "tags": [
+          "creator-profile-controller"
+        ],
+        "operationId": "publicProfile",
+        "parameters": [
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorProfileView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -601,6 +817,36 @@
         }
       }
     },
+    "/api/v1/creators/{id}": {
+      "get": {
+        "tags": [
+          "creator-profile-controller"
+        ],
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorProfileView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/brands/{id}": {
       "get": {
         "tags": [
@@ -636,7 +882,7 @@
         "tags": [
           "admin-users-controller"
         ],
-        "operationId": "list",
+        "operationId": "list_1",
         "parameters": [
           {
             "name": "text",
@@ -702,7 +948,7 @@
         "tags": [
           "admin-users-controller"
         ],
-        "operationId": "get",
+        "operationId": "get_1",
         "parameters": [
           {
             "name": "id",
@@ -730,6 +976,73 @@
   },
   "components": {
     "schemas": {
+      "CreatorRateCardRequest": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "post",
+              "reel",
+              "story",
+              "video"
+            ]
+          },
+          "price": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CreatorRateCardView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "creatorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "post",
+              "reel",
+              "story",
+              "video"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "DocumentView": {
         "type": "object",
         "properties": {
@@ -795,6 +1108,174 @@
           },
           "url": {
             "type": "string"
+          }
+        }
+      },
+      "CreatorProfileRequest": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "photoFileId": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "nicheIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "country": {
+            "type": "string"
+          },
+          "cityId": {
+            "type": "string"
+          },
+          "languageIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CreatorCompleteness": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "platformsWithoutRate": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "instagram",
+                "tiktok",
+                "youtube"
+              ]
+            }
+          }
+        }
+      },
+      "CreatorDetails": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "personName": {
+            "type": "string"
+          },
+          "photo": {
+            "$ref": "#/components/schemas/FileView"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "nicheIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "country": {
+            "type": "string"
+          },
+          "cityId": {
+            "type": "string"
+          },
+          "languageIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "publicHandle": {
+            "type": "string"
+          },
+          "publicProfileEnabled": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreatorProfileView": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/CreatorDetails"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {}
+          },
+          "rateCards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatorRateCardView"
+            }
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/CreatorCompleteness"
+          },
+          "viewer": {
+            "$ref": "#/components/schemas/CreatorViewer"
+          }
+        }
+      },
+      "CreatorViewer": {
+        "type": "object",
+        "properties": {
+          "saved": {
+            "type": "boolean"
+          },
+          "invitedCampaignIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "unavailableCampaignIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "CreatorPublicLinkRequest": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
           }
         }
       },

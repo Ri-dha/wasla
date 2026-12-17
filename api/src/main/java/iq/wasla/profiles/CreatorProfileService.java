@@ -1,0 +1,192 @@
+package iq.wasla.profiles;
+
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+import iq.wasla.common.rls.RlsContext;
+import iq.wasla.common.security.CurrentUser;
+import iq.wasla.common.web.ApiException;
+import iq.wasla.files.FilePurpose;
+import iq.wasla.files.FileService;
+import iq.wasla.files.FileView;
+import iq.wasla.files.StoredFileRepository;
+import iq.wasla.profiles.CreatorProfileView.CreatorDetails;
+import iq.wasla.profiles.CreatorProfileView.CreatorViewer;
+import iq.wasla.reference.ReferenceData;
+import iq.wasla.reference.ReferenceView.ReferenceItem;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * FR-05, FR-03: a creator's profile. Reads run as the signed-in user, so row-level security decides
+ * who sees a profile: its owner and admins always, anyone else only while the account is active
+ * and approved.
+ */
+@Service
+public class CreatorProfileService {
+
+    static final int MAX_NAME_LENGTH = 120;
+    static final int MAX_BIO_LENGTH = 600;
+    static final int MAX_NICHES = 3;
+    private static final Pattern HANDLE = Pattern.compile("[a-z0-9-]{3,40}");
+
+    private final CreatorProfileRepository profiles;
+    private final CreatorRateCardRepository rates;
+    private final StoredFileRepository storedFiles;
+    private final FileService files;
+    private final ReferenceData reference;
+    private final JdbcTemplate jdbc;
+    private final TransactionTemplate tx;
+
+    CreatorProfileService(CreatorProfileRepository profiles, CreatorRateCardRepository rates,
+            StoredFileRepository storedFiles, FileService files, ReferenceData reference, JdbcTemplate jdbc,
+            TransactionTemplate tx) {
+        this.profiles = profiles;
+        this.rates = rates;
+        this.storedFiles = storedFiles;
+        this.files = files;
+        this.reference = reference;
+        this.jdbc = jdbc;
+        this.tx = tx;
+    }
+
+    /** What a view needs, read inside a transaction; the lists are lazy. */
+    private record Loaded(CreatorProfile profile, List<String> nicheIds, Set<String> languageIds,
+            List<CreatorRateCardView> rateCards) {
+    }
+
+    CreatorProfileView mine() {
+        UUID userId = CurrentUser.id();
+        return view(tx.execute(s -> load(profiles.findByUserId(userId).orElseThrow(CreatorProfileService::notFound))),
+                null);
+    }
+
+    CreatorProfileView get(UUID id) {
+        Loaded loaded = tx.execute(s -> profiles.findById(id).map(this::load).orElseThrow(CreatorProfileService::notFound));
+        return view(loaded, hasRole("BRAND") ? CreatorViewer.NOTHING_YET : null);
+    }
+
+    CreatorProfileView update(CreatorProfileRequest request) {
+        UUID userId = CurrentUser.id();
+        if (request == null) {
+            throw ApiException.invalidField("displayName", "Enter a display name");
+        }
+        String displayName = request.displayName() == null ? "" : request.displayName().strip();
+        if (displayName.isEmpty() || displayName.length() > MAX_NAME_LENGTH) {
+            throw ApiException.invalidField("displayName", "Enter a display name of up to 120 characters");
+        }
+        String bio = request.bio() == null || request.bio().isBlank() ? null : request.bio().strip();
+        if (bio != null && bio.length() > MAX_BIO_LENGTH) {
+            throw ApiException.invalidField("bio", "The bio is longer than 600 characters");
+        }
+        List<String> nicheIds = request.nicheIds() == null ? List.of() : request.nicheIds();
+        if (nicheIds.isEmpty() || nicheIds.size() > MAX_NICHES || new HashSet<>(nicheIds).size() != nicheIds.size()) {
+            throw ApiException.invalidField("nicheIds", "Choose 1 to 3 different niches");
+        }
+        nicheIds.forEach(reference::requireNiche);
+        String country = reference.requireCountry(request.country());
+        String cityId = request.cityId() == null || request.cityId().isBlank() ? null
+                : reference.requireCity(request.cityId());
+        Set<String> languageIds = new LinkedHashSet<>(request.languageIds() == null ? List.of() : request.languageIds());
+        if (languageIds.isEmpty()) {
+            throw ApiException.invalidField("languageIds", "Choose at least one language");
+        }
+        languageIds.forEach(reference::requireLanguage);
+        UUID photoFileId = request.photoFileId() == null ? null
+                : files.requireOwnedFile(parseId(request.photoFileId()).orElse(null), userId, FilePurpose.AVATAR).getId();
+
+        return view(tx.execute(s -> {
+            CreatorProfile profile = profiles.findByUserId(userId).orElseThrow(CreatorProfileService::notFound);
+            profile.edit(displayName, photoFileId, bio, List.copyOf(nicheIds), country, cityId, languageIds);
+            profiles.flush();
+            // The account carries the same name: the header, emails and the admin's list read it from there.
+            jdbc.update("update users set display_name = ?, updated_at = now() where id = ?", displayName, userId);
+            return load(profile);
+        }), null);
+    }
+
+    CreatorProfileView setPublicLink(CreatorPublicLinkRequest request) {
+        UUID userId = CurrentUser.id();
+        if (request == null || request.enabled() == null) {
+            throw ApiException.invalidField("enabled", "Say whether the public link is on or off");
+        }
+        return view(tx.execute(s -> {
+            CreatorProfile profile = profiles.findByUserId(userId).orElseThrow(CreatorProfileService::notFound);
+            profile.setPublicProfileEnabled(request.enabled());
+            return load(profile);
+        }), null);
+    }
+
+    /**
+     * PRD A6: the public page, for anyone. Read as system, after checking that the link is on and
+     * the account is active and approved; every other case answers like an unknown handle.
+     */
+    CreatorProfileView publicByHandle(String handle) {
+        if (handle == null || !HANDLE.matcher(handle).matches()) {
+            throw notFound();
+        }
+        return view(RlsContext.asSystem(tx, () -> profiles.findByPublicHandle(handle)
+                .filter(CreatorProfile::isPublicProfileEnabled)
+                .filter(profile -> Boolean.TRUE.equals(jdbc.queryForObject(
+                        "select app.is_visible_account(?)", Boolean.class, profile.getUserId())))
+                .map(this::load)
+                .orElseThrow(CreatorProfileService::notFound)), null);
+    }
+
+    private Loaded load(CreatorProfile profile) {
+        return new Loaded(profile, profile.getNicheIds(), profile.getLanguageIds(),
+                rates.findByCreatorProfileIdOrderByCreatedAtAscIdAsc(profile.getId()).stream()
+                        .map(CreatorRateCardView::of).toList());
+    }
+
+    private CreatorProfileView view(Loaded loaded, CreatorViewer viewer) {
+        CreatorProfile profile = loaded.profile();
+        // A photo is a public file, but its row is readable only by its owner and admins.
+        FileView photo = profile.getPhotoFileId() == null ? null
+                : RlsContext.asSystem(tx, () -> storedFiles.findByIdAndPurposeIn(profile.getPhotoFileId(), FilePurpose.PUBLIC))
+                        .map(FileView::of).orElse(null);
+        List<String> languageOrder = reference.lists().languages().stream().map(ReferenceItem::id).toList();
+        List<String> languageIds = loaded.languageIds().stream()
+                .sorted(Comparator.comparingInt(languageOrder::indexOf)).toList();
+        List<Platform> rated = loaded.rateCards().stream().map(CreatorRateCardView::platform).toList();
+
+        return new CreatorProfileView(
+                new CreatorDetails(profile.getId(), profile.getUserId(), profile.getDisplayName(), profile.getPersonName(), photo,
+                        profile.getBio() == null ? "" : profile.getBio(), loaded.nicheIds(), profile.getCountry(),
+                        profile.getCityId(), languageIds, profile.getPublicHandle(), profile.isPublicProfileEnabled(),
+                        profile.getCreatedAt()),
+                List.of(),
+                loaded.rateCards(),
+                false,
+                CreatorCompleteness.of(photo != null, profile.getBio(), loaded.nicheIds().size(), languageIds.size(), 0, rated),
+                viewer);
+    }
+
+    static Optional<UUID> parseId(String id) {
+        try {
+            return Optional.of(UUID.fromString(id));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "profile_not_found", "Profile not found");
+    }
+
+    private static boolean hasRole(String role) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream().anyMatch(a -> ("ROLE_" + role).equals(a.getAuthority()));
+    }
+}

@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/me/rate-cards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update"];
+        post?: never;
+        delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/document": {
         parameters: {
             query?: never;
@@ -20,7 +36,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/brand-profile": {
+    "/api/v1/me/creator-profile": {
         parameters: {
             query?: never;
             header?: never;
@@ -28,8 +44,56 @@ export interface paths {
             cookie?: never;
         };
         get: operations["mine"];
-        put: operations["update"];
+        put: operations["update_1"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/creator-profile/public-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setPublicLink"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/brand-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine_1"];
+        put: operations["update_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/rate-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["add"];
         delete?: never;
         options?: never;
         head?: never;
@@ -276,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/creators/{handle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["publicProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -308,6 +388,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/creators/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/brands/{id}": {
         parameters: {
             query?: never;
@@ -331,7 +427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -347,7 +443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get"];
+        get: operations["get_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -360,6 +456,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CreatorRateCardRequest: {
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            /** @enum {string} */
+            format?: "post" | "reel" | "story" | "video";
+            price?: number;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        CreatorRateCardView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            creatorId?: string;
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            /** @enum {string} */
+            format?: "post" | "reel" | "story" | "video";
+            /** Format: int64 */
+            price?: number;
+            /** Format: int32 */
+            quantity?: number;
+        };
         DocumentView: {
             /** Format: uuid */
             id?: string;
@@ -386,6 +505,55 @@ export interface components {
             /** Format: int64 */
             size?: number;
             url?: string;
+        };
+        CreatorProfileRequest: {
+            displayName?: string;
+            photoFileId?: string;
+            bio?: string;
+            nicheIds?: string[];
+            country?: string;
+            cityId?: string;
+            languageIds?: string[];
+        };
+        CreatorCompleteness: {
+            /** Format: int32 */
+            percent?: number;
+            missing?: string[];
+            platformsWithoutRate?: ("instagram" | "tiktok" | "youtube")[];
+        };
+        CreatorDetails: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            userId?: string;
+            displayName?: string;
+            personName?: string;
+            photo?: components["schemas"]["FileView"];
+            bio?: string;
+            nicheIds?: string[];
+            country?: string;
+            cityId?: string;
+            languageIds?: string[];
+            publicHandle?: string;
+            publicProfileEnabled?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        CreatorProfileView: {
+            profile?: components["schemas"]["CreatorDetails"];
+            accounts?: unknown[];
+            rateCards?: components["schemas"]["CreatorRateCardView"][];
+            verified?: boolean;
+            completeness?: components["schemas"]["CreatorCompleteness"];
+            viewer?: components["schemas"]["CreatorViewer"];
+        };
+        CreatorViewer: {
+            saved?: boolean;
+            invitedCampaignIds?: string[];
+            unavailableCampaignIds?: string[];
+        };
+        CreatorPublicLinkRequest: {
+            enabled?: boolean;
         };
         BrandProfileRequest: {
             name: string;
@@ -521,6 +689,52 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreatorRateCardRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatorRateCardView"];
+                };
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     document: {
         parameters: {
             query?: never;
@@ -583,12 +797,80 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "*/*": components["schemas"]["CreatorProfileView"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreatorProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatorProfileView"];
+                };
+            };
+        };
+    };
+    setPublicLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreatorPublicLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatorProfileView"];
+                };
+            };
+        };
+    };
+    mine_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "*/*": components["schemas"]["BrandProfileView"];
                 };
             };
         };
     };
-    update: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -608,6 +890,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BrandProfileView"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatorRateCardView"][];
+                };
+            };
+        };
+    };
+    add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreatorRateCardRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatorRateCardView"];
                 };
             };
         };
@@ -955,6 +1281,28 @@ export interface operations {
             };
         };
     };
+    publicProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatorProfileView"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -997,6 +1345,28 @@ export interface operations {
             };
         };
     };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatorProfileView"];
+                };
+            };
+        };
+    };
     byId: {
         parameters: {
             query?: never;
@@ -1019,7 +1389,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_1: {
         parameters: {
             query?: {
                 text?: string;
@@ -1045,7 +1415,7 @@ export interface operations {
             };
         };
     };
-    get: {
+    get_1: {
         parameters: {
             query?: never;
             header?: never;
