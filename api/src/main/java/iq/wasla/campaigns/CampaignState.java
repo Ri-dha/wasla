@@ -10,6 +10,11 @@ public enum CampaignState {
     CLOSED,
     COMPLETED;
 
+    /** FR-09: draft, open, closed, completed, one step at a time; nothing reopens. */
+    public boolean canMoveTo(CampaignState next) {
+        return next.ordinal() == ordinal() + 1;
+    }
+
     public String json() {
         return name().toLowerCase(Locale.ROOT);
     }
