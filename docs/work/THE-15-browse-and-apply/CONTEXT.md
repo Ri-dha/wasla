@@ -30,7 +30,7 @@ Fourth backend slice behind the demo pages: the creator's side of campaigns. Thr
 - API:
   - `GET /api/v1/campaigns?text=&platform=&niche=&budget=&country=&sort=&page=` for creators: open campaigns of visible brands whose deadline has not passed, with the creator's own application state and eligibility on each. Sort: closing soon, newest, highest budget.
   - `GET /api/v1/campaigns/{id}` now also answers a creator, with `myApplication`, `eligible`, `closesInDays` and `applyAs` (suggested price from the creator's rate card; `blockedBy` naming the reason applying is refused).
-  - `POST /api/v1/campaigns/{id}/applications` `{ pitch, proposedPrice }`: the gate (`email_unverified`, `review_pending`, `review_rejected`), then `invalid_state` when not open, `deadline_passed`, `already_applied`; rate limited per creator.
+  - `POST /api/v1/campaigns/{id}/applications` `{ pitch, proposedPrice }`: the gate (`email_unverified`, `review_pending`, `review_rejected`), then `invalid_state` when not open, `deadline_passed`, `already_applied` (a withdrawn application may be replaced by a new one); `eligible` is always true until follower counts exist; rate limited per creator.
   - `POST /api/v1/me/applications/{id}/withdraw`; `GET /api/v1/me/applications` with counts per tab.
   - Each application state change writes an audit row.
 - Web: `campaigns.browse` and the creator's `campaigns.get` in `web/src/lib/data/api/campaigns.ts`; a new `web/src/lib/data/api/applications.ts` with `apply`, `withdraw`, `listMine`; the three pages run in API mode with no redesign.
@@ -42,8 +42,9 @@ Fourth backend slice behind the demo pages: the creator's side of campaigns. Thr
 - Web: mocked-fetch tests per method; by hand in API mode as a creator: browse with filters, open a campaign, see why applying is blocked while in review, apply after approval, see it under My applications, withdraw.
 
 ## Open questions
-- A campaign can set a follower minimum, but follower counts only exist once platform connections are built (THE-24 to THE-28). Until then, who may apply to a campaign that has a minimum?
-- After applying, may the creator change or redo the application?
-- Must the proposed price fall inside the campaign's budget range?
+None open. Answered by Ridha on 2026-12-17:
+- Until follower counts exist, a campaign's follower minimum is shown but not enforced: anyone who passes the gate may apply, and shows as Unverified. Enforcement arrives with platform stats (THE-24 to THE-28).
+- No editing in place. A creator may withdraw and apply again while the campaign is open; the new application replaces the withdrawn one, so there is still one row per campaign and creator.
+- Any whole positive price is accepted; the form shows a note when it is outside the campaign's budget range.
 
 ## Built
