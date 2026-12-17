@@ -40,15 +40,18 @@ public class CreatorProfileService {
     static final int MAX_NICHES = 3;
 
     private final CreatorProfileRepository profiles;
+    private final CreatorRateCardRepository rates;
     private final StoredFileRepository storedFiles;
     private final FileService files;
     private final ReferenceData reference;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
 
-    CreatorProfileService(CreatorProfileRepository profiles, StoredFileRepository storedFiles, FileService files,
-            ReferenceData reference, JdbcTemplate jdbc, TransactionTemplate tx) {
+    CreatorProfileService(CreatorProfileRepository profiles, CreatorRateCardRepository rates,
+            StoredFileRepository storedFiles, FileService files, ReferenceData reference, JdbcTemplate jdbc,
+            TransactionTemplate tx) {
         this.profiles = profiles;
+        this.rates = rates;
         this.storedFiles = storedFiles;
         this.files = files;
         this.reference = reference;
@@ -112,7 +115,9 @@ public class CreatorProfileService {
     }
 
     private Loaded load(CreatorProfile profile) {
-        return new Loaded(profile, profile.getNicheIds(), profile.getLanguageIds(), List.of());
+        return new Loaded(profile, profile.getNicheIds(), profile.getLanguageIds(),
+                rates.findByCreatorProfileIdOrderByCreatedAtAscIdAsc(profile.getId()).stream()
+                        .map(CreatorRateCardView::of).toList());
     }
 
     private CreatorProfileView view(Loaded loaded, Viewer viewer) {
