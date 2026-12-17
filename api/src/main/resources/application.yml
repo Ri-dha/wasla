@@ -47,6 +47,12 @@ wasla:
     access-key: ${WASLA_S3_ACCESS_KEY}
     secret-key: ${WASLA_S3_SECRET_KEY}
     bucket: ${WASLA_S3_BUCKET:wasla}
+  jobs:
+    # Scheduled jobs run in every profile but test. Each takes a lock in the shedlock table.
+    enabled: ${WASLA_JOBS_ENABLED:true}
+    campaign-close:
+      # Shortly after midnight in Asia/Baghdad: closes campaigns whose application deadline has passed.
+      cron: ${WASLA_CAMPAIGN_CLOSE_CRON:0 10 0 * * *}
   admin:
     # The first admin, created at start-up when no admin exists (see AdminBootstrap). Empty: none.
     email: ${WASLA_ADMIN_EMAIL:}

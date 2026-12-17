@@ -22,6 +22,7 @@
         <springdoc.version>3.3.0</springdoc.version>
         <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
         <awssdk.version>2.61.1</awssdk.version>
+        <shedlock.version>7.11.0</shedlock.version>
     </properties>
 
     <dependencies>
@@ -96,6 +97,17 @@
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>url-connection-client</artifactId>
             <version>${awssdk.version}</version>
+        </dependency>
+        <!-- One run of a scheduled job across API instances, locked in PostgreSQL. -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+            <version>${shedlock.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
+            <version>${shedlock.version}</version>
         </dependency>
 
         <dependency>
