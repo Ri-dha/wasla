@@ -12,7 +12,7 @@ Wasla (وصلة) is a brand-creator sponsorship marketplace for Iraq: a Spring B
 | `docs/_shared/product/` | BRD, PRD, SRS snapshots (requirement IDs FR-xx, NFR-xx live in the SRS) |
 | `docs/_shared/plan/` | milestones and Linear issues, decisions already made, the build broken into small tasks |
 | `docs/_shared/design/` | the approved page designs and the daisyUI theme |
-| `docs/_shared/conventions/` | rules every change follows: tenancy/RLS, auth, files, profiles, i18n, web pages, API client, testing |
+| `docs/_shared/conventions/` | rules every change follows: tenancy/RLS, auth, files, profiles, campaigns and jobs, i18n, web pages, API client, testing |
 | `docs/stages/` | the pipeline one issue goes through: spec, build, ship |
 | `docs/work/` | one record per Linear issue in progress; [index](docs/work/_index.md) |
 | `docs/_templates/`, `docs/_tools/` | the blank issue record; link and index scripts |

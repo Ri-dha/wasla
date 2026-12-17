@@ -1,9 +1,9 @@
 ---
 title: "THE-14 Brands publish campaigns"
 description: "A brand drafts a campaign, publishes it once its account is approved, edits it and closes it"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-14
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/39
 ---
 # THE-14 Brands publish campaigns
 
@@ -51,3 +51,9 @@ None open. Answered by Ridha on 2026-12-17:
 - A filled-in brand profile is not required to publish; a verified email and an approved account are.
 
 ## Built
+Merged into `dev` in pull request 39 (C-01 to C-08).
+
+- As briefed, with these additions: the database itself refuses any state move other than draft → open → closed → completed; a deliverable type must be one its platforms offer, even in a draft; the server fills the summary from the brief's first sentence when none is sent; the demo follows the same open-campaign editing rule.
+- ShedLock 7.11.0 for scheduled jobs; `wasla.jobs.enabled` switches them off (it is off in tests).
+- Checked end to end against the API in Compose on 2026-12-17: draft, ownership, each gate outcome on publish, the open-campaign editing rules, close, admin close, and the audit rows.
+- Left open: creators browsing and applying (THE-15); applicants and counts (THE-16); completing a campaign when its deals finish (THE-18); the admin close button (THE-23); the daily job was verified with a fixed clock, not seen firing in a running stack.

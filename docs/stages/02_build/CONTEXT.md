@@ -13,6 +13,7 @@ One job: make the approved brief true in `api/` and `web/`, with tests.
 - Reference (if it touches the website): `../../_shared/conventions/web-pages.md`
 - Reference (if it stores or shows files): `../../_shared/conventions/files.md`
 - Reference (if it reads profiles or reference lists): `../../_shared/conventions/profiles.md`
+- Reference (if it touches campaigns or adds a scheduled job): `../../_shared/conventions/campaigns.md`
 - Reference (if it changes the API's shape): `../../_shared/conventions/api-client.md`
 
 Do NOT load: the full specs (the brief names the sections), other issues' records, `node_modules/`.
