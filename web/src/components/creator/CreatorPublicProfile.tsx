@@ -77,7 +77,7 @@ function Profile({ view, handle, reload }: { view: CreatorProfileView; handle: s
               <DotList
                 items={[
                   textOf(profile, "personName", locale),
-                  [reference.label("cities", profile.cityId), reference.label("countries", profile.country)].join(t("creatorCommon.listSeparator")),
+                  [profile.cityId && reference.label("cities", profile.cityId), reference.label("countries", profile.country)].filter(Boolean).join(t("creatorCommon.listSeparator")),
                   profile.languageIds.map((id) => reference.label("languages", id)).join(t("creatorCommon.listSeparator")),
                 ]}
               />

@@ -23,6 +23,13 @@ export const creatorProfileMethods: Partial<DataSource["profiles"]> = {
   async updateCreator(input) {
     return toCreatorProfileView(await unwrap(api.PUT("/api/v1/me/creator-profile", { body: toCreatorProfileRequest(input), headers: authHeaders() })));
   },
+  // The public page: no token, so the answer is the same for everyone and a stale session cannot break it.
+  async getPublicCreator(handle) {
+    return toCreatorProfileView(await orNotFound(unwrap(api.GET("/api/v1/public/creators/{handle}", { params: { path: { handle } } }))));
+  },
+  async setPublicProfile(enabled) {
+    return toCreatorProfileView(await unwrap(api.PUT("/api/v1/me/creator-profile/public-link", { body: { enabled }, headers: authHeaders() })));
+  },
   async listRateCards() {
     return (await unwrap(api.GET("/api/v1/me/rate-cards", { headers: authHeaders() }))).map(toRateCard);
   },

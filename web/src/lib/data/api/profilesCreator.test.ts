@@ -120,6 +120,34 @@ describe("creator profile (THE-13 P-09, FR-05)", () => {
   });
 });
 
+describe("public creator profile (THE-13 P-12, PRD A6)", () => {
+  it("getPublicCreator reads /public/creators/{handle} without a token, even when signed in", async () => {
+    answerWith(200, view);
+    const result = await apiSource.profiles.getPublicCreator("ali-eats");
+    const { method, path, request } = await sent();
+    expect([method, path]).toEqual(["GET", "/api/v1/public/creators/ali-eats"]);
+    expect(request.headers.has("Authorization")).toBe(false);
+    expect(result.profile.publicHandle).toBe("ali-eats");
+    expect(result.rateCards).toEqual([rateView]);
+    expect(result.viewer).toBeNull();
+  });
+
+  it("getPublicCreator reports a link that is off, in review or unknown as not_found", async () => {
+    answerWith(404, { code: "profile_not_found" });
+    expect(await failure(apiSource.profiles.getPublicCreator("nobody"))).toMatchObject({ code: "not_found" });
+  });
+
+  it("setPublicProfile puts the switch and returns the updated profile", async () => {
+    answerWith(200, { ...view, profile: { ...view.profile, publicProfileEnabled: false } });
+    const result = await apiSource.profiles.setPublicProfile(false);
+    const { method, path, request, body } = await sent();
+    expect([method, path]).toEqual(["PUT", "/api/v1/me/creator-profile/public-link"]);
+    expect(request.headers.get("Authorization")).toBe("Bearer token-1");
+    expect(body).toEqual({ enabled: false });
+    expect(result.profile.publicProfileEnabled).toBe(false);
+  });
+});
+
 describe("rate card (THE-13 P-10, FR-05)", () => {
   it("listRateCards reads the signed-in creator's rates", async () => {
     answerWith(200, [rateView, { ...rateView, id: "r-2", format: "story", price: 90000, quantity: 3 }]);
