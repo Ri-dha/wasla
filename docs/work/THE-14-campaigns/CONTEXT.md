@@ -1,7 +1,7 @@
 ---
 title: "THE-14 Brands publish campaigns"
 description: "A brand drafts a campaign, publishes it once its account is approved, edits it and closes it"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-14
 pr:
 ---
