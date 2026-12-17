@@ -1,0 +1,49 @@
+---
+title: "THE-15 Creators browse campaigns and apply"
+description: "A creator finds open campaigns, applies once with a pitch and a price, and follows their applications"
+status: briefed   # briefed -> approved -> built -> in-review -> done
+linear: https://linear.app/thecreatorspace/issue/THE-15
+pr:
+---
+# THE-15 Creators browse campaigns and apply
+
+Fourth backend slice behind the demo pages: the creator's side of campaigns. Three pages move from dummy data to the API: browse campaigns, campaign detail with the apply form, and my applications. What a brand does with an application is THE-16.
+
+## Requirements
+- PRD C3, C4. See `../../_shared/product/prd.md` § Functional requirements by feature.
+- FR-10 filter open campaigns by platform, niche, budget and country; FR-11 apply once per campaign with a pitch up to 1,000 characters and a price in IQD, unverified creators may apply; FR-12 no applications after the deadline or when the campaign is not open; FR-02 the gate before applying. See `../../_shared/product/srs.md` § Functional requirements and § Data requirements (access rules and states for `applications`).
+- NFR-03 RLS on every table; NFR-05 the apply endpoint is rate limited.
+- Decision of 2026-12-10: creators without a connected account can apply, shown as Unverified.
+
+## Scope
+- In, as tasks from `../../_shared/plan/tasks.md` phase 6, in this order:
+  1. AP-01 `applications` table
+  2. AP-02 browse open campaigns: filters, sort, paging
+  3. AP-03 one campaign as a creator sees it: the brand, whether they may apply and why not, their own application, a suggested price from their rate card
+  4. AP-04 apply
+  5. AP-05 withdraw
+  6. AP-06 to AP-08 the three pages on the API
+- Out: the brand's applicant list, shortlist, accept and reject (THE-16); invitations, so the invitation section stays empty (THE-17); deals, so an accepted application has no deal link yet (THE-18); notices to the brand (THE-22); connected-platform stats on the application (THE-24 to THE-28: every creator counts as Unverified until then).
+
+## Changes
+- Data: `V012` `applications` (campaign, creator profile, state, origin, pitch, proposed price in whole IQD as bigint, decided at, seen by brand; one row per campaign and creator). RLS per the SRS: the creator reads and creates their own; the brand that owns the campaign reads its applications; admins all; state changes go through the API's rules. The `campaigns` read rule gains one case: a creator keeps seeing a campaign they applied to after it closes, so their applications page still works.
+- API:
+  - `GET /api/v1/campaigns?text=&platform=&niche=&budget=&country=&sort=&page=` for creators: open campaigns of visible brands whose deadline has not passed, with the creator's own application state and eligibility on each. Sort: closing soon, newest, highest budget.
+  - `GET /api/v1/campaigns/{id}` now also answers a creator, with `myApplication`, `eligible`, `closesInDays` and `applyAs` (suggested price from the creator's rate card; `blockedBy` naming the reason applying is refused).
+  - `POST /api/v1/campaigns/{id}/applications` `{ pitch, proposedPrice }`: the gate (`email_unverified`, `review_pending`, `review_rejected`), then `invalid_state` when not open, `deadline_passed`, `already_applied`; rate limited per creator.
+  - `POST /api/v1/me/applications/{id}/withdraw`; `GET /api/v1/me/applications` with counts per tab.
+  - Each application state change writes an audit row.
+- Web: `campaigns.browse` and the creator's `campaigns.get` in `web/src/lib/data/api/campaigns.ts`; a new `web/src/lib/data/api/applications.ts` with `apply`, `withdraw`, `listMine`; the three pages run in API mode with no redesign.
+
+## Tests
+- RLS: a creator cannot read another creator's application; a brand reads applications on its own campaigns and not on others'; a creator cannot change an application's state directly.
+- `CampaignBrowseIT`: each filter, each sort, paging; drafts, closed campaigns, campaigns past their deadline and campaigns of suspended brands never appear.
+- `ApplicationIT`: each gate outcome, not open, deadline passed (end of the deadline day in Baghdad time), a second application refused, pitch over 1,000 characters, a price that is not whole positive dinars, the rate limit, withdraw, audit rows.
+- Web: mocked-fetch tests per method; by hand in API mode as a creator: browse with filters, open a campaign, see why applying is blocked while in review, apply after approval, see it under My applications, withdraw.
+
+## Open questions
+- A campaign can set a follower minimum, but follower counts only exist once platform connections are built (THE-24 to THE-28). Until then, who may apply to a campaign that has a minimum?
+- After applying, may the creator change or redo the application?
+- Must the proposed price fall inside the campaign's budget range?
+
+## Built
