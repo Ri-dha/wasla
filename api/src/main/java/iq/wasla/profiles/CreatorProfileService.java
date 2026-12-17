@@ -16,8 +16,8 @@ import iq.wasla.files.FilePurpose;
 import iq.wasla.files.FileService;
 import iq.wasla.files.FileView;
 import iq.wasla.files.StoredFileRepository;
-import iq.wasla.profiles.CreatorProfileView.Profile;
-import iq.wasla.profiles.CreatorProfileView.Viewer;
+import iq.wasla.profiles.CreatorProfileView.CreatorDetails;
+import iq.wasla.profiles.CreatorProfileView.CreatorViewer;
 import iq.wasla.reference.ReferenceData;
 import iq.wasla.reference.ReferenceView.ReferenceItem;
 
@@ -74,7 +74,7 @@ public class CreatorProfileService {
 
     CreatorProfileView get(UUID id) {
         Loaded loaded = tx.execute(s -> profiles.findById(id).map(this::load).orElseThrow(CreatorProfileService::notFound));
-        return view(loaded, hasRole("BRAND") ? Viewer.NOTHING_YET : null);
+        return view(loaded, hasRole("BRAND") ? CreatorViewer.NOTHING_YET : null);
     }
 
     CreatorProfileView update(CreatorProfileRequest request) {
@@ -150,7 +150,7 @@ public class CreatorProfileService {
                         .map(CreatorRateCardView::of).toList());
     }
 
-    private CreatorProfileView view(Loaded loaded, Viewer viewer) {
+    private CreatorProfileView view(Loaded loaded, CreatorViewer viewer) {
         CreatorProfile profile = loaded.profile();
         // A photo is a public file, but its row is readable only by its owner and admins.
         FileView photo = profile.getPhotoFileId() == null ? null
@@ -162,7 +162,7 @@ public class CreatorProfileService {
         List<Platform> rated = loaded.rateCards().stream().map(CreatorRateCardView::platform).toList();
 
         return new CreatorProfileView(
-                new Profile(profile.getId(), profile.getUserId(), profile.getDisplayName(), profile.getPersonName(), photo,
+                new CreatorDetails(profile.getId(), profile.getUserId(), profile.getDisplayName(), profile.getPersonName(), photo,
                         profile.getBio() == null ? "" : profile.getBio(), loaded.nicheIds(), profile.getCountry(),
                         profile.getCityId(), languageIds, profile.getPublicHandle(), profile.isPublicProfileEnabled(),
                         profile.getCreatedAt()),

@@ -8,14 +8,14 @@ import iq.wasla.files.FileView;
 
 /** A creator's profile as the website shows it. Connected accounts and stats come with THE-24. */
 public record CreatorProfileView(
-        Profile profile,
+        CreatorDetails profile,
         List<Object> accounts,
         List<CreatorRateCardView> rateCards,
         boolean verified,
         CreatorCompleteness completeness,
-        Viewer viewer) {
+        CreatorViewer viewer) {
 
-    public record Profile(
+    public record CreatorDetails(
             UUID id,
             UUID userId,
             String displayName,
@@ -32,8 +32,8 @@ public record CreatorProfileView(
     }
 
     /** Only for a brand that is looking; saved creators and invitations come with THE-16 and THE-17. */
-    public record Viewer(boolean saved, List<UUID> invitedCampaignIds, List<UUID> unavailableCampaignIds) {
+    public record CreatorViewer(boolean saved, List<UUID> invitedCampaignIds, List<UUID> unavailableCampaignIds) {
 
-        static final Viewer NOTHING_YET = new Viewer(false, List.of(), List.of());
+        static final CreatorViewer NOTHING_YET = new CreatorViewer(false, List.of(), List.of());
     }
 }
