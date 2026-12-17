@@ -1,6 +1,6 @@
 /**
  * Brand and creator profiles, rate cards (PRD A4, THE-13).
  *
- * <p>Not built yet: this package marks the module boundary in the modular monolith.
+ * <p>Live: brand profiles ({@code Brand*}); creator profiles, rate cards and the public creator page ({@code Creator*}).
  */
 package iq.wasla.profiles;

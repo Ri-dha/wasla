@@ -72,6 +72,7 @@ function ProfileForm({ brand }: { brand: BrandProfile }) {
   };
 
   const field = save.error?.code === "validation" ? save.error.details.field : undefined;
+  const listField = field === "industryId" || field === "country" || field === "cityId";
   const nameMissing = form.name.trim() === "";
   const tooLong = form.description.length > MAX_ABOUT;
 
@@ -142,14 +143,21 @@ function ProfileForm({ brand }: { brand: BrandProfile }) {
             aria-invalid={nameMissing || field === "name"}
             onChange={(event) => set("name", event.target.value)}
           />
-          {nameMissing && <p className="text-sm text-error">{t("brandProfile.nameRequired")}</p>}
+          {(nameMissing || field === "name") && <p className="text-sm text-error">{t("brandProfile.nameRequired")}</p>}
         </div>
 
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-4">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-industry`}>{t("brandProfile.industry")}</Label>
-            <select id={`${id}-industry`} className="select h-11 w-full" value={form.industryId} onChange={(event) => set("industryId", event.target.value)}>
+            <select
+              id={`${id}-industry`}
+              className="select h-11 w-full aria-invalid:select-error"
+              value={form.industryId}
+              aria-invalid={field === "industryId"}
+              onChange={(event) => set("industryId", event.target.value)}
+            >
               {!reference.lists && <option value={form.industryId}>{t("common.loading")}</option>}
+              {reference.lists && form.industryId === "" && <option value="">{t("brandProfile.choose")}</option>}
               {reference.lists?.industries.map((item) => (
                 <option key={item.id} value={item.id}>
                   {reference.label(item)}
@@ -159,7 +167,13 @@ function ProfileForm({ brand }: { brand: BrandProfile }) {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-country`}>{t("brandProfile.country")}</Label>
-            <select id={`${id}-country`} className="select h-11 w-full" value={form.country} onChange={(event) => set("country", event.target.value)}>
+            <select
+              id={`${id}-country`}
+              className="select h-11 w-full aria-invalid:select-error"
+              value={form.country}
+              aria-invalid={field === "country"}
+              onChange={(event) => set("country", event.target.value)}
+            >
               {!reference.lists && <option value={form.country}>{t("common.loading")}</option>}
               {countries.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -170,8 +184,15 @@ function ProfileForm({ brand }: { brand: BrandProfile }) {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-city`}>{t("brandProfile.city")}</Label>
-            <select id={`${id}-city`} className="select h-11 w-full" value={form.cityId} onChange={(event) => set("cityId", event.target.value)}>
+            <select
+              id={`${id}-city`}
+              className="select h-11 w-full aria-invalid:select-error"
+              value={form.cityId}
+              aria-invalid={field === "cityId"}
+              onChange={(event) => set("cityId", event.target.value)}
+            >
               {!reference.lists && <option value={form.cityId}>{t("common.loading")}</option>}
+              {reference.lists && form.cityId === "" && <option value="">{t("brandProfile.choose")}</option>}
               {reference.lists?.cities.map((item) => (
                 <option key={item.id} value={item.id}>
                   {reference.label(item)}
@@ -180,10 +201,30 @@ function ProfileForm({ brand }: { brand: BrandProfile }) {
             </select>
           </div>
         </div>
+        {listField && (
+          <p role="alert" className="-mt-3 text-sm text-error">
+            {t("brandProfile.chooseFromList")}
+          </p>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-website`}>{t("brandProfile.website")}</Label>
-          <Input id={`${id}-website`} type="url" dir="ltr" inputMode="url" placeholder="https://" value={form.website} onChange={(event) => set("website", event.target.value)} />
+          <Input
+            id={`${id}-website`}
+            type="url"
+            dir="ltr"
+            inputMode="url"
+            placeholder="https://"
+            value={form.website}
+            aria-invalid={field === "website"}
+            aria-describedby={field === "website" ? `${id}-website-error` : undefined}
+            onChange={(event) => set("website", event.target.value)}
+          />
+          {field === "website" && (
+            <p id={`${id}-website-error`} role="alert" className="text-sm text-error">
+              {t("brandProfile.websiteInvalid")}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-col gap-1.5">
