@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/campaigns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_2"];
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/brand-profile": {
         parameters: {
             query?: never;
@@ -76,7 +92,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["mine_1"];
-        put: operations["update_2"];
+        put: operations["update_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -94,6 +110,54 @@ export interface paths {
         get: operations["list"];
         put?: never;
         post: operations["add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/campaigns/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/campaigns/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["close"];
         delete?: never;
         options?: never;
         head?: never;
@@ -308,6 +372,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/campaigns/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["closeAsAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reference": {
         parameters: {
             query?: never;
@@ -404,6 +484,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/brands/{id}": {
         parameters: {
             query?: never;
@@ -427,7 +523,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_1"];
+        get: operations["list_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -443,7 +539,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["get_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -554,6 +650,55 @@ export interface components {
         };
         CreatorPublicLinkRequest: {
             enabled?: boolean;
+        };
+        CampaignRequest: {
+            title?: string;
+            summary?: string;
+            brief?: string;
+            requirements?: string[];
+            platforms?: ("instagram" | "tiktok" | "youtube")[];
+            deliverableTypes?: ("post" | "reel" | "story" | "video")[];
+            budgetMin?: number;
+            budgetMax?: number;
+            nicheIds?: string[];
+            targetCountry?: string;
+            followerMin?: number;
+            /** Format: date */
+            applicationDeadline?: string;
+            /** Format: date */
+            contentDueDate?: string;
+        };
+        CampaignView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            brandId?: string;
+            title?: string;
+            summary?: string;
+            brief?: string;
+            requirements?: string[];
+            platforms?: ("instagram" | "tiktok" | "youtube")[];
+            deliverableTypes?: ("post" | "reel" | "story" | "video")[];
+            /** Format: int64 */
+            budgetMin?: number;
+            /** Format: int64 */
+            budgetMax?: number;
+            nicheIds?: string[];
+            targetCountry?: string;
+            /** Format: int64 */
+            followerMin?: number;
+            /** Format: date */
+            applicationDeadline?: string;
+            /** Format: date */
+            contentDueDate?: string;
+            /** @enum {string} */
+            state?: "draft" | "open" | "closed" | "completed";
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            publishedAt?: string;
+            /** Format: date-time */
+            closedAt?: string;
         };
         BrandProfileRequest: {
             name: string;
@@ -668,6 +813,54 @@ export interface components {
             cities?: components["schemas"]["ReferenceItem"][];
             languages?: components["schemas"]["ReferenceItem"][];
             countries?: components["schemas"]["ReferenceItem"][];
+        };
+        BrandCampaignListView: {
+            rows?: components["schemas"]["BrandCampaignRowView"][];
+            countsByState?: components["schemas"]["CampaignStateCountsView"];
+        };
+        BrandCampaignRowView: {
+            campaign?: components["schemas"]["CampaignView"];
+            counts?: components["schemas"]["CampaignCountsView"];
+        };
+        CampaignCountsView: {
+            /** Format: int64 */
+            applicants?: number;
+            /** Format: int64 */
+            newApplicants?: number;
+            /** Format: int64 */
+            newVerifiedApplicants?: number;
+            /** Format: int64 */
+            shortlisted?: number;
+            /** Format: int64 */
+            invited?: number;
+            /** Format: int64 */
+            rejected?: number;
+            /** Format: int64 */
+            deals?: number;
+            /** Format: int64 */
+            dealsInProgress?: number;
+        };
+        CampaignStateCountsView: {
+            /** Format: int64 */
+            draft?: number;
+            /** Format: int64 */
+            open?: number;
+            /** Format: int64 */
+            closed?: number;
+            /** Format: int64 */
+            completed?: number;
+            /** Format: int64 */
+            all?: number;
+        };
+        CampaignDetailView: {
+            campaign?: components["schemas"]["CampaignView"];
+            brand?: components["schemas"]["BrandProfileView"];
+            counts?: components["schemas"]["CampaignCountsView"];
+            myApplication?: unknown;
+            eligible?: boolean;
+            /** Format: int32 */
+            closesInDays?: number;
+            applyAs?: unknown;
         };
         UserPage: {
             items?: components["schemas"]["AdminUserRow"][];
@@ -850,6 +1043,52 @@ export interface operations {
             };
         };
     };
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CampaignRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CampaignView"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     mine_1: {
         parameters: {
             query?: never;
@@ -870,7 +1109,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -934,6 +1173,96 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CreatorRateCardView"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: {
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BrandCampaignListView"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CampaignRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CampaignView"];
+                };
+            };
+        };
+    };
+    publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CampaignView"];
+                };
+            };
+        };
+    };
+    close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CampaignView"];
                 };
             };
         };
@@ -1239,6 +1568,28 @@ export interface operations {
             };
         };
     };
+    closeAsAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CampaignView"];
+                };
+            };
+        };
+    };
     lists: {
         parameters: {
             query?: never;
@@ -1367,6 +1718,28 @@ export interface operations {
             };
         };
     };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CampaignDetailView"];
+                };
+            };
+        };
+    };
     byId: {
         parameters: {
             query?: never;
@@ -1389,7 +1762,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_2: {
         parameters: {
             query?: {
                 text?: string;
@@ -1415,7 +1788,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;

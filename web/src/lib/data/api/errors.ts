@@ -21,8 +21,9 @@ const STATUS_TO_DATA_CODE: Record<number, DataErrorCode> = {
 export function toDataError(error: unknown, status: number): DataError {
   const problem = asProblem(error);
   const code = problem.code ? (API_CODE_TO_DATA_CODE[problem.code] ?? (problem.code as DataErrorCode)) : (STATUS_TO_DATA_CODE[status] ?? "generic");
-  const field = Object.keys(problem.fields ?? {})[0];
-  return new DataError(code, field ? { field } : {});
+  const fields = Object.keys(problem.fields ?? {});
+  // `field` is the first refused field; `fields` lists them all (comma-separated) when there are several.
+  return new DataError(code, fields.length > 1 ? { field: fields[0], fields: fields.join(",") } : fields.length ? { field: fields[0] } : {});
 }
 
 interface Outcome<T> {

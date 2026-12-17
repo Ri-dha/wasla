@@ -182,12 +182,15 @@
     "errTitle": "Give the campaign a title.",
     "errBrief": "Write the brief before you publish.",
     "errPlatforms": "Choose at least one platform.",
-    "errTypes": "Choose at least one deliverable type.",
+    "errTypes": "Choose at least one deliverable type, and only types your platforms have: post, reel and story on Instagram; video on TikTok and YouTube.",
     "errBudget": "Enter both budget amounts in whole dinars, with \"from\" no higher than \"to\".",
     "errNiches": "Choose one to three niches.",
     "errFollowers": "Choose a minimum follower count.",
     "errDeadline": "Set the date applications close: today or later.",
-    "errContentDue": "Set the content due date: on or after the day applications close."
+    "errContentDue": "Set the content due date: on or after the day applications close.",
+    "lockedNote": "Creators have already seen this campaign, so its budget, platforms, deliverable types, niches, country and minimum followers can't change. You can still edit the text and move the dates later.",
+    "errLocked": "This can't change once the campaign is open. Reload the page to see the saved values.",
+    "errDateLater": "Once a campaign is open, its dates can only move later."
   },
   "brandApplicants": {
     "perCreator": "{budget} per creator",

@@ -12,11 +12,13 @@ export function NichePicker({
   niches,
   value,
   invalid,
+  disabled,
   onChange,
 }: {
   niches: ReferenceItem[];
   value: string[];
   invalid?: boolean;
+  disabled?: boolean;
   onChange: (next: string[]) => void;
 }) {
   const { t, locale } = useI18n();
@@ -40,6 +42,7 @@ export function NichePicker({
               type="button"
               className="btn btn-circle size-7 min-h-0 border-0 text-neutral-content btn-ghost btn-xs hover:bg-neutral-content/20"
               aria-label={t("brandEditor.nicheRemove", { niche: labelOf(nicheId) })}
+              disabled={disabled}
               onClick={() => onChange(value.filter((v) => v !== nicheId))}
             >
               <CloseIcon width={14} height={14} />
@@ -50,7 +53,7 @@ export function NichePicker({
           id={id}
           className="select h-9 min-h-9 w-auto min-w-36 flex-1 select-ghost"
           value=""
-          disabled={full || rest.length === 0}
+          disabled={disabled || full || rest.length === 0}
           aria-describedby={`${id}-hint`}
           onChange={(event) => event.target.value && onChange([...value, event.target.value])}
         >

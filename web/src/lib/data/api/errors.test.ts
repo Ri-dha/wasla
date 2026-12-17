@@ -20,6 +20,11 @@ describe("problem detail to DataError", () => {
     expect(error.details).toEqual({ field: "email" });
   });
 
+  it("lists every refused field when there are several, and names the field of any other code", () => {
+    expect(toDataError({ code: "validation_failed", fields: { brief: "x", platforms: "y" } }, 400).details).toEqual({ field: "brief", fields: "brief,platforms" });
+    expect(toDataError({ code: "invalid_state", fields: { budgetMin: "locked" } }, 409)).toMatchObject({ code: "invalid_state", details: { field: "budgetMin" } });
+  });
+
   it("falls back to the status when the answer has no problem detail", () => {
     expect(toDataError(undefined, 401).code).toBe("not_signed_in");
     expect(toDataError("", 403).code).toBe("not_allowed");

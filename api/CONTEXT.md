@@ -11,7 +11,7 @@ A modular monolith: one package per domain under `src/main/java/iq/wasla/`. Buil
 | `files` | live | upload and private download of PDF, JPEG and PNG files; `files` table (THE-37); logos and profile photos served to anyone at `/api/v1/public/files/{id}`, `FileService.requireOwnedFile` to attach a file by id (THE-13) |
 | `reference` | live | niches, industries, Iraqi cities, languages and countries with labels in three languages; `GET /api/v1/reference` and `ReferenceData` to check ids (THE-13 P-01) |
 | `profiles` | live | brand profiles, created at sign-up, `/api/v1/me/brand-profile` and `/api/v1/brands/{id}` (THE-13 P-02..P-03); creator profiles (`Creator*`): profile made at sign-up with a fixed public handle, `/me/creator-profile`, `/creators/{id}`, the rate card under `/me/rate-cards`, the public page `/public/creators/{handle}`, completeness (THE-13 P-05 to P-13) |
-| `campaigns` | not built | campaigns and applications (THE-14..THE-16) |
+| `campaigns` | partly live | live: the brand's side of campaigns: drafts, publish behind the `AccountGate`, edit, close, `/api/v1/me/campaigns`, `/api/v1/campaigns/{id}` for the owner and admins, the admin's close, `CampaignStateMachine` for every state move (THE-14); not built: creators browsing and applying (THE-15), applicants and invitations (THE-16, THE-17) |
 | `deals` | not built | deals, terms, deliverables, messages (THE-18, THE-19, THE-21) |
 | `payments` | not built | payment status tracking in IQD (THE-20) |
 | `notifications` | not built | in-app and email notifications (THE-22) |

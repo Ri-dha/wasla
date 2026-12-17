@@ -5,3 +5,6 @@ wasla:
     web-base-url: http://localhost:3000
     # No trusted proxies: X-Forwarded-For is ignored unless a test sets this.
     trusted-proxies: ""
+  jobs:
+    # No background run may interfere with a test; tests call the jobs themselves.
+    enabled: false
