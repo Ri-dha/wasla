@@ -347,6 +347,26 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
     if (!isDay(input.contentDueDate) || input.contentDueDate < input.applicationDeadline!) fail("validation", { field: "contentDueDate" });
   }
 
+  /** Once open, only the text changes and the two dates only move later: the API's rule. */
+  function checkOpenEdit(campaign: Campaign, input: CampaignInput) {
+    const same = (a: string[], b: string[]) => a.length === b.length && a.every((value) => b.includes(value));
+    const unchanged: [string, boolean][] = [
+      ["platforms", same(campaign.platforms, input.platforms)],
+      ["deliverableTypes", same(campaign.deliverableTypes, input.deliverableTypes)],
+      ["budgetMin", campaign.budgetMin === input.budgetMin],
+      ["budgetMax", campaign.budgetMax === input.budgetMax],
+      ["nicheIds", same(campaign.nicheIds, input.nicheIds)],
+      ["targetCountry", campaign.targetCountry === (input.targetCountry || "IQ")],
+      ["followerMin", campaign.followerMin === input.followerMin],
+    ];
+    const changed = unchanged.find(([, kept]) => !kept);
+    if (changed) fail("invalid_state", { field: changed[0] });
+    for (const field of ["applicationDeadline", "contentDueDate"] as const) {
+      const wanted = input[field];
+      if (!wanted || wanted < (campaign[field] ?? "")) fail("invalid_state", { field });
+    }
+  }
+
   const campaignFields = (input: CampaignInput) => ({
     title: input.title.trim(),
     summary: (input.summary ?? input.brief.split(/(?<=[.!?؟])\s/)[0] ?? "").trim().slice(0, 140),
@@ -886,7 +906,12 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
       update(campaignId, input) {
         const campaign = myCampaign(campaignId);
         if (campaign.state !== "draft" && campaign.state !== "open") fail("invalid_state", { state: campaign.state });
-        validateCampaign(input, campaign.state === "open");
+        validateCampaign(input, false);
+        if (campaign.state === "open") {
+          checkOpenEdit(campaign, input);
+          if (!input.brief.trim()) fail("validation", { field: "brief" });
+          if (input.contentDueDate! < input.applicationDeadline!) fail("validation", { field: "contentDueDate" });
+        }
         Object.assign(campaign, campaignFields(input));
         return campaign;
       },

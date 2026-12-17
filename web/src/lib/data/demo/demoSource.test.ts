@@ -265,6 +265,61 @@ describe("applying to a campaign", () => {
   });
 });
 
+describe("editing an open campaign (THE-14, PRD C1)", () => {
+  async function openCampaign() {
+    const { ds, as } = setup();
+    await as("sara");
+    const { campaign } = await ds.campaigns.get("camp-ramadan");
+    expect(campaign.state).toBe("open");
+    const { id, brandId, state, createdAt, publishedAt, closedAt, i18n, ...input } = campaign;
+    void [id, brandId, state, createdAt, publishedAt, closedAt, i18n];
+    return { ds, campaign, input };
+  }
+  const failure = async (call: Promise<unknown>) => call.then(() => null, (error: { code: string; details: Record<string, unknown> }) => ({ code: error.code, field: error.details.field }));
+
+  it("changes the text and moves the two dates later", async () => {
+    const { ds, campaign, input } = await openCampaign();
+    const saved = await ds.campaigns.update(campaign.id, {
+      ...input,
+      title: "A new title",
+      brief: "A new brief.",
+      requirements: ["One reel"],
+      applicationDeadline: addDays(campaign.applicationDeadline!, 2),
+      contentDueDate: addDays(campaign.contentDueDate!, 2),
+    });
+    expect(saved).toMatchObject({ state: "open", title: "A new title", brief: "A new brief.", requirements: ["One reel"] });
+    expect(saved.applicationDeadline).toBe(addDays(campaign.applicationDeadline!, 2));
+    expect(saved.budgetMin).toBe(campaign.budgetMin);
+  });
+
+  it("refuses a change to a locked field or an earlier date, naming the field", async () => {
+    const { ds, campaign, input } = await openCampaign();
+    const before = JSON.stringify(campaign);
+    const changes: Partial<typeof input>[] = [
+      { budgetMin: campaign.budgetMin! + 1000 },
+      { budgetMax: campaign.budgetMax! + 1000 },
+      { platforms: [...campaign.platforms, "youtube"] },
+      { deliverableTypes: [...campaign.deliverableTypes, "video"] },
+      { nicheIds: [] },
+      { targetCountry: "other" },
+      { followerMin: campaign.followerMin + 1000 },
+      { applicationDeadline: addDays(campaign.applicationDeadline!, -1) },
+      { contentDueDate: addDays(campaign.contentDueDate!, -1) },
+    ];
+    for (const change of changes) {
+      expect(await failure(ds.campaigns.update(campaign.id, { ...input, ...change })), Object.keys(change)[0]).toEqual({ code: "invalid_state", field: Object.keys(change)[0] });
+    }
+    expect(JSON.stringify((await ds.campaigns.get(campaign.id)).campaign)).toBe(before);
+  });
+
+  it("a draft still changes freely, and a closed campaign not at all", async () => {
+    const { ds, input } = await openCampaign();
+    const draft = await ds.campaigns.update("camp-university", { ...input, title: "Any terms", budgetMin: 1000, budgetMax: 2000, platforms: ["youtube"] });
+    expect(draft).toMatchObject({ state: "draft", budgetMin: 1000, platforms: ["youtube"] });
+    expect(await failure(ds.campaigns.update("camp-eid", input))).toMatchObject({ code: "invalid_state" });
+  });
+});
+
 describe("publishing a campaign", () => {
   it("needs a verified email and an approved account", async () => {
     const { ds } = setup();

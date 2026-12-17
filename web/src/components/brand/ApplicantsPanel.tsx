@@ -38,7 +38,7 @@ type Decision = "shortlist" | "unshortlist" | "accept" | "reject";
 
 /** One tab of a campaign's applicants: toolbar, table, the selected creator's pitch and paging. */
 export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campaign; tab: ApplicantTab; onChanged: () => void }) {
-  const { t, locale } = useI18n();
+  const { t, tError, locale } = useI18n();
   const format = useFormat();
   const reference = useReference();
   const router = useRouter();
@@ -250,6 +250,15 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
     invited: "brandApplicants.emptyInvitedBody",
     rejected: "brandApplicants.emptyRejectedBody",
   };
+  // Applications are not on the API yet: say so plainly instead of offering a search over nothing.
+  if (error?.code === "not_implemented") {
+    return (
+      <div role="status" className="alert alert-info alert-soft text-sm">
+        {tError("not_implemented")}
+      </div>
+    );
+  }
+
   const filtered = text.trim() !== "" || platform !== "";
   const selectedPitch = selected ? textOf(selected.application, "pitch", locale) : "";
 

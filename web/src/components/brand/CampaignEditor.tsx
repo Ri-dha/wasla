@@ -56,6 +56,8 @@ interface Draft {
 }
 
 const FOLLOWER_STEPS = [0, 10_000, 50_000, 100_000];
+/** The later of two `YYYY-MM-DD` days; an empty one loses. */
+const laterOf = (a: string, b: string) => (a > b ? a : b);
 
 const draftOf = (campaign: Campaign | null): Draft => ({
   title: campaign?.title ?? "",
@@ -78,6 +80,8 @@ const fieldMessage: Record<string, I18nKey> = {
   platforms: "brandEditor.errPlatforms",
   deliverableTypes: "brandEditor.errTypes",
   budget: "brandEditor.errBudget",
+  budgetMin: "brandEditor.errBudget",
+  budgetMax: "brandEditor.errBudget",
   nicheIds: "brandEditor.errNiches",
   followerMin: "brandEditor.errFollowers",
   applicationDeadline: "brandEditor.errDeadline",
@@ -199,9 +203,15 @@ function EditorForm({ initial }: { initial: Campaign | null }) {
   };
 
   const failure: DataError | null = publish.error ?? save.error;
-  const badField = failure?.code === "validation" ? String(failure.details.field ?? "") : "";
-  const invalid = (field: string) => (badField === field ? true : undefined);
-  const failureText = failure ? (fieldMessage[badField] ? t(fieldMessage[badField]) : tError(failure.code)) : null;
+  const aboutFields = failure?.code === "validation" || failure?.code === "invalid_state";
+  const badFields = aboutFields ? String(failure.details.fields ?? failure.details.field ?? "").split(",").filter(Boolean) : [];
+  const bad = (...fields: string[]) => fields.some((field) => badFields.includes(field));
+  const invalid = (...fields: string[]) => (bad(...fields) ? true : undefined);
+  const messageOf = (field: string) => {
+    if (failure?.code === "invalid_state") return t(field === "applicationDeadline" || field === "contentDueDate" ? "brandEditor.errDateLater" : "brandEditor.errLocked");
+    return fieldMessage[field] ? t(fieldMessage[field]) : tError("validation");
+  };
+  const failureTexts = failure ? (badFields.length ? [...new Set(badFields.map(messageOf))] : [tError(failure.code)]) : [];
 
   const user = account.data;
   const title = initial ? (isOpen ? t("pages.campaignEdit") : t("brandEditor.titleDraft")) : t("brandEditor.titleNew");
@@ -221,6 +231,11 @@ function EditorForm({ initial }: { initial: Campaign | null }) {
         breadcrumbs={[{ label: t("pages.brandCampaigns"), href: routes.campaigns(locale) }, { label: title }]}
       />
       <form className="flex flex-col gap-5" onSubmit={onPublish} noValidate>
+        {isOpen && (
+          <div role="note" className="alert alert-info alert-soft text-sm">
+            <span>{t("brandEditor.lockedNote")}</span>
+          </div>
+        )}
         <Section title={t("brandEditor.section1")}>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-title`}>{t("brandEditor.campaignTitle")}</Label>
@@ -246,14 +261,16 @@ function EditorForm({ initial }: { initial: Campaign | null }) {
         <Section title={t("brandEditor.section2")}>
           <CheckGroup
             legend={t("brandEditor.platforms")}
-            invalid={badField === "platforms"}
+            invalid={bad("platforms")}
+            disabled={isOpen}
             options={PLATFORMS.map((platform) => ({ id: platform, label: t(platformKey[platform]) }))}
             value={draft.platforms}
             onToggle={(platform) => set("platforms", toggle(draft.platforms, platform))}
           />
           <CheckGroup
             legend={t("brandEditor.types")}
-            invalid={badField === "deliverableTypes"}
+            invalid={bad("deliverableTypes")}
+            disabled={isOpen}
             options={DELIVERABLE_TYPES.map((type) => ({ id: type, label: t(typeKey[type]) }))}
             value={draft.deliverableTypes}
             onToggle={(type) => set("deliverableTypes", toggle(draft.deliverableTypes, type))}
@@ -268,7 +285,8 @@ function EditorForm({ initial }: { initial: Campaign | null }) {
                 autoComplete="off"
                 className="tabular-nums"
                 value={draft.budgetMin}
-                aria-invalid={invalid("budget")}
+                disabled={isOpen}
+                aria-invalid={invalid("budget", "budgetMin")}
                 aria-describedby={`${id}-budget-hint`}
                 onChange={(event) => set("budgetMin", groupDigits(digitsOf(event.target.value)))}
               />
@@ -282,7 +300,8 @@ function EditorForm({ initial }: { initial: Campaign | null }) {
                 autoComplete="off"
                 className="tabular-nums"
                 value={draft.budgetMax}
-                aria-invalid={invalid("budget")}
+                disabled={isOpen}
+                aria-invalid={invalid("budget", "budgetMax")}
                 aria-describedby={`${id}-budget-hint`}
                 onChange={(event) => set("budgetMax", groupDigits(digitsOf(event.target.value)))}
               />
@@ -294,11 +313,11 @@ function EditorForm({ initial }: { initial: Campaign | null }) {
         </Section>
 
         <Section title={t("brandEditor.section3")}>
-          <NichePicker niches={reference.lists?.niches ?? []} value={draft.nicheIds} invalid={badField === "nicheIds"} onChange={(next) => set("nicheIds", next)} />
+          <NichePicker niches={reference.lists?.niches ?? []} value={draft.nicheIds} invalid={bad("nicheIds")} disabled={isOpen} onChange={(next) => set("nicheIds", next)} />
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={`${id}-country`}>{t("brandEditor.targetCountry")}</Label>
-              <select id={`${id}-country`} className="select h-11 w-full" value={draft.targetCountry} onChange={(event) => set("targetCountry", event.target.value)}>
+              <select id={`${id}-country`} className="select h-11 w-full" value={draft.targetCountry} disabled={isOpen} onChange={(event) => set("targetCountry", event.target.value)}>
                 {!reference.lists && <option value={draft.targetCountry}>{t("common.loading")}</option>}
                 {countries.map((country) => (
                   <option key={country.id} value={country.id}>
@@ -313,6 +332,7 @@ function EditorForm({ initial }: { initial: Campaign | null }) {
                 id={`${id}-followers`}
                 className="select h-11 w-full"
                 value={draft.followerMin}
+                disabled={isOpen}
                 aria-invalid={invalid("followerMin")}
                 onChange={(event) => set("followerMin", Number(event.target.value))}
               >
@@ -334,7 +354,7 @@ function EditorForm({ initial }: { initial: Campaign | null }) {
               <Input
                 id={`${id}-deadline`}
                 type="date"
-                min={today()}
+                min={(isOpen && initial?.applicationDeadline) || today()}
                 value={draft.applicationDeadline}
                 aria-invalid={invalid("applicationDeadline")}
                 onChange={(event) => set("applicationDeadline", event.target.value)}
@@ -345,7 +365,7 @@ function EditorForm({ initial }: { initial: Campaign | null }) {
               <Input
                 id={`${id}-due`}
                 type="date"
-                min={draft.applicationDeadline || today()}
+                min={laterOf(draft.applicationDeadline || today(), (isOpen && initial?.contentDueDate) || "")}
                 value={draft.contentDueDate}
                 aria-invalid={invalid("contentDueDate")}
                 onChange={(event) => set("contentDueDate", event.target.value)}
@@ -354,10 +374,18 @@ function EditorForm({ initial }: { initial: Campaign | null }) {
           </div>
         </Section>
 
-        {failureText && (
+        {failureTexts.length > 0 && (
           <div role="alert" className="alert alert-error alert-soft text-sm">
             <WarningIcon className="flex-none" />
-            <span>{failureText}</span>
+            {failureTexts.length === 1 ? (
+              <span>{failureTexts[0]}</span>
+            ) : (
+              <ul className="list-disc space-y-1 ps-5">
+                {failureTexts.map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         {notice && (
@@ -457,20 +485,22 @@ function CheckGroup<T extends string>({
   options,
   value,
   invalid,
+  disabled,
   onToggle,
 }: {
   legend: string;
   options: { id: T; label: string }[];
   value: T[];
   invalid?: boolean;
+  disabled?: boolean;
   onToggle: (id: T) => void;
 }) {
   return (
-    <fieldset className="flex flex-col gap-1" aria-invalid={invalid || undefined}>
+    <fieldset className="flex flex-col gap-1" aria-invalid={invalid || undefined} disabled={disabled}>
       <legend className={`mb-1 text-sm font-medium ${invalid ? "text-error" : ""}`}>{legend}</legend>
       <div className="flex flex-wrap gap-x-5 gap-y-1">
         {options.map((option) => (
-          <label key={option.id} className="flex min-h-11 cursor-pointer items-center gap-2">
+          <label key={option.id} className={`flex min-h-11 items-center gap-2 ${disabled ? "" : "cursor-pointer"}`}>
             <input type="checkbox" className="checkbox checkbox-primary" checked={value.includes(option.id)} onChange={() => onToggle(option.id)} />
             {option.label}
           </label>
