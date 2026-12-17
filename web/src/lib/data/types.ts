@@ -1248,6 +1248,7 @@ export type DataErrorCode =
   | "file_not_found"
   | "storage_unavailable"
   | "user_not_found"
+  | "campaign_not_found"
   | "note_too_long"
   | "rate_limited"
   | "network"
