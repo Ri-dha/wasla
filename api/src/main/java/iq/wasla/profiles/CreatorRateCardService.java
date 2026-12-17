@@ -2,8 +2,6 @@ package iq.wasla.profiles;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import iq.wasla.common.security.CurrentUser;
@@ -20,12 +18,6 @@ class CreatorRateCardService {
 
     static final long MAX_PRICE = 1_000_000_000L;
     static final int MAX_QUANTITY = 20;
-
-    /** The formats each platform has, as the website offers them. */
-    static final Map<Platform, Set<DeliverableFormat>> FORMATS = Map.of(
-            Platform.INSTAGRAM, Set.of(DeliverableFormat.REEL, DeliverableFormat.STORY, DeliverableFormat.POST),
-            Platform.TIKTOK, Set.of(DeliverableFormat.VIDEO),
-            Platform.YOUTUBE, Set.of(DeliverableFormat.VIDEO));
 
     private final CreatorProfileRepository profiles;
     private final CreatorRateCardRepository rates;
@@ -98,7 +90,7 @@ class CreatorRateCardService {
         Platform platform = Platform.parse(request.platform())
                 .orElseThrow(() -> ApiException.invalidField("platform", "Choose Instagram, TikTok or YouTube"));
         DeliverableFormat format = DeliverableFormat.parse(request.format())
-                .filter(FORMATS.get(platform)::contains)
+                .filter(platform.formats()::contains)
                 .orElseThrow(() -> ApiException.invalidField("format", "Choose a format this platform has"));
         BigDecimal price = request.price();
         if (price == null || price.signum() <= 0 || price.stripTrailingZeros().scale() > 0

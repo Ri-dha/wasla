@@ -3,6 +3,8 @@ package iq.wasla.campaigns;
 import java.util.Locale;
 import java.util.Optional;
 
+import com.fasterxml.jackson.annotation.JsonValue;
+
 /** Must match the check constraint on campaigns.state. */
 public enum CampaignState {
     DRAFT,
@@ -15,6 +17,7 @@ public enum CampaignState {
         return next.ordinal() == ordinal() + 1;
     }
 
+    @JsonValue
     public String json() {
         return name().toLowerCase(Locale.ROOT);
     }
