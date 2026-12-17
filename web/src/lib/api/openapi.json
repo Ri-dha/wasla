@@ -64,6 +64,54 @@
         }
       }
     },
+    "/api/v1/me/brand-profile": {
+      "get": {
+        "tags": [
+          "brand-profile-controller"
+        ],
+        "operationId": "mine",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandProfileView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "brand-profile-controller"
+        ],
+        "operationId": "update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandProfileView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/files": {
       "post": {
         "tags": [
@@ -553,6 +601,36 @@
         }
       }
     },
+    "/api/v1/brands/{id}": {
+      "get": {
+        "tags": [
+          "brand-profile-controller"
+        ],
+        "operationId": "byId",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandProfileView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/users": {
       "get": {
         "tags": [
@@ -717,6 +795,83 @@
           },
           "url": {
             "type": "string"
+          }
+        }
+      },
+      "BrandProfileRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "logoFileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          },
+          "industryId": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "cityId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "BrandProfileView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "logo": {
+            "$ref": "#/components/schemas/FileView"
+          },
+          "website": {
+            "type": "string"
+          },
+          "industryId": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "cityId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
