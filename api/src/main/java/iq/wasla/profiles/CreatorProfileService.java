@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import iq.wasla.common.rls.RlsContext;
 import iq.wasla.common.security.CurrentUser;
@@ -38,6 +39,7 @@ public class CreatorProfileService {
     static final int MAX_NAME_LENGTH = 120;
     static final int MAX_BIO_LENGTH = 600;
     static final int MAX_NICHES = 3;
+    private static final Pattern HANDLE = Pattern.compile("[a-z0-9-]{3,40}");
 
     private final CreatorProfileRepository profiles;
     private final CreatorRateCardRepository rates;
@@ -112,6 +114,34 @@ public class CreatorProfileService {
             jdbc.update("update users set display_name = ?, updated_at = now() where id = ?", displayName, userId);
             return load(profile);
         }), null);
+    }
+
+    CreatorProfileView setPublicLink(CreatorPublicLinkRequest request) {
+        UUID userId = CurrentUser.id();
+        if (request == null || request.enabled() == null) {
+            throw ApiException.invalidField("enabled", "Say whether the public link is on or off");
+        }
+        return view(tx.execute(s -> {
+            CreatorProfile profile = profiles.findByUserId(userId).orElseThrow(CreatorProfileService::notFound);
+            profile.setPublicProfileEnabled(request.enabled());
+            return load(profile);
+        }), null);
+    }
+
+    /**
+     * PRD A6: the public page, for anyone. Read as system, after checking that the link is on and
+     * the account is active and approved; every other case answers like an unknown handle.
+     */
+    CreatorProfileView publicByHandle(String handle) {
+        if (handle == null || !HANDLE.matcher(handle).matches()) {
+            throw notFound();
+        }
+        return view(RlsContext.asSystem(tx, () -> profiles.findByPublicHandle(handle)
+                .filter(CreatorProfile::isPublicProfileEnabled)
+                .filter(profile -> Boolean.TRUE.equals(jdbc.queryForObject(
+                        "select app.is_visible_account(?)", Boolean.class, profile.getUserId())))
+                .map(this::load)
+                .orElseThrow(CreatorProfileService::notFound)), null);
     }
 
     private Loaded load(CreatorProfile profile) {
