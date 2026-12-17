@@ -93,21 +93,36 @@ public class FileService {
 
     /** The file and its bytes if the signed-in user owns it or is an admin; empty otherwise. */
     public Optional<Download> open(UUID id) {
-        Optional<StoredFile> file = files.findById(id).filter(FileService::mayRead);
-        if (file.isEmpty()) {
-            return Optional.empty();
-        }
+        return files.findById(id).filter(FileService::mayRead).flatMap(this::download);
+    }
+
+    /** A logo or profile photo, for anyone. The table's policy stays owner-or-admin, so the row is read as system. */
+    public Optional<Download> openPublic(UUID id) {
+        return RlsContext.asSystem(tx, () -> files.findByIdAndPurposeIn(id, FilePurpose.PUBLIC))
+                .flatMap(this::download);
+    }
+
+    /** The file a feature is about to attach: it must belong to {@code ownerId} and have {@code purpose}. */
+    public StoredFile requireOwnedFile(UUID fileId, UUID ownerId, FilePurpose purpose) {
+        Optional<StoredFile> file = fileId == null ? Optional.empty()
+                : RlsContext.asSystem(tx, () -> files.findById(fileId));
+        return file.filter(f -> f.getOwnerId().equals(ownerId) && f.getPurpose() == purpose)
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "file_not_allowed",
+                        "This file cannot be used here"));
+    }
+
+    private Optional<Download> download(StoredFile file) {
         Optional<StoredObject> object;
         try {
-            object = storage.get(file.get().getObjectKey());
+            object = storage.get(file.getObjectKey());
         } catch (StorageException e) {
-            log.error("Could not read object {}", file.get().getObjectKey(), e);
+            log.error("Could not read object {}", file.getObjectKey(), e);
             throw unavailable();
         }
         if (object.isEmpty()) {
-            log.error("File {} has no object {}", id, file.get().getObjectKey());
+            log.error("File {} has no object {}", file.getId(), file.getObjectKey());
         }
-        return object.map(o -> new Download(file.get(), o));
+        return object.map(o -> new Download(file, o));
     }
 
     public static ApiException tooLarge() {

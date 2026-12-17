@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -41,6 +42,7 @@ public class AuthService {
     private final AccessTokenIssuer accessTokens;
     private final AccountMailer mailer;
     private final AccountDocumentService documents;
+    private final List<AccountCreatedHook> accountCreatedHooks;
     private final RateLimiter rateLimiter;
     private final TransactionTemplate tx;
     private final WaslaSecurityProperties properties;
@@ -51,7 +53,7 @@ public class AuthService {
             EmailVerificationTokenRepository verificationTokens,
             PasswordResetTokenRepository passwordResetTokens, PasswordEncoder passwordEncoder,
             AccessTokenIssuer accessTokens, AccountMailer mailer, AccountDocumentService documents,
-            RateLimiter rateLimiter, TransactionTemplate tx, WaslaSecurityProperties properties, Clock clock) {
+            List<AccountCreatedHook> accountCreatedHooks, RateLimiter rateLimiter, TransactionTemplate tx, WaslaSecurityProperties properties, Clock clock) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.verificationTokens = verificationTokens;
@@ -60,6 +62,7 @@ public class AuthService {
         this.accessTokens = accessTokens;
         this.mailer = mailer;
         this.documents = documents;
+        this.accountCreatedHooks = accountCreatedHooks;
         this.rateLimiter = rateLimiter;
         this.tx = tx;
         this.properties = properties;
@@ -72,8 +75,9 @@ public class AuthService {
     }
 
     /**
-     * The user, the document and the tokens are written in one transaction, so a refused document
-     * or a taken email leaves no account, no file and no stored object behind.
+     * The user, the document, whatever the {@link AccountCreatedHook}s add and the tokens are written
+     * in one transaction, so a refused document, a failing hook or a taken email leaves no account,
+     * no file and no stored object behind.
      */
     public Session signup(SignupRequest request, MultipartFile document, String clientIp) {
         rateLimiter.check("signup:ip:" + clientIp, 10, Duration.ofHours(1));
@@ -96,10 +100,15 @@ public class AuthService {
                 User user = users.saveAndFlush(
                         new User(email, passwordHash, request.role(), request.displayName().strip(), locale));
                 documents.attach(user, document);
+                accountCreatedHooks.forEach(hook -> hook.onAccountCreated(user));
                 return new Created(user, issueRefreshToken(user.getId()), issueVerificationToken(user.getId()));
             });
         } catch (DataIntegrityViolationException e) {
-            throw emailTaken();
+            // Two sign-ups with one email at the same moment; a hook's own constraint is not this.
+            if (String.valueOf(e.getMostSpecificCause().getMessage()).contains("users_email_lower_key")) {
+                throw emailTaken();
+            }
+            throw e;
         }
         mailer.sendEmailVerification(created.user(), verificationLink(created.user(), created.verificationToken()));
         return session(created.user(), created.refreshToken());

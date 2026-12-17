@@ -228,6 +228,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/files/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["publicDownload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -394,6 +426,22 @@ export interface components {
         };
         RejectRequest: {
             note?: string;
+        };
+        ReferenceItem: {
+            id?: string;
+            label?: components["schemas"]["ReferenceLabel"];
+        };
+        ReferenceLabel: {
+            en?: string;
+            ar?: string;
+            ckb?: string;
+        };
+        ReferenceView: {
+            niches?: components["schemas"]["ReferenceItem"][];
+            industries?: components["schemas"]["ReferenceItem"][];
+            cities?: components["schemas"]["ReferenceItem"][];
+            languages?: components["schemas"]["ReferenceItem"][];
+            countries?: components["schemas"]["ReferenceItem"][];
         };
         UserPage: {
             items?: components["schemas"]["AdminUserRow"][];
@@ -759,6 +807,48 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AdminUserRow"];
+                };
+            };
+        };
+    };
+    lists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReferenceView"];
+                };
+            };
+        };
+    };
+    publicDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

@@ -6,6 +6,6 @@ public record FileView(UUID id, String name, String contentType, long size, Stri
 
     public static FileView of(StoredFile file) {
         return new FileView(file.getId(), file.getOriginalName(), file.getContentType(), file.getSizeBytes(),
-                "/api/v1/files/" + file.getId());
+                (file.getPurpose().isPublic() ? "/api/v1/public/files/" : "/api/v1/files/") + file.getId());
     }
 }

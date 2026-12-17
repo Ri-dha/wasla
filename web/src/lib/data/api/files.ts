@@ -11,7 +11,10 @@ export const files: Partial<DataSource["files"]> = {
   },
 };
 
-/** True for a file the API serves only to its owner or an admin, with the access token. */
+/**
+ * True for a file the API serves only to its owner or an admin, with the access token. Logos and
+ * profile photos live under /api/v1/public/files/ and load as plain URLs.
+ */
 export function needsToken(file: FileRef): boolean {
   return file.url.startsWith("/api/v1/files/");
 }
