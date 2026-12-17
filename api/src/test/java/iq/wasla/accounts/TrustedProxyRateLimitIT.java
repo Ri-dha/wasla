@@ -1,21 +1,20 @@
 package iq.wasla.accounts;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.UUID;
 
 import iq.wasla.IntegrationTest;
+import iq.wasla.Signups;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.RequestBuilder;
 
 /**
  * NFR-05 behind the production request path (browser, reverse proxy, Next.js, API): each
@@ -50,17 +49,15 @@ class TrustedProxyRateLimitIT extends IntegrationTest {
         mvc.perform(signup("198.51.100.67, " + REVERSE_PROXY)).andExpect(status().isCreated());
     }
 
-    private static MockHttpServletRequestBuilder signup(String forwardedFor) {
-        return post("/api/v1/auth/signup")
-                .contentType(MediaType.APPLICATION_JSON)
+    private static RequestBuilder signup(String forwardedFor) {
+        return Signups.signup("""
+                {"email":"user-%s@example.com","password":"correct horse battery","role":"BRAND","displayName":"Test"}
+                """.formatted(UUID.randomUUID()))
                 .header("X-Forwarded-For", forwardedFor)
                 .header("X-Forwarded-Proto", "https")
                 .with(r -> {
                     r.setRemoteAddr(NEXT_JS);
                     return r;
-                })
-                .content("""
-                        {"email":"user-%s@example.com","password":"correct horse battery","role":"BRAND","displayName":"Test"}
-                        """.formatted(UUID.randomUUID()));
+                });
     }
 }

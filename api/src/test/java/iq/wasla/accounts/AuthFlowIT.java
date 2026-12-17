@@ -1,14 +1,18 @@
 package iq.wasla.accounts;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -23,22 +27,30 @@ import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 
 import iq.wasla.IntegrationTest;
+import iq.wasla.Signups;
 import iq.wasla.common.rls.RlsContext;
+import iq.wasla.common.storage.StorageProperties;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import software.amazon.awssdk.services.s3.S3Client;
 
 /** FR-01, FR-02, NFR-05: sign-up, login, sessions, email verification and password reset end to end. */
 @AutoConfigureMockMvc
@@ -58,13 +70,23 @@ class AuthFlowIT extends IntegrationTest {
     @Autowired
     TransactionTemplate tx;
 
+    @Autowired
+    UserRepository users;
+
+    @Autowired
+    S3Client s3;
+
+    @Autowired
+    StorageProperties storageProperties;
+
     @Test
     void brandSignsUpAndReadsOwnAccount() throws Exception {
         String email = uniqueEmail();
-        MvcResult signup = mvc.perform(json(post("/api/v1/auth/signup"), signupBody(email, "BRAND")))
+        MvcResult signup = mvc.perform(signup(signupBody(email, "BRAND")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.user.role").value("BRAND"))
                 .andExpect(jsonPath("$.user.emailVerified").value(false))
+                .andExpect(jsonPath("$.user.reviewStatus").value("pending"))
                 .andExpect(jsonPath("$.user.locale").value("ar"))
                 .andReturn();
         assertRefreshCookie(signup);
@@ -78,7 +100,7 @@ class AuthFlowIT extends IntegrationTest {
     @Test
     void creatorLogsInWithEmailInAnyCase() throws Exception {
         String email = uniqueEmail();
-        mvc.perform(json(post("/api/v1/auth/signup"), signupBody(email, "CREATOR"))).andExpect(status().isCreated());
+        mvc.perform(signup(signupBody(email, "CREATOR"))).andExpect(status().isCreated());
 
         mvc.perform(json(post("/api/v1/auth/login"), loginBody(email.toUpperCase(), "wrong-password")))
                 .andExpect(status().isUnauthorized())
@@ -99,23 +121,22 @@ class AuthFlowIT extends IntegrationTest {
     @Test
     void duplicateEmailIsRejected() throws Exception {
         String email = uniqueEmail();
-        mvc.perform(json(post("/api/v1/auth/signup"), signupBody(email, "BRAND"))).andExpect(status().isCreated());
-        mvc.perform(json(post("/api/v1/auth/signup"), signupBody(email.toUpperCase(), "CREATOR")))
+        mvc.perform(signup(signupBody(email, "BRAND"))).andExpect(status().isCreated());
+        mvc.perform(signup(signupBody(email.toUpperCase(), "CREATOR")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("email_taken"));
     }
 
     @Test
     void adminCannotBeChosenAtSignUp() throws Exception {
-        mvc.perform(json(post("/api/v1/auth/signup"), signupBody(uniqueEmail(), "ADMIN")))
+        mvc.perform(signup(signupBody(uniqueEmail(), "ADMIN")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("role_not_allowed"));
     }
 
     @Test
     void invalidSignUpReportsFields() throws Exception {
-        mvc.perform(json(post("/api/v1/auth/signup"),
-                        "{\"email\":\"not-an-email\",\"password\":\"short\",\"role\":\"BRAND\",\"displayName\":\"\"}"))
+        mvc.perform(signup("{\"email\":\"not-an-email\",\"password\":\"short\",\"role\":\"BRAND\",\"displayName\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("validation_failed"))
                 .andExpect(jsonPath("$.fields.email").exists())
@@ -132,7 +153,7 @@ class AuthFlowIT extends IntegrationTest {
 
     @Test
     void refreshRotatesAndReuseRevokesEverySession() throws Exception {
-        MvcResult signup = mvc.perform(json(post("/api/v1/auth/signup"), signupBody(uniqueEmail(), "CREATOR")))
+        MvcResult signup = mvc.perform(signup(signupBody(uniqueEmail(), "CREATOR")))
                 .andExpect(status().isCreated()).andReturn();
         Cookie first = signup.getResponse().getCookie(AuthController.REFRESH_COOKIE);
 
@@ -157,7 +178,7 @@ class AuthFlowIT extends IntegrationTest {
      */
     @Test
     void concurrentRefreshesWithTheSameCookieSucceedExactlyOnce() throws Exception {
-        MvcResult signup = mvc.perform(json(post("/api/v1/auth/signup"), signupBody(uniqueEmail(), "BRAND")))
+        MvcResult signup = mvc.perform(signup(signupBody(uniqueEmail(), "BRAND")))
                 .andExpect(status().isCreated()).andReturn();
         Cookie cookie = signup.getResponse().getCookie(AuthController.REFRESH_COOKIE);
 
@@ -185,7 +206,7 @@ class AuthFlowIT extends IntegrationTest {
 
     @Test
     void logoutRevokesTheRefreshToken() throws Exception {
-        MvcResult signup = mvc.perform(json(post("/api/v1/auth/signup"), signupBody(uniqueEmail(), "BRAND")))
+        MvcResult signup = mvc.perform(signup(signupBody(uniqueEmail(), "BRAND")))
                 .andExpect(status().isCreated()).andReturn();
         Cookie cookie = signup.getResponse().getCookie(AuthController.REFRESH_COOKIE);
 
@@ -196,7 +217,7 @@ class AuthFlowIT extends IntegrationTest {
     @Test
     void verificationLinkVerifiesTheEmailOnce() throws Exception {
         String email = uniqueEmail();
-        MvcResult signup = mvc.perform(json(post("/api/v1/auth/signup"), signupBody(email, "CREATOR")))
+        MvcResult signup = mvc.perform(signup(signupBody(email, "CREATOR")))
                 .andExpect(status().isCreated()).andReturn();
 
         ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
@@ -233,10 +254,10 @@ class AuthFlowIT extends IntegrationTest {
     void signUpIsRateLimitedPerAddress() throws Exception {
         String ip = nextIp();
         for (int i = 0; i < 10; i++) {
-            mvc.perform(json(post("/api/v1/auth/signup"), signupBody(uniqueEmail(), "BRAND"), ip))
+            mvc.perform(signup(signupBody(uniqueEmail(), "BRAND"), ip))
                     .andExpect(status().isCreated());
         }
-        mvc.perform(json(post("/api/v1/auth/signup"), signupBody(uniqueEmail(), "BRAND"), ip))
+        mvc.perform(signup(signupBody(uniqueEmail(), "BRAND"), ip))
                 .andExpect(status().isTooManyRequests());
     }
 
@@ -244,7 +265,7 @@ class AuthFlowIT extends IntegrationTest {
     @Test
     void passwordResetReplacesThePasswordAndRevokesSessions() throws Exception {
         String email = uniqueEmail();
-        MvcResult signup = mvc.perform(json(post("/api/v1/auth/signup"), signupBody(email, "BRAND")))
+        MvcResult signup = mvc.perform(signup(signupBody(email, "BRAND")))
                 .andExpect(status().isCreated()).andReturn();
         Cookie oldCookie = signup.getResponse().getCookie(AuthController.REFRESH_COOKIE);
 
@@ -280,7 +301,7 @@ class AuthFlowIT extends IntegrationTest {
     @Test
     void passwordResetTokenWorksOnce() throws Exception {
         String email = uniqueEmail();
-        mvc.perform(json(post("/api/v1/auth/signup"), signupBody(email, "CREATOR"))).andExpect(status().isCreated());
+        mvc.perform(signup(signupBody(email, "CREATOR"))).andExpect(status().isCreated());
         mvc.perform(json(post("/api/v1/auth/forgot-password"), emailBody(email))).andExpect(status().isAccepted());
         String token = mailedResetToken();
 
@@ -300,7 +321,7 @@ class AuthFlowIT extends IntegrationTest {
     @Test
     void expiredOrUnknownPasswordResetTokenFails() throws Exception {
         String email = uniqueEmail();
-        mvc.perform(json(post("/api/v1/auth/signup"), signupBody(email, "BRAND"))).andExpect(status().isCreated());
+        mvc.perform(signup(signupBody(email, "BRAND"))).andExpect(status().isCreated());
         mvc.perform(json(post("/api/v1/auth/forgot-password"), emailBody(email))).andExpect(status().isAccepted());
         String token = mailedResetToken();
 
@@ -335,7 +356,7 @@ class AuthFlowIT extends IntegrationTest {
     @Test
     void suspendedUserCannotResetThePassword() throws Exception {
         String email = uniqueEmail();
-        mvc.perform(json(post("/api/v1/auth/signup"), signupBody(email, "CREATOR"))).andExpect(status().isCreated());
+        mvc.perform(signup(signupBody(email, "CREATOR"))).andExpect(status().isCreated());
         mvc.perform(json(post("/api/v1/auth/forgot-password"), emailBody(email))).andExpect(status().isAccepted());
         String token = mailedResetToken();
 
@@ -374,6 +395,178 @@ class AuthFlowIT extends IntegrationTest {
                 .andExpect(jsonPath("$.code").value("rate_limited"));
     }
 
+    @Test
+    @DisplayName("FR-02: sign-up without a document is rejected and creates no user")
+    void signUpWithoutADocumentIsRejectedAndCreatesNoUser() throws Exception {
+        String email = uniqueEmail();
+
+        mvc.perform(Signups.withoutDocument(signupBody(email, "BRAND")).with(fromIp(nextIp())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("document_required"));
+        mvc.perform(Signups.withoutDocument(signupBody(email, "BRAND"))
+                        .file(new MockMultipartFile("document", "empty.pdf", "application/pdf", new byte[0]))
+                        .with(fromIp(nextIp())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("document_required"));
+
+        assertThat(userCount(email)).isZero();
+    }
+
+    @Test
+    @DisplayName("FR-02: a new account is in review and its document is readable through /me/document")
+    void signUpStartsInReviewAndTheDocumentIsReadable() throws Exception {
+        MvcResult signup = mvc.perform(signup(signupBody(uniqueEmail(), "BRAND")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.reviewStatus").value("pending"))
+                .andReturn();
+        String userId = JsonPath.read(signup.getResponse().getContentAsString(), "$.user.id");
+
+        mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, bearer(signup)))
+                .andExpect(jsonPath("$.reviewStatus").value("pending"));
+        MvcResult document = mvc.perform(get("/api/v1/me/document").header(HttpHeaders.AUTHORIZATION, bearer(signup)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.userId").value(userId))
+                .andExpect(jsonPath("$.kind").value("TRADE_LICENCE"))
+                .andExpect(jsonPath("$.decision").value("pending"))
+                .andExpect(jsonPath("$.note").value(nullValue()))
+                .andExpect(jsonPath("$.uploadedAt").isNotEmpty())
+                .andExpect(jsonPath("$.decidedAt").value(nullValue()))
+                .andExpect(jsonPath("$.file.name").value("document.pdf"))
+                .andExpect(jsonPath("$.file.contentType").value("application/pdf"))
+                .andExpect(jsonPath("$.file.size").value(Signups.PDF.length))
+                .andReturn();
+        String url = JsonPath.read(document.getResponse().getContentAsString(), "$.file.url");
+        mvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, bearer(signup)))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(Signups.PDF));
+
+        MvcResult creator = mvc.perform(signup(signupBody(uniqueEmail(), "CREATOR")))
+                .andExpect(status().isCreated()).andReturn();
+        mvc.perform(get("/api/v1/me/document").header(HttpHeaders.AUTHORIZATION, bearer(creator)))
+                .andExpect(jsonPath("$.kind").value("NATIONAL_ID"));
+        // NFR-03: one user's token does not open another user's document.
+        mvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, bearer(creator))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("FR-02: a document that is not a PDF, JPEG or PNG is rejected and creates no user")
+    void wrongTypeDocumentIsRejectedAndCreatesNoUser() throws Exception {
+        String email = uniqueEmail();
+        int filesBefore = fileCount();
+
+        mvc.perform(Signups.withoutDocument(signupBody(email, "CREATOR"))
+                        .file(new MockMultipartFile("document", "id.png", "image/png",
+                                "<html>not an image</html>".getBytes(StandardCharsets.US_ASCII)))
+                        .with(fromIp(nextIp())))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.code").value("file_type_not_allowed"));
+
+        assertThat(userCount(email)).isZero();
+        assertThat(fileCount()).isEqualTo(filesBefore);
+    }
+
+    @Test
+    @DisplayName("FR-02: a taken email stores no file and no object")
+    void duplicateEmailLeavesNoFileBehind() throws Exception {
+        String email = uniqueEmail();
+        mvc.perform(signup(signupBody(email, "BRAND"))).andExpect(status().isCreated());
+        int filesBefore = fileCount();
+        int objectsBefore = objectCount();
+
+        mvc.perform(signup(signupBody(email, "BRAND"))).andExpect(status().isConflict());
+
+        assertThat(fileCount()).isEqualTo(filesBefore);
+        assertThat(objectCount()).isEqualTo(objectsBefore);
+        assertThat(userCount(email)).isOne();
+    }
+
+    @Test
+    @DisplayName("FR-02: a document can be replaced only after a rejection, and that puts the account back in review")
+    void documentIsReplacedAfterARejection() throws Exception {
+        String email = uniqueEmail();
+        MvcResult signup = mvc.perform(signup(signupBody(email, "CREATOR"))).andExpect(status().isCreated()).andReturn();
+        String auth = bearer(signup);
+
+        mvc.perform(replaceDocument(auth)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("document_already_submitted"));
+
+        RlsContext.asSystem(tx, () -> {
+            jdbc.update("update account_documents set decision = 'REJECTED', note = 'The photo is blurry', "
+                    + "decided_at = now() where user_id = (select id from users where email = ?)", email);
+            jdbc.update("update users set review_status = 'REJECTED' where email = ?", email);
+        });
+        mvc.perform(get("/api/v1/me/document").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(jsonPath("$.decision").value("rejected"))
+                .andExpect(jsonPath("$.note").value("The photo is blurry"))
+                .andExpect(jsonPath("$.decidedAt").isNotEmpty());
+
+        mvc.perform(multipart(HttpMethod.PUT, "/api/v1/me/document").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("document_required"));
+        mvc.perform(replaceDocument(auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.kind").value("NATIONAL_ID"))
+                .andExpect(jsonPath("$.decision").value("pending"))
+                .andExpect(jsonPath("$.note").value(nullValue()))
+                .andExpect(jsonPath("$.file.contentType").value("image/png"));
+
+        mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(jsonPath("$.reviewStatus").value("pending"));
+        mvc.perform(get("/api/v1/me/document").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(jsonPath("$.decision").value("pending"));
+        Integer history = RlsContext.asSystem(tx, () -> jdbc.queryForObject(
+                "select count(*) from account_documents where user_id = (select id from users where email = ?)",
+                Integer.class, email));
+        assertThat(history).isEqualTo(2);
+        mvc.perform(replaceDocument(auth)).andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("FR-02: an account from before the review has no document and may send its first one")
+    void accountWithoutADocumentSendsItsFirst() throws Exception {
+        String email = uniqueEmail();
+        RlsContext.asSystem(tx, () -> {
+            User user = users.save(new User(email, "{noop}correct horse battery", UserRole.BRAND, "Old brand", UiLocale.en));
+            user.review(ReviewStatus.APPROVED);
+        });
+        MvcResult login = mvc.perform(json(post("/api/v1/auth/login"), loginBody(email, "correct horse battery")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.reviewStatus").value("approved"))
+                .andReturn();
+        String auth = bearer(login);
+
+        mvc.perform(get("/api/v1/me/document").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("document_not_found"));
+        mvc.perform(replaceDocument(auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.kind").value("TRADE_LICENCE"));
+        mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(jsonPath("$.reviewStatus").value("pending"));
+    }
+
+    private static RequestBuilder replaceDocument(String auth) {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R'};
+        return multipart(HttpMethod.PUT, "/api/v1/me/document")
+                .file(new MockMultipartFile("document", "id.png", "image/png", png))
+                .header(HttpHeaders.AUTHORIZATION, auth);
+    }
+
+    private int userCount(String email) {
+        return RlsContext.asSystem(tx,
+                () -> jdbc.queryForObject("select count(*) from users where email = ?", Integer.class, email));
+    }
+
+    private int fileCount() {
+        return RlsContext.asSystem(tx, () -> jdbc.queryForObject("select count(*) from files", Integer.class));
+    }
+
+    private int objectCount() {
+        return s3.listObjectsV2Paginator(b -> b.bucket(storageProperties.bucket()).prefix("account_document/"))
+                .contents().stream().mapToInt(o -> 1).sum();
+    }
+
     /** The token from the one reset link mailed in this test. */
     private String mailedResetToken() {
         ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
@@ -400,11 +593,22 @@ class AuthFlowIT extends IntegrationTest {
 
     /** Each request comes from its own address unless a test pins one, so limits do not leak between tests. */
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body, String ip) {
-        RequestPostProcessor fromIp = (MockHttpServletRequest r) -> {
+        return request.contentType(MediaType.APPLICATION_JSON).content(body).with(fromIp(ip));
+    }
+
+    private RequestBuilder signup(String body) {
+        return signup(body, nextIp());
+    }
+
+    private RequestBuilder signup(String body, String ip) {
+        return Signups.signup(body).with(fromIp(ip));
+    }
+
+    private static RequestPostProcessor fromIp(String ip) {
+        return (MockHttpServletRequest r) -> {
             r.setRemoteAddr(ip);
             return r;
         };
-        return request.contentType(MediaType.APPLICATION_JSON).content(body).with(fromIp);
     }
 
     private static String nextIp() {

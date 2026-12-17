@@ -6,7 +6,7 @@ A modular monolith: one package per domain under `src/main/java/iq/wasla/`. Buil
 
 | Package | State | What it is |
 |---|---|---|
-| `accounts` | live | sign-up, login, JWT + refresh cookie, email verification (THE-10) |
+| `accounts` | live | sign-up with the review document, login, JWT + refresh cookie, email verification (THE-10); review status, `account_documents`, `/me/document` and the `AccountGate` for publish and apply (THE-37) |
 | `common` | live | RLS transaction manager, security, rate limiting, logging, API errors, mail sender (`common/mail`), object storage client for SeaweedFS (`common/storage`) |
 | `files` | live | upload and private download of PDF, JPEG and PNG files; `files` table (THE-37) |
 | `profiles` | not built | brand and creator profiles, rate cards (THE-13) |
@@ -14,7 +14,7 @@ A modular monolith: one package per domain under `src/main/java/iq/wasla/`. Buil
 | `deals` | not built | deals, terms, deliverables, messages (THE-18, THE-19, THE-21) |
 | `payments` | not built | payment status tracking in IQD (THE-20) |
 | `notifications` | not built | in-app and email notifications (THE-22) |
-| `admin` | not built | users, deals, disputes (THE-23) |
+| `admin` | partly live | live: users list, document approve and reject, suspend and lift under `/api/v1/admin/users` (THE-37); not built: overview, deals, disputes (THE-23) |
 | `stats` | not built | platform connections and daily snapshots (THE-24..THE-28) |
 
 "Not built" packages hold only a `package-info.java` that marks the boundary. Don't call into them or treat them as existing behaviour.

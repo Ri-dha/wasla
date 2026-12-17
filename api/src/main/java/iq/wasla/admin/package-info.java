@@ -1,6 +1,5 @@
 /**
- * Admin panel: users, deals and disputes (THE-23).
- *
- * <p>Not built yet: this package marks the module boundary in the modular monolith.
+ * Admin panel. Live: users and account review (THE-37). Not built yet: the overview, deals and
+ * disputes (THE-23).
  */
 package iq.wasla.admin;
