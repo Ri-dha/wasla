@@ -25,6 +25,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleApiException(ApiException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.status(), ex.getMessage());
         problem.setProperty("code", ex.code());
+        if (ex.field() != null) {
+            problem.setProperty("fields", Map.of(ex.field(), ex.getMessage()));
+        }
         return problem;
     }
 
