@@ -42,6 +42,11 @@ class MyCampaignsController {
         service.delete(campaignId(id));
     }
 
+    @PostMapping("/{id}/publish")
+    CampaignView publish(@PathVariable String id) {
+        return service.publish(campaignId(id));
+    }
+
     static UUID campaignId(String id) {
         try {
             return UUID.fromString(id);

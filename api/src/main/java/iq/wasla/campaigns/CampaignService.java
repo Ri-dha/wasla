@@ -2,8 +2,10 @@ package iq.wasla.campaigns;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 
+import iq.wasla.accounts.AccountGate;
 import iq.wasla.campaigns.CampaignRules.Checked;
 import iq.wasla.common.security.CurrentUser;
 import iq.wasla.common.web.ApiException;
@@ -22,14 +24,18 @@ class CampaignService {
     private final CampaignRepository campaigns;
     private final BrandProfileRepository brandProfiles;
     private final ReferenceData reference;
+    private final AccountGate gate;
+    private final CampaignStateMachine states;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     CampaignService(CampaignRepository campaigns, BrandProfileRepository brandProfiles, ReferenceData reference,
-            TransactionTemplate tx, Clock clock) {
+            AccountGate gate, CampaignStateMachine states, TransactionTemplate tx, Clock clock) {
         this.campaigns = campaigns;
         this.brandProfiles = brandProfiles;
         this.reference = reference;
+        this.gate = gate;
+        this.states = states;
         this.tx = tx;
         this.clock = clock;
     }
@@ -63,6 +69,23 @@ class CampaignService {
                 throw invalidState("Only a draft can be deleted");
             }
             campaigns.delete(campaign);
+        });
+    }
+
+    /** FR-02, FR-08: a verified, approved account publishes a draft that has every C1 field. */
+    CampaignView publish(UUID id) {
+        return tx.execute(s -> {
+            Campaign campaign = mine(id);
+            gate.requireVerifiedAndApproved(CurrentUser.id());
+            if (campaign.getState() != CampaignState.DRAFT) {
+                throw invalidState("Only a draft can be published");
+            }
+            Map<String, String> missing = CampaignRules.missingToPublish(campaign, CampaignRules.today(clock));
+            if (!missing.isEmpty()) {
+                throw ApiException.invalidFields(missing);
+            }
+            states.move(campaign, CampaignState.OPEN, "published");
+            return CampaignView.of(campaigns.saveAndFlush(campaign));
         });
     }
 
