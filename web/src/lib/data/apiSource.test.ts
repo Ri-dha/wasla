@@ -152,3 +152,79 @@ describe("profiles", () => {
     expect(await codeOf(apiSource.profiles.submitDocument(new Blob(["x"])))).toBe("document_already_submitted");
   });
 });
+
+describe("admin", () => {
+  it("listUsers sends the filters and paging as query parameters and maps the page", async () => {
+    answerWith(200, { items: [adminRow], page: 2, pageSize: 6, total: 7, pageCount: 2 });
+    const page = await apiSource.admin.listUsers({ text: "noor", role: "BRAND", status: "needs_review", page: 2 });
+    const { method, path, query, request } = sent();
+    expect([method, path]).toEqual(["GET", "/api/v1/admin/users"]);
+    expect(query).toEqual({ text: "noor", role: "BRAND", status: "needs_review", page: "2" });
+    expect(request.headers.get("Authorization")).toBe("Bearer token-1");
+    expect(page).toMatchObject({ page: 2, pageSize: 6, total: 7, pageCount: 2 });
+    expect(page.items[0]).toMatchObject({ name: "Noor", image: null, hasConnectedAccount: null, user: { id: USER_ID, status: "active", createdAt: "2026-12-16T08:00:00Z", brandId: null }, document: { id: "d-1", file: fileView } });
+  });
+
+  it("listUsers sends no query when there are no filters", async () => {
+    answerWith(200, { items: [], page: 1, pageSize: 6, total: 0, pageCount: 0 });
+    expect((await apiSource.admin.listUsers()).items).toEqual([]);
+    expect(sent().query).toEqual({});
+  });
+
+  it("getUser reads one row; getDocument takes the document from it", async () => {
+    answerWith(200, adminRow);
+    expect((await apiSource.admin.getUser(USER_ID)).user.email).toBe("brand@example.com");
+    expect([sent().method, sent().path]).toEqual(["GET", `/api/v1/admin/users/${USER_ID}`]);
+    fetchMock.mockClear();
+    expect((await apiSource.admin.getDocument(USER_ID))?.id).toBe("d-1");
+    expect(sent().path).toBe(`/api/v1/admin/users/${USER_ID}`);
+    answerWith(200, { ...adminRow, document: null });
+    expect(await apiSource.admin.getDocument(USER_ID)).toBeNull();
+  });
+
+  it("getUser reports user_not_found", async () => {
+    answerWith(404, { code: "user_not_found" });
+    expect(await codeOf(apiSource.admin.getUser(USER_ID))).toBe("user_not_found");
+  });
+
+  it("approveDocument posts by user id and returns the whole row", async () => {
+    answerWith(200, { ...adminRow, user: { ...adminRow.user, reviewStatus: "approved" }, document: { ...documentView, decision: "approved" } });
+    const row = await apiSource.admin.approveDocument(USER_ID);
+    const { method, path, request } = sent();
+    expect([method, path]).toEqual(["POST", `/api/v1/admin/users/${USER_ID}/document/approve`]);
+    expect(request.headers.get("Authorization")).toBe("Bearer token-1");
+    expect([row.user.reviewStatus, row.document?.decision]).toEqual(["approved", "approved"]);
+  });
+
+  it("rejectDocument posts the note as JSON", async () => {
+    answerWith(200, { ...adminRow, document: { ...documentView, decision: "rejected", note: "Blurry" } });
+    const row = await apiSource.admin.rejectDocument(USER_ID, "Blurry");
+    const { method, path, request } = sent();
+    expect([method, path]).toEqual(["POST", `/api/v1/admin/users/${USER_ID}/document/reject`]);
+    expect(request.headers.get("Content-Type")).toBe("application/json");
+    expect(await request.json()).toEqual({ note: "Blurry" });
+    expect(row.document).toMatchObject({ decision: "rejected", note: "Blurry" });
+  });
+
+  it("rejectDocument reports note_required and note_too_long", async () => {
+    answerWith(400, { code: "note_required" });
+    expect(await codeOf(apiSource.admin.rejectDocument(USER_ID, " "))).toBe("note_required");
+    answerWith(400, { code: "note_too_long" });
+    expect(await codeOf(apiSource.admin.rejectDocument(USER_ID, "x".repeat(1001)))).toBe("note_too_long");
+  });
+
+  it("suspendUser and liftSuspension post by user id and return the row", async () => {
+    answerWith(200, { ...adminRow, user: { ...adminRow.user, status: "suspended" } });
+    expect((await apiSource.admin.suspendUser(USER_ID)).user.status).toBe("suspended");
+    expect([sent().method, sent().path]).toEqual(["POST", `/api/v1/admin/users/${USER_ID}/suspend`]);
+    fetchMock.mockClear();
+    answerWith(200, adminRow);
+    expect((await apiSource.admin.liftSuspension(USER_ID)).user.status).toBe("active");
+    expect([sent().method, sent().path]).toEqual(["POST", `/api/v1/admin/users/${USER_ID}/lift-suspension`]);
+  });
+
+  it("suspendUser reports not_allowed for the admin's own account or another admin", async () => {
+    answerWith(403, { code: "not_allowed" });
+    expect(await codeOf(apiSource.admin.suspendUser(USER_ID))).toBe("not_allowed");
+  });
+});

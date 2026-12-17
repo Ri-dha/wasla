@@ -1,3 +1,4 @@
+import { admin } from "./api/admin";
 import { files } from "./api/files";
 import { profiles } from "./api/profiles";
 import { session } from "./api/session";
@@ -11,6 +12,7 @@ const implemented: { [Group in keyof DataSource]?: Partial<DataSource[Group]> } 
   session,
   files,
   profiles,
+  admin,
 };
 
 const notImplemented = () => Promise.reject(new DataError("not_implemented"));
