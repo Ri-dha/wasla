@@ -25,6 +25,7 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
   const crumbs = [{ label: t("nav.campaigns"), href: routes.campaigns(locale) }];
 
   if (!data) {
+    const missing = error?.code === "not_found" || error?.code === "campaign_not_found";
     return (
       <PageContainer>
         <PageHeader title={t("pages.campaignDetail")} breadcrumbs={[...crumbs, { label: t("pages.campaignDetail") }]} />
@@ -32,8 +33,8 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
           <LoadingBlocks />
         ) : (
           <EmptyState
-            title={error?.code === "not_found" ? t("creatorCampaign.notFoundTitle") : tError(error?.code)}
-            description={error?.code === "not_found" ? t("creatorCampaign.notFoundBody") : undefined}
+            title={missing ? t("creatorCampaign.notFoundTitle") : tError(error?.code)}
+            description={missing ? t("creatorCampaign.notFoundBody") : undefined}
             action={
               <Link href={routes.campaigns(locale)} className={buttonVariants({ variant: "outline" })}>
                 {t("creatorCampaign.browseOthers")}
@@ -92,7 +93,7 @@ function Brief({ detail }: { detail: CampaignDetailData }) {
                 items={[
                   brandName,
                   reference.label("industries", brand.industryId),
-                  [reference.label("cities", brand.cityId), reference.label("countries", brand.country)].join(separator),
+                  [reference.label("cities", brand.cityId), reference.label("countries", brand.country)].filter(Boolean).join(separator),
                   siteHref && (
                     <a href={siteHref} target="_blank" rel="noreferrer" className="link" dir="ltr">
                       {site.replace(/^https?:\/\//, "")}

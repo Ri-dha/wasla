@@ -214,6 +214,14 @@ export function MyApplications() {
                             </Button>
                           );
                         }
+                        if (state === "withdrawn" && row.campaign.state === "open") {
+                          return (
+                            <Link href={routes.campaign(locale, row.campaign.id)} className={buttonVariants({ variant: "ghost", size: "sm", className: "whitespace-nowrap" })}>
+                              {t("creatorCampaign.applyAgain")}
+                              <span className="sr-only">{textOf(row.campaign, "title", locale)}</span>
+                            </Link>
+                          );
+                        }
                         return null;
                       },
                     },

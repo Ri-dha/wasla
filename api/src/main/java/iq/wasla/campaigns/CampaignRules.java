@@ -184,7 +184,7 @@ final class CampaignRules {
         return ids.stream().allMatch(id -> items.stream().anyMatch(item -> item.id().equals(id)));
     }
 
-    private static Optional<Long> amount(BigDecimal value, long min, long max) {
+    static Optional<Long> amount(BigDecimal value, long min, long max) {
         if (value == null || value.stripTrailingZeros().scale() > 0
                 || value.compareTo(BigDecimal.valueOf(min)) < 0 || value.compareTo(BigDecimal.valueOf(max)) > 0) {
             return Optional.empty();

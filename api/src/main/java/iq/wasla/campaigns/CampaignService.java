@@ -16,13 +16,14 @@ import iq.wasla.profiles.BrandProfile;
 import iq.wasla.profiles.BrandProfileDtos.BrandProfileView;
 import iq.wasla.profiles.BrandProfileRepository;
 import iq.wasla.profiles.BrandProfileService;
+import iq.wasla.profiles.CreatorProfileService;
 import iq.wasla.reference.ReferenceData;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** PRD C1, C2, FR-08, FR-09: the brand's side of campaigns. */
+/** PRD C1, C2, FR-08, FR-09: the brand's side of campaigns, and one campaign as each role sees it. */
 @Service
 class CampaignService {
 
@@ -32,18 +33,22 @@ class CampaignService {
     private final ReferenceData reference;
     private final AccountGate gate;
     private final CampaignStateMachine states;
+    private final ApplicationService applications;
+    private final CreatorProfileService creators;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     CampaignService(CampaignRepository campaigns, BrandProfileRepository brandProfiles, BrandProfileService brands,
-            ReferenceData reference, AccountGate gate, CampaignStateMachine states, TransactionTemplate tx,
-            Clock clock) {
+            ReferenceData reference, AccountGate gate, CampaignStateMachine states, ApplicationService applications,
+            CreatorProfileService creators, TransactionTemplate tx, Clock clock) {
         this.campaigns = campaigns;
         this.brandProfiles = brandProfiles;
         this.brands = brands;
         this.reference = reference;
         this.gate = gate;
         this.states = states;
+        this.applications = applications;
+        this.creators = creators;
         this.tx = tx;
         this.clock = clock;
     }
@@ -127,20 +132,35 @@ class CampaignService {
         });
     }
 
-    CampaignDetailView detail(UUID id, boolean admin) {
+    /** The owner and admins get the counts; a creator who may see the campaign gets their own side of it. */
+    CampaignDetailView detail(UUID id, boolean admin, boolean creator) {
         UUID userId = CurrentUser.id();
-        CampaignView campaign = tx.execute(s -> {
+        record Loaded(CampaignView campaign, boolean owner, ApplicationService.CreatorSide creatorSide, Integer closesInDays) {
+        }
+        Loaded loaded = tx.execute(s -> {
             Campaign found = campaigns.findById(id).orElseThrow(CampaignService::notFound);
             boolean owner = brandProfiles.findByUserId(userId)
                     .filter(profile -> profile.getId().equals(found.getBrandProfileId())).isPresent();
-            // Row-level security already lets a creator read an open campaign; THE-15 opens this door.
-            if (!owner && !admin) {
+            // Row-level security lets a creator read exactly the campaigns they may see: open ones of
+            // visible brands and those they have an application on. Another brand gets nothing here.
+            if (!owner && !admin && !creator) {
                 throw notFound();
             }
-            return CampaignView.of(found);
+            return new Loaded(CampaignView.of(found), owner,
+                    owner || admin ? null : applications.creatorSide(found),
+                    owner || admin ? null : CampaignBrowseService.closesInDays(found.getApplicationDeadline(),
+                            CampaignRules.today(clock)));
         });
-        BrandProfileView brand = admin ? brands.byId(campaign.brandId(), true) : brands.mine(userId);
-        return CampaignDetailView.forOwnerOrAdmin(campaign, brand);
+        CampaignView campaign = loaded.campaign();
+        if (loaded.creatorSide() == null) {
+            BrandProfileView brand = admin ? brands.byId(campaign.brandId(), true) : brands.mine(userId);
+            return CampaignDetailView.forOwnerOrAdmin(campaign, brand);
+        }
+        ApplicationService.CreatorSide side = loaded.creatorSide();
+        // A creator with an application keeps the page, brand included, even if the brand is suspended later.
+        return new CampaignDetailView(campaign, brands.byId(campaign.brandId(), true), null, side.myApplication(),
+                ApplicationService.ELIGIBLE, loaded.closesInDays(),
+                new ApplyAsView(creators.myRef(), List.of(), side.suggestedRate(), side.blockedBy()));
     }
 
     private static long count(List<Campaign> campaigns, CampaignState state) {

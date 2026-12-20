@@ -184,9 +184,86 @@ describe("campaigns.deleteDraft (THE-14 C-07, FR-08)", () => {
   });
 });
 
-describe("campaigns.browse", () => {
-  it("is not on the API yet (THE-15)", async () => {
-    await expect(apiSource.campaigns.browse()).rejects.toMatchObject({ code: "not_implemented" });
-    expect(fetchMock).not.toHaveBeenCalled();
+const brandRef = { id: "b-1", userId: "u-1", name: "Zain Cafe", logo: null, cityId: "baghdad", industryId: "food_drink", website: "" };
+const applicationView = { id: "a-1", campaignId: "c-1", creatorId: "cr-1", state: "applied", origin: "application", pitch: "I film food.", proposedPrice: 250_000, createdAt: "2026-12-18T09:00:00Z", decidedAt: null, seenByBrand: false, dealId: null };
+
+describe("campaigns.browse (THE-15 AP-06, PRD C3, FR-10)", () => {
+  it("sends every filter, the sort and the page, and reads the page of listings", async () => {
+    fetchMock.mockImplementation(async () =>
+      json(200, {
+        items: [
+          { campaign: view, brand: brandRef, myApplication: { id: "a-1", state: "applied", dealId: null }, eligible: true, closesInDays: 0 },
+          { campaign: { ...view, id: "c-3" }, brand: brandRef, myApplication: null, eligible: true, closesInDays: 12 },
+        ],
+        total: 8,
+        page: 2,
+        pageSize: 6,
+        pageCount: 2,
+      }),
+    );
+    const page = await apiSource.campaigns.browse({ text: "eid box", platform: "tiktok", nicheId: "food", budget: "500k_to_1m", country: "IQ", sort: "highest_budget", page: 2, pageSize: 6 });
+    expect(await sent()).toEqual({
+      method: "GET",
+      path: "/api/v1/campaigns?text=eid%20box&platform=tiktok&budget=500k_to_1m&country=IQ&sort=highest_budget&page=2&pageSize=6&niche=food",
+      auth: "Bearer token-1",
+      body: null,
+    });
+    expect(page).toMatchObject({ total: 8, page: 2, pageSize: 6, pageCount: 2 });
+    expect(page.items[0]).toEqual({ campaign: view, brand: brandRef, myApplication: { id: "a-1", state: "applied", dealId: null }, eligible: true, closesInDays: 0 });
+    expect(page.items[1].myApplication).toBeNull();
+  });
+
+  it("asks for the first page with no filters", async () => {
+    fetchMock.mockImplementation(async () => json(200, { items: [], total: 0, page: 1, pageSize: 6, pageCount: 1 }));
+    expect(await apiSource.campaigns.browse()).toEqual({ items: [], total: 0, page: 1, pageSize: 6, pageCount: 1 });
+    expect((await sent()).path).toBe("/api/v1/campaigns");
+  });
+
+  it("reports a brand's 403 as not_allowed", async () => {
+    fetchMock.mockImplementation(async () => new Response(null, { status: 403 }));
+    await expect(apiSource.campaigns.browse()).rejects.toMatchObject({ code: "not_allowed" });
+  });
+});
+
+describe("campaigns.get for a creator (THE-15 AP-07, PRD C4, FR-11)", () => {
+  const creator = { id: "cr-1", userId: "u-2", displayName: "Ali Eats", photo: null, cityId: "", nicheIds: ["food"], verified: false };
+
+  it("reads the creator's application, the suggested rate and that nothing blocks applying", async () => {
+    fetchMock.mockImplementation(async () =>
+      json(200, {
+        campaign: view,
+        brand: brandView,
+        counts: null,
+        myApplication: null,
+        eligible: true,
+        closesInDays: 3,
+        applyAs: { creator, stats: [], suggestedRate: { platform: "instagram", format: "reel", price: 300_000 }, blockedBy: null },
+      }),
+    );
+    expect(await apiSource.campaigns.get("c-1")).toEqual({
+      campaign: view,
+      brand: brandView,
+      counts: null,
+      myApplication: null,
+      eligible: true,
+      closesInDays: 3,
+      applyAs: { creator, stats: [], suggestedRate: { platform: "instagram", format: "reel", price: 300_000 }, blockedBy: null },
+    });
+  });
+
+  it("reads an application already sent and why applying is blocked", async () => {
+    fetchMock.mockImplementation(async () =>
+      json(200, { campaign: view, brand: brandView, counts: null, myApplication: applicationView, eligible: true, closesInDays: 3, applyAs: { creator, stats: [], suggestedRate: null, blockedBy: "already_applied" } }),
+    );
+    const detail = await apiSource.campaigns.get("c-1");
+    expect(detail.myApplication).toEqual(applicationView);
+    expect(detail.applyAs).toMatchObject({ suggestedRate: null, blockedBy: "already_applied" });
+  });
+
+  it.each(["email_unverified", "review_pending", "review_rejected", "invalid_state", "deadline_passed"] as const)("passes the block %s through", async (code) => {
+    fetchMock.mockImplementation(async () =>
+      json(200, { campaign: view, brand: brandView, counts: null, myApplication: null, eligible: true, closesInDays: 3, applyAs: { creator, stats: [], suggestedRate: null, blockedBy: code } }),
+    );
+    expect((await apiSource.campaigns.get("c-1")).applyAs?.blockedBy).toBe(code);
   });
 });

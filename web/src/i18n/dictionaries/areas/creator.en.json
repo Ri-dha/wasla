@@ -37,7 +37,7 @@
     "openDeal": "Open deal",
     "withdraw": "Withdraw",
     "withdrawTitle": "Withdraw this application?",
-    "withdrawBody": "The brand will no longer see it. You can't apply to the same campaign again.",
+    "withdrawBody": "The brand will no longer see it. You can apply again while the campaign is open.",
     "charCount": "{count} / {max}",
     "bannerEmailTitle": "Confirm your email.",
     "bannerEmailBody": "You can't apply to campaigns until you open the link we sent to",
@@ -316,7 +316,11 @@
     "state_accepted": "Your deal with {brand} is open.",
     "state_rejected": "{brand} chose other creators this time.",
     "state_declined": "You declined this invitation.",
-    "state_withdrawn": "You withdrew this application."
+    "state_withdrawn": "You withdrew this application.",
+    "priceOutsideBudget": "This is outside the campaign's budget of {min} to {max}. You can still send it; the brand decides.",
+    "applyAgain": "Apply again",
+    "withdrawnCanReapply": "You can apply again while the campaign is open.",
+    "applyAgainTitle": "Apply again to this campaign"
   },
   "creatorApplications": {
     "subtitle": "Campaigns you applied to and invitations from brands.",

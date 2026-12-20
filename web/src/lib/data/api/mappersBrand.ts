@@ -1,5 +1,5 @@
 import type { components } from "@/lib/api/schema";
-import type { BrandProfile, BrandProfileInput } from "../types";
+import type { BrandProfile, BrandProfileInput, BrandRef } from "../types";
 import { toFileRef } from "./mappers";
 
 type Schemas = components["schemas"];
@@ -17,6 +17,18 @@ export function toBrandProfile(view: Schemas["BrandProfileView"]): BrandProfile 
     cityId: view.cityId ?? "",
     description: view.description ?? "",
     createdAt: view.createdAt ?? "",
+  };
+}
+
+export function toBrandRef(view: Schemas["BrandRefView"]): BrandRef {
+  return {
+    id: view.id ?? "",
+    userId: view.userId ?? "",
+    name: view.name ?? "",
+    logo: view.logo ? toFileRef(view.logo) : null,
+    cityId: view.cityId ?? "",
+    industryId: view.industryId ?? "",
+    website: view.website ?? "",
   };
 }
 

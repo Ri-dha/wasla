@@ -1,6 +1,9 @@
 import type { components } from "@/lib/api/schema";
-import type { BrandCampaignList, Campaign, CampaignCounts, CampaignDetail, CampaignInput } from "../types";
-import { toBrandProfile } from "./mappersBrand";
+import type { BrandCampaignList, Campaign, CampaignCounts, CampaignDetail, CampaignInput, CampaignListing, CreatorRef, DataErrorCode, Page } from "../types";
+import { API_CODE_TO_DATA_CODE } from "./errors";
+import { toFileRef } from "./mappers";
+import { toApplication } from "./mappersApplications";
+import { toBrandProfile, toBrandRef } from "./mappersBrand";
 
 type Schemas = components["schemas"];
 
@@ -49,16 +52,60 @@ export function toBrandCampaignList(view: Schemas["BrandCampaignListView"]): Bra
   };
 }
 
-/** For the owner and admins. The creator's side (application, eligibility, apply form) comes with THE-15. */
+function toCreatorRef(view: Schemas["CreatorRefView"]): CreatorRef {
+  return {
+    id: view.id ?? "",
+    userId: view.userId ?? "",
+    displayName: view.displayName ?? "",
+    photo: view.photo ? toFileRef(view.photo) : null,
+    cityId: view.cityId ?? "",
+    nicheIds: view.nicheIds ?? [],
+    verified: view.verified ?? false,
+  };
+}
+
+function toCampaignListing(view: Schemas["CampaignListingView"]): CampaignListing {
+  const mine = view.myApplication;
+  return {
+    campaign: toCampaign(view.campaign ?? {}),
+    brand: toBrandRef(view.brand ?? {}),
+    myApplication: mine ? { id: mine.id ?? "", state: mine.state ?? "applied", dealId: mine.dealId ?? null } : null,
+    eligible: view.eligible ?? true,
+    closesInDays: view.closesInDays ?? null,
+  };
+}
+
+export function toCampaignPage(page: Schemas["CampaignPage"]): Page<CampaignListing> {
+  return {
+    items: (page.items ?? []).map(toCampaignListing),
+    total: page.total ?? 0,
+    page: page.page ?? 1,
+    pageSize: page.pageSize ?? 0,
+    pageCount: page.pageCount ?? 0,
+  };
+}
+
+/** `counts` is for the owner and admins; the application and `applyAs` are for a viewing creator. */
 export function toCampaignDetail(view: Schemas["CampaignDetailView"]): CampaignDetail {
+  const applyAs = view.applyAs;
+  const blockedBy = applyAs?.blockedBy;
   return {
     campaign: toCampaign(view.campaign ?? {}),
     brand: toBrandProfile(view.brand ?? {}),
     counts: view.counts ? toCampaignCounts(view.counts) : null,
-    myApplication: null,
+    myApplication: view.myApplication ? toApplication(view.myApplication) : null,
     eligible: view.eligible ?? false,
     closesInDays: view.closesInDays ?? null,
-    applyAs: null,
+    applyAs: applyAs
+      ? {
+          creator: toCreatorRef(applyAs.creator ?? {}),
+          stats: (applyAs.stats ?? []).map((stat) => ({ platform: stat.platform ?? "instagram", followers: stat.followers ?? 0, engagementRate: stat.engagementRate ?? 0 })),
+          suggestedRate: applyAs.suggestedRate
+            ? { platform: applyAs.suggestedRate.platform ?? "instagram", format: applyAs.suggestedRate.format ?? "post", price: applyAs.suggestedRate.price ?? 0 }
+            : null,
+          blockedBy: blockedBy ? (API_CODE_TO_DATA_CODE[blockedBy] ?? (blockedBy as DataErrorCode)) : null,
+        }
+      : null,
   };
 }
 
