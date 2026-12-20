@@ -1,6 +1,10 @@
 package iq.wasla.campaigns;
 
-/** Applications and deals arrive with THE-16 and THE-18; until then every count is zero. */
+/**
+ * {@code applicants} are applied, shortlisted or accepted; {@code newApplicants} are applied or
+ * shortlisted and not yet seen by the brand. Invitations, verification and deals are not built
+ * (THE-17, THE-24, THE-18): those counts stay zero.
+ */
 public record CampaignCountsView(long applicants, long newApplicants, long newVerifiedApplicants, long shortlisted,
         long invited, long rejected, long deals, long dealsInProgress) {
 

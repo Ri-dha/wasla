@@ -276,7 +276,7 @@ describe("applying to a campaign", () => {
     expect(await codeOf(ds.applications.accept(application.id))).toBe("not_allowed");
     await as("sara");
     const { dealId } = await ds.applications.accept(application.id);
-    const deal = await ds.deals.get(dealId);
+    const deal = await ds.deals.get(dealId!);
     expect(deal.deal.state).toBe("negotiating");
     expect(deal.terms.version).toBe(1);
     expect(deal.terms.price).toBe(application.proposedPrice);

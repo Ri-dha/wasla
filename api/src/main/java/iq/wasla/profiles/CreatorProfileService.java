@@ -1,13 +1,19 @@
 package iq.wasla.profiles;
 
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BinaryOperator;
+import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import iq.wasla.common.rls.RlsContext;
 import iq.wasla.common.security.CurrentUser;
@@ -15,7 +21,9 @@ import iq.wasla.common.web.ApiException;
 import iq.wasla.files.FilePurpose;
 import iq.wasla.files.FileService;
 import iq.wasla.files.FileView;
+import iq.wasla.files.StoredFile;
 import iq.wasla.files.StoredFileRepository;
+import iq.wasla.profiles.CreatorCardView.StartingRate;
 import iq.wasla.profiles.CreatorProfileView.CreatorDetails;
 import iq.wasla.profiles.CreatorProfileView.CreatorViewer;
 import iq.wasla.reference.ReferenceData;
@@ -79,6 +87,45 @@ public class CreatorProfileService {
                 .orElseThrow(CreatorProfileService::notFound))), null).profile();
         return new CreatorRefView(mine.id(), mine.userId(), mine.displayName(), mine.photo(),
                 mine.cityId() == null ? "" : mine.cityId(), mine.nicheIds(), false);
+    }
+
+    /**
+     * Creators for list rows, by profile id. Read as the signed-in user, so a creator whose account
+     * is no longer active and approved is missing from the answer. Call it outside a transaction
+     * (the photos are read as system).
+     */
+    public Map<UUID, CreatorCardView> cards(Collection<UUID> profileIds) {
+        if (profileIds.isEmpty()) {
+            return Map.of();
+        }
+        record Row(CreatorProfile profile, List<String> nicheIds, Set<String> languageIds, CreatorRateCard lowest) {
+        }
+        List<Row> rows = tx.execute(s -> {
+            Map<UUID, CreatorRateCard> lowest = rates.findByCreatorProfileIdIn(profileIds).stream()
+                    .collect(Collectors.toMap(CreatorRateCard::getCreatorProfileId, Function.identity(),
+                            BinaryOperator.minBy(Comparator.comparingLong(CreatorRateCard::getPrice)
+                                    .thenComparing(CreatorRateCard::getId))));
+            return profiles.findAllById(profileIds).stream()
+                    .map(profile -> new Row(profile, List.copyOf(profile.getNicheIds()),
+                            Set.copyOf(profile.getLanguageIds()), lowest.get(profile.getId())))
+                    .toList();
+        });
+        List<UUID> photoIds = rows.stream().map(row -> row.profile().getPhotoFileId()).filter(Objects::nonNull).toList();
+        Map<UUID, FileView> photos = photoIds.isEmpty() ? Map.of()
+                : RlsContext.asSystem(tx, () -> storedFiles.findAllById(photoIds)).stream()
+                        .filter(file -> FilePurpose.PUBLIC.contains(file.getPurpose()))
+                        .collect(Collectors.toMap(StoredFile::getId, FileView::of));
+        return rows.stream().collect(Collectors.toMap(row -> row.profile().getId(), row -> {
+            CreatorProfile profile = row.profile();
+            CreatorRateCard rate = row.lowest();
+            return new CreatorCardView(profile.getId(), profile.getDisplayName(),
+                    profile.isPublicProfileEnabled() ? profile.getPublicHandle() : null,
+                    profile.getPhotoFileId() == null ? null : photos.get(profile.getPhotoFileId()),
+                    row.nicheIds(), profile.getCityId() == null ? "" : profile.getCityId(), profile.getCountry(),
+                    inReferenceOrder(row.languageIds()), false, List.of(), null,
+                    rate == null ? null : new StartingRate(rate.getPlatform(), rate.getFormat(), rate.getPrice()),
+                    profile.getCreatedAt());
+        }));
     }
 
     CreatorProfileView get(UUID id) {
@@ -165,9 +212,7 @@ public class CreatorProfileService {
         FileView photo = profile.getPhotoFileId() == null ? null
                 : RlsContext.asSystem(tx, () -> storedFiles.findByIdAndPurposeIn(profile.getPhotoFileId(), FilePurpose.PUBLIC))
                         .map(FileView::of).orElse(null);
-        List<String> languageOrder = reference.lists().languages().stream().map(ReferenceItem::id).toList();
-        List<String> languageIds = loaded.languageIds().stream()
-                .sorted(Comparator.comparingInt(languageOrder::indexOf)).toList();
+        List<String> languageIds = inReferenceOrder(loaded.languageIds());
         List<Platform> rated = loaded.rateCards().stream().map(CreatorRateCardView::platform).toList();
 
         return new CreatorProfileView(
@@ -180,6 +225,11 @@ public class CreatorProfileService {
                 false,
                 CreatorCompleteness.of(photo != null, profile.getBio(), loaded.nicheIds().size(), languageIds.size(), 0, rated),
                 viewer);
+    }
+
+    private List<String> inReferenceOrder(Set<String> languageIds) {
+        List<String> order = reference.lists().languages().stream().map(ReferenceItem::id).toList();
+        return languageIds.stream().sorted(Comparator.comparingInt(order::indexOf)).toList();
     }
 
     static Optional<UUID> parseId(String id) {

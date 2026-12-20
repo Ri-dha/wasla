@@ -60,10 +60,10 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
   );
   const rows = data?.items ?? [];
   const selected = rows.find((row) => row.application.id === selectedId) ?? rows[0] ?? null;
-  const nameOf = (row: ApplicantRow) => textOf(row.creator, "displayName", locale);
+  const nameOf = (row: ApplicantRow) => (row.unavailable ? t("brandApplicants.unavailableCreator") : textOf(row.creator, "displayName", locale));
 
   const decide = useAction(async (kind: Decision, applicationId: string) => {
-    if (kind === "accept") return (await ds.applications.accept(applicationId)).dealId;
+    if (kind === "accept") return (await ds.applications.accept(applicationId)).dealId ?? "";
     if (kind === "shortlist") await ds.applications.shortlist(applicationId);
     if (kind === "unshortlist") await ds.applications.removeFromShortlist(applicationId);
     if (kind === "reject") await ds.applications.reject(applicationId);
@@ -76,7 +76,7 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
     const result = await decide.run(kind, row.application.id);
     setActing(null);
     if (result === undefined) return;
-    if (kind === "accept") {
+    if (kind === "accept" && result) {
       router.push(routes.deal(locale, result));
       return;
     }
@@ -102,8 +102,14 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
           <div className="min-w-0">
             <CreatorName name={nameOf(row)} handle={row.creator.publicHandle} />
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/70">
-              <span>{[...row.creator.nicheIds.slice(0, 1).map(reference.niche), reference.city(row.creator.cityId)].join(" · ")}</span>
-              <StatusBadge kind="verification" state={row.creator.verified ? "verified" : "unverified"} size="sm" />
+              {row.unavailable ? (
+                <span className="badge badge-warning badge-soft badge-sm whitespace-nowrap">{t("brandApplicants.unavailable")}</span>
+              ) : (
+                <>
+                  <span>{[...row.creator.nicheIds.slice(0, 1).map(reference.niche), reference.city(row.creator.cityId)].filter(Boolean).join(" · ")}</span>
+                  <StatusBadge kind="verification" state={row.creator.verified ? "verified" : "unverified"} size="sm" />
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -174,10 +180,12 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
           return (
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge kind="application" state="accepted" />
-              {application.dealId && (
+              {application.dealId ? (
                 <Link href={routes.deal(locale, application.dealId)} className="btn btn-outline btn-sm min-h-9">
                   {t("brandApplicants.openDeal")}
                 </Link>
+              ) : (
+                <span className="basis-full text-sm whitespace-normal text-base-content/70">{t("brandApplicants.dealSoon")}</span>
               )}
             </div>
           );
@@ -201,7 +209,13 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
         if (!canDecide) return <StatusBadge kind="application" state={application.state} />;
         return (
           <div className="flex flex-wrap items-center gap-1.5">
-            <button type="button" className="btn btn-primary btn-sm min-h-9" disabled={busy} onClick={() => run("accept", row)}>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm min-h-9"
+              disabled={busy || row.unavailable}
+              title={row.unavailable ? t("brandApplicants.unavailableHint") : undefined}
+              onClick={() => run("accept", row)}
+            >
               {spinner}
               {t("brandApplicants.accept")}
             </button>
@@ -236,7 +250,7 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
     shortlist: "brandApplicants.doneShortlist",
     unshortlist: "brandApplicants.doneUnshortlist",
     reject: "brandApplicants.doneReject",
-    accept: "brandApplicants.doneShortlist",
+    accept: "brandApplicants.doneAccept",
   };
   const emptyTitle: Record<ApplicantTab, I18nKey> = {
     applicants: "brandApplicants.emptyApplicants",

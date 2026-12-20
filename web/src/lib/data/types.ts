@@ -533,6 +533,8 @@ export interface ApplicantQuery extends PageRequest {
 export interface ApplicantRow {
   application: Application;
   creator: CreatorCard;
+  /** The creator's account stopped being active after they applied: there is no profile to show and they cannot be accepted. */
+  unavailable?: boolean;
 }
 
 export interface ApplicantList extends Page<ApplicantRow> {
@@ -1250,6 +1252,7 @@ export type DataErrorCode =
   | "user_not_found"
   | "campaign_not_found"
   | "application_not_found"
+  | "creator_unavailable"
   | "note_too_long"
   | "rate_limited"
   | "network"

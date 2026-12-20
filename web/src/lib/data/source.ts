@@ -186,8 +186,8 @@ export interface DataSource {
     shortlist(applicationId: string): Promise<Application>;
     /** shortlisted -> applied. */
     removeFromShortlist(applicationId: string): Promise<Application>;
-    /** applied or shortlisted -> accepted; creates the deal with draft terms (version 1). */
-    accept(applicationId: string): Promise<{ application: Application; dealId: string }>;
+    /** applied or shortlisted -> accepted. `dealId` is the deal with draft terms (version 1), or null while the API has no deals (THE-18). */
+    accept(applicationId: string): Promise<{ application: Application; dealId: string | null }>;
     /** applied or shortlisted -> rejected. */
     reject(applicationId: string): Promise<Application>;
     /** The brand invites a creator to one of its open campaigns. Throws `already_applied` if the creator already has an invitation or application there, in any state. */

@@ -145,6 +145,28 @@ abstract class CampaignsIntegrationTest extends IntegrationTest {
         return JsonPath.read(result.getResponse().getContentAsString(), "$.id");
     }
 
+    String applied(Account creator, String campaignId, long price) throws Exception {
+        MvcResult result = apply(creator, campaignId, "{\"pitch\":\"I film food every week.\",\"proposedPrice\":" + price + "}")
+                .andExpect(status().isCreated()).andReturn();
+        return JsonPath.read(result.getResponse().getContentAsString(), "$.id");
+    }
+
+    /** The brand's applicant list; {@code query} is name, value, name, value. */
+    ResultActions applicants(Account account, String campaignId, String... query) throws Exception {
+        var request = get("/api/v1/me/campaigns/" + campaignId + "/applications")
+                .header(HttpHeaders.AUTHORIZATION, account.auth());
+        for (int i = 0; i < query.length; i += 2) {
+            request.param(query[i], query[i + 1]);
+        }
+        return mvc.perform(request);
+    }
+
+    /** {@code move} is shortlist, unshortlist, accept or reject. */
+    ResultActions decide(Account account, String applicationId, String move) throws Exception {
+        return mvc.perform(post("/api/v1/me/applications/" + applicationId + "/" + move)
+                .header(HttpHeaders.AUTHORIZATION, account.auth()));
+    }
+
     ResultActions withdraw(Account creator, String applicationId) throws Exception {
         return mvc.perform(post("/api/v1/me/applications/" + applicationId + "/withdraw")
                 .header(HttpHeaders.AUTHORIZATION, creator.auth()));
