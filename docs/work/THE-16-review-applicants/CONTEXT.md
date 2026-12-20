@@ -39,9 +39,10 @@ Fifth backend slice behind the demo pages: the brand's side of applications. The
 - Web: mocked-fetch tests per method; by hand in API mode: two creators apply, the brand sees both with their pitches, shortlists one, rejects the other, accepts the shortlisted one, and the creator sees each state on My applications.
 
 ## Open questions
-- Accepting an application is meant to open a deal, and deals are a later slice (THE-18). What should Accept do until then?
-- Is a rejection final?
-- Should creators get an email when a brand accepts or rejects them now, or only when notifications are built (THE-22)?
-- The SRS gives admins full rights on applications. Should an admin be able to change an application's state?
+None open. Answered by Ridha on 2026-12-20:
+- Accept records the decision now. The creator sees Accepted; the brand sees a short note in place of the deal link. THE-18 creates a deal for every application already accepted.
+- A rejection is final: the application cannot be brought back and the creator cannot apply to that campaign again. The page asks the brand to confirm first.
+- No email in this slice; notices arrive with THE-22. The creator sees each change on My applications.
+- Admins read every application and cannot change one.
 
 ## Built
