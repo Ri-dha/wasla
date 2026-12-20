@@ -1,9 +1,9 @@
 ---
 title: "THE-16 Brands review applicants: shortlist, accept or reject"
 description: "A brand sees who applied to a campaign, reads their pitch, and shortlists, accepts or rejects them"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-16
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/45
 ---
 # THE-16 Brands review applicants: shortlist, accept or reject
 
@@ -46,3 +46,9 @@ None open. Answered by Ridha on 2026-12-20:
 - Admins read every application and cannot change one.
 
 ## Built
+Merged into `dev` in pull request 45 (AP-09 to AP-11).
+
+- As briefed, with these differences: the existing `seen_by_brand` flag is used instead of a new column; a creator suspended after applying comes back with no creator card (the row reads "Unavailable creator"), and accepting them answers 409 `creator_unavailable` while rejecting still works; `tab=invited` answers an empty page until THE-17; decisions are refused on a completed campaign; accept returns `dealId: null`.
+- Copy changed in all three languages where it was untrue: the apply notice is "Application sent.", the reject dialog says the decision is final, and the pitch hint no longer says accepting creates a deal.
+- Checked end to end against the API in Compose on 2026-12-20: who can read the list, new and seen counts, search, every allowed and refused move, a rejected creator applying again, a withdrawn application leaving the list, accepting after the campaign closed, a suspended creator, and the audit rows.
+- Left open: in API mode the page still shows the platform filter, the engagement and follower sorts and "verified first", which do nothing until THE-24 to THE-28; invitations (THE-17); deals for accepted applications (THE-18); notices (THE-22).
