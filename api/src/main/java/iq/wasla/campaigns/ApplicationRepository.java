@@ -31,4 +31,9 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Application a where a.id = :id and a.creatorProfileId = :creatorProfileId")
     Optional<Application> findOwnForUpdate(UUID id, UUID creatorProfileId);
+
+    @Transactional
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Application a where a.id = :id")
+    Optional<Application> findByIdForUpdate(UUID id);
 }

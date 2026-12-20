@@ -1,0 +1,20 @@
+package iq.wasla.profiles;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import iq.wasla.files.FileView;
+
+/**
+ * A creator as an applicant row shows them. {@code publicHandle} is null when the public page is
+ * off. Until platforms connect (THE-24) {@code verified} is false, {@code accounts} is empty and
+ * {@code primary} is null. {@code startingRate} is the creator's lowest rate.
+ */
+public record CreatorCardView(UUID id, String displayName, String publicHandle, FileView photo, List<String> nicheIds,
+        String cityId, String country, List<String> languageIds, boolean verified, List<Object> accounts, Object primary,
+        StartingRate startingRate, Instant joinedAt) {
+
+    public record StartingRate(Platform platform, DeliverableFormat format, long price) {
+    }
+}

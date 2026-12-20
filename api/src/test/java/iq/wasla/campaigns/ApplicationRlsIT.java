@@ -24,7 +24,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** NFR-03, FR-03, FR-11: row-level security and the database rules on applications (V012). */
+/** NFR-03, FR-03, FR-11, FR-13: row-level security and the database rules on applications (V012, V013). */
 class ApplicationRlsIT extends IntegrationTest {
 
     private static final String[] LISTS = {"campaign_platforms", "campaign_deliverable_types", "campaign_niches"};
@@ -88,18 +88,72 @@ class ApplicationRlsIT extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("NFR-03, FR-03: a brand reads the applications on its own campaigns, not on others', and changes none")
+    @DisplayName("NFR-03, FR-03: a brand reads and decides on the applications on its own campaigns, not on another brand's")
     void brandReadsItsCampaignsApplications() {
         UUID second = apply(campaign, otherCreatorProfile);
         signInAs(brand);
 
         assertThat(applications.findAll()).extracting(Application::getId).containsExactlyInAnyOrder(application, second);
         assertThat(applications.findById(otherApplication)).isEmpty();
-        assertThat(update("update applications set state = 'ACCEPTED', decided_at = now() where id = ?", application)).isZero();
-        assertThat(update("update applications set seen_by_brand = true where id = ?", application)).isZero();
+        for (String state : new String[] {"SHORTLISTED", "ACCEPTED", "REJECTED"}) {
+            assertThat(update("update applications set state = ? where id = ?", state, otherApplication)).isZero();
+        }
+        assertThat(update("update applications set seen_by_brand = true where id = ?", otherApplication)).isZero();
+        assertThat(update("delete from applications where id = ?", application)).isZero();
         assertThatThrownBy(() -> update(
                 "insert into applications (campaign_id, creator_profile_id, state, origin) values (?, ?, 'INVITED', 'INVITATION')",
                 otherCampaign, creatorProfile)).rootCause().hasMessageContaining("row-level security");
+    }
+
+    @Test
+    @DisplayName("FR-13: a brand shortlists and takes off the shortlist, accepts or rejects from applied or shortlisted, and nothing else")
+    void brandMovesOnlyAsTheGuardAllows() {
+        UUID second = apply(campaign, otherCreatorProfile);
+        signInAs(brand);
+
+        assertThat(update("update applications set state = 'SHORTLISTED' where id = ?", application)).isOne();
+        assertThat(update("update applications set state = 'APPLIED' where id = ?", application)).isOne();
+        for (String state : new String[] {"WITHDRAWN", "INVITED", "DECLINED"}) {
+            assertThatThrownBy(() -> update("update applications set state = ? where id = ?", state, application))
+                    .rootCause().hasMessageContaining("a brand cannot move an application from APPLIED to " + state);
+        }
+        assertThat(update("update applications set state = 'SHORTLISTED' where id = ?", application)).isOne();
+        assertThat(update("update applications set state = 'ACCEPTED', decided_at = now() where id = ?", application)).isOne();
+        assertThat(update("update applications set state = 'REJECTED', decided_at = now() where id = ?", second)).isOne();
+
+        for (String state : new String[] {"APPLIED", "SHORTLISTED", "REJECTED", "WITHDRAWN"}) {
+            assertThatThrownBy(() -> update("update applications set state = ? where id = ?", state, application))
+                    .rootCause().hasMessageContaining("a brand cannot move an application from ACCEPTED to " + state);
+        }
+        for (String state : new String[] {"APPLIED", "SHORTLISTED", "ACCEPTED"}) {
+            assertThatThrownBy(() -> update("update applications set state = ? where id = ?", state, second))
+                    .rootCause().hasMessageContaining("a brand cannot move an application from REJECTED to " + state);
+        }
+
+        asSystem("update applications set state = 'WITHDRAWN' where id = ?", second);
+        assertThatThrownBy(() -> update("update applications set state = 'ACCEPTED' where id = ?", second))
+                .rootCause().hasMessageContaining("a brand cannot move an application from WITHDRAWN to ACCEPTED");
+    }
+
+    @Test
+    @DisplayName("FR-13: a brand marks its applications as seen and changes nothing else on them")
+    void brandMarksSeenAndEditsNothing() {
+        signInAs(brand);
+
+        assertThat(update("update applications set seen_by_brand = true where campaign_id = ?", campaign)).isOne();
+        assertThatThrownBy(() -> update("update applications set seen_by_brand = false where id = ?", application))
+                .rootCause().hasMessageContaining("cannot become unseen");
+        assertThatThrownBy(() -> update("update applications set decided_at = now() where id = ?", application))
+                .rootCause().hasMessageContaining("the decision time changes only with the state");
+        for (String change : new String[] {"pitch = 'Hacked'", "proposed_price = 1", "applied_at = now()"}) {
+            assertThatThrownBy(() -> update("update applications set " + change + " where id = ?", application))
+                    .rootCause().hasMessageContaining("a brand changes only an application's state");
+        }
+        assertThatThrownBy(() -> update(
+                "update applications set state = 'ACCEPTED', proposed_price = 1 where id = ?", application))
+                .rootCause().hasMessageContaining("a brand changes only an application's state");
+        assertThatThrownBy(() -> update("update applications set campaign_id = ? where id = ?", otherCampaign, application))
+                .rootCause().hasMessageContaining("cannot change");
     }
 
     @Test

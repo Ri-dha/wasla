@@ -1,5 +1,6 @@
 package iq.wasla.profiles;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 public interface CreatorRateCardRepository extends JpaRepository<CreatorRateCard, UUID> {
 
     List<CreatorRateCard> findByCreatorProfileIdOrderByCreatedAtAscIdAsc(UUID creatorProfileId);
+
+    List<CreatorRateCard> findByCreatorProfileIdIn(Collection<UUID> creatorProfileIds);
 
     Optional<CreatorRateCard> findByIdAndCreatorProfileId(UUID id, UUID creatorProfileId);
 

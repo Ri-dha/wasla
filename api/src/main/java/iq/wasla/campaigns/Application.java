@@ -69,6 +69,13 @@ public class Application extends BaseEntity {
         this.decidedAt = now;
     }
 
+    /** The brand's move; accepting and rejecting are decisions, the shortlist is not. */
+    void review(ApplicationState next, Instant now) {
+        this.state = next;
+        this.decidedAt = next == ApplicationState.ACCEPTED || next == ApplicationState.REJECTED ? now : null;
+        this.seenByBrand = true;
+    }
+
     public UUID getCampaignId() {
         return campaignId;
     }
