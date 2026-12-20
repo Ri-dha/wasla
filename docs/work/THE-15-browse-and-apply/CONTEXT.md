@@ -1,9 +1,9 @@
 ---
 title: "THE-15 Creators browse campaigns and apply"
 description: "A creator finds open campaigns, applies once with a pitch and a price, and follows their applications"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-15
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/42
 ---
 # THE-15 Creators browse campaigns and apply
 
@@ -48,3 +48,9 @@ None open. Answered by Ridha on 2026-12-17:
 - Any whole positive price is accepted; the form shows a note when it is outside the campaign's budget range.
 
 ## Built
+Merged into `dev` in pull request 42 (AP-01 to AP-08).
+
+- As briefed, with these additions: an `applied_at` column records when the current application was sent, so ordering stays right after applying again; the database enforces the allowed state moves per actor; a brand or admin calling the browse endpoint gets 403; the demo was changed to follow the same decisions (it used to enforce the follower minimum and block applying again).
+- The endpoint code for AP-02 to AP-05 sits in one commit, saved when the build was interrupted; the commits after it add the tests.
+- Checked end to end against the API in Compose on 2026-12-20: browse and its filters, the gate, the suggested price, validation, a price above the budget on a campaign with a follower minimum, one application per campaign, withdraw and apply again in the same row, and a creator still seeing a closed campaign they applied to.
+- Left open: brands reviewing applicants (THE-16); invitations (THE-17); deals (THE-18); follower minimum enforcement (THE-24 to THE-28); the success notice says the brand has been notified, which is not true until THE-22; admins can read but not change applications.
