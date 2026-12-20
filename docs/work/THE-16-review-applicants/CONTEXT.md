@@ -1,7 +1,7 @@
 ---
 title: "THE-16 Brands review applicants: shortlist, accept or reject"
 description: "A brand sees who applied to a campaign, reads their pitch, and shortlists, accepts or rejects them"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-16
 pr:
 ---
