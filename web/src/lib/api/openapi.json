@@ -505,6 +505,126 @@
         }
       }
     },
+    "/api/v1/me/applications/{id}/unshortlist": {
+      "post": {
+        "tags": [
+          "application-review-controller"
+        ],
+        "operationId": "unshortlist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/applications/{id}/shortlist": {
+      "post": {
+        "tags": [
+          "application-review-controller"
+        ],
+        "operationId": "shortlist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/applications/{id}/reject": {
+      "post": {
+        "tags": [
+          "application-review-controller"
+        ],
+        "operationId": "reject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/applications/{id}/accept": {
+      "post": {
+        "tags": [
+          "application-review-controller"
+        ],
+        "operationId": "accept",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/files": {
       "post": {
         "tags": [
@@ -867,7 +987,7 @@
         "tags": [
           "admin-users-controller"
         ],
-        "operationId": "reject",
+        "operationId": "reject_1",
         "parameters": [
           {
             "name": "id",
@@ -1062,12 +1182,96 @@
         }
       }
     },
+    "/api/v1/me/campaigns/{id}/applications": {
+      "get": {
+        "tags": [
+          "application-review-controller"
+        ],
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tab",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "applicants",
+                "shortlist",
+                "invited",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "newest",
+                "price"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 5
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicantListView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/applications": {
       "get": {
         "tags": [
           "my-applications-controller"
         ],
-        "operationId": "list_2",
+        "operationId": "list_3",
         "responses": {
           "200": {
             "description": "OK",
@@ -1313,7 +1517,7 @@
         "tags": [
           "admin-users-controller"
         ],
-        "operationId": "list_3",
+        "operationId": "list_4",
         "parameters": [
           {
             "name": "text",
@@ -2415,6 +2619,124 @@
             "format": "int64"
           },
           "all": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ApplicantListView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicantRowView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/CampaignCountsView"
+          }
+        }
+      },
+      "ApplicantRowView": {
+        "type": "object",
+        "properties": {
+          "application": {
+            "$ref": "#/components/schemas/ApplicationView"
+          },
+          "creator": {
+            "$ref": "#/components/schemas/CreatorCardView"
+          }
+        }
+      },
+      "CreatorCardView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "publicHandle": {
+            "type": "string"
+          },
+          "photo": {
+            "$ref": "#/components/schemas/FileView"
+          },
+          "nicheIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cityId": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "languageIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {}
+          },
+          "primary": {},
+          "startingRate": {
+            "$ref": "#/components/schemas/StartingRate"
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StartingRate": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "post",
+              "reel",
+              "story",
+              "video"
+            ]
+          },
+          "price": {
             "type": "integer",
             "format": "int64"
           }

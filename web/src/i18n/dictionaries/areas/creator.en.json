@@ -278,7 +278,7 @@
     "budgetHint": "The campaign's budget per creator:",
     "send": "Send application",
     "applyNote": "If the brand accepts, a deal opens with draft terms you can both edit before anything is final.",
-    "done_sent": "Application sent. The brand has been notified.",
+    "done_sent": "Application sent.",
     "done_withdrawn": "Application withdrawn.",
     "done_declined": "Invitation declined. The brand has been notified.",
     "blockedTitle": "You can't apply right now",

@@ -83,12 +83,98 @@ describe("applications.listMine (THE-15 AP-08, PRD C4)", () => {
   });
 });
 
-describe("applications for brands and invitations", () => {
-  it("are not on the API yet (THE-16, THE-17)", async () => {
-    await expect(apiSource.applications.listForCampaign("c-1")).rejects.toMatchObject({ code: "not_implemented" });
-    await expect(apiSource.applications.shortlist("a-1")).rejects.toMatchObject({ code: "not_implemented" });
-    await expect(apiSource.applications.accept("a-1")).rejects.toMatchObject({ code: "not_implemented" });
-    await expect(apiSource.applications.reject("a-1")).rejects.toMatchObject({ code: "not_implemented" });
+const creatorCard = {
+  id: "cr-1",
+  displayName: "Ali Eats",
+  publicHandle: "ali-eats",
+  photo: { id: "f-2", name: "ali.png", contentType: "image/png", size: 10, url: "/api/v1/public/files/f-2" },
+  nicheIds: ["food"],
+  cityId: "baghdad",
+  country: "IQ",
+  languageIds: ["ar", "en"],
+  verified: false,
+  accounts: [],
+  primary: null,
+  startingRate: { platform: "tiktok", format: "video", price: 150_000 },
+  joinedAt: "2026-11-01T09:00:00Z",
+};
+const counts = { applicants: 2, newApplicants: 1, newVerifiedApplicants: 0, shortlisted: 1, invited: 0, rejected: 1, deals: 0, dealsInProgress: 0 };
+
+describe("applications.listForCampaign (THE-16 AP-11, PRD C5, FR-13)", () => {
+  it("asks for the tab, the search, the sort and the page, and reads rows with their creator card and the counts", async () => {
+    fetchMock.mockImplementation(async () => json(200, { items: [{ application, creator: creatorCard }], total: 6, page: 2, pageSize: 5, pageCount: 2, counts }));
+    const list = await apiSource.applications.listForCampaign("c-1", { tab: "shortlist", text: " ali ", sort: "price", page: 2, pageSize: 5 });
+    expect(await sent()).toEqual({ method: "GET", path: "/api/v1/me/campaigns/c-1/applications?tab=shortlist&text=ali&sort=price&page=2&pageSize=5", auth: "Bearer token-1", body: null });
+    expect(list).toEqual({
+      items: [{ application, creator: { ...creatorCard, saved: false, invitedCampaignIds: [] } }],
+      total: 6,
+      page: 2,
+      pageSize: 5,
+      pageCount: 2,
+      counts,
+    });
+  });
+
+  it.each(["engagement", "followers", "newest", undefined] as const)("sorts by newest for %s and leaves the platform filter out (no stats until THE-24)", async (sort) => {
+    fetchMock.mockImplementation(async () => json(200, { items: [], total: 0, page: 1, pageSize: 5, pageCount: 1, counts }));
+    const list = await apiSource.applications.listForCampaign("c-1", { sort, platform: "instagram" });
+    expect((await sent()).path).toBe("/api/v1/me/campaigns/c-1/applications?sort=newest");
+    expect(list).toMatchObject({ items: [], total: 0, pageCount: 1 });
+  });
+
+  it("marks a row whose creator has no card as unavailable", async () => {
+    fetchMock.mockImplementation(async () => json(200, { items: [{ application, creator: null }], total: 1, page: 1, pageSize: 5, pageCount: 1, counts }));
+    const { items } = await apiSource.applications.listForCampaign("c-1");
+    expect(items[0]).toMatchObject({ application, unavailable: true, creator: { id: "cr-1", displayName: "", publicHandle: null, photo: null, startingRate: null } });
+  });
+
+  it("reports another brand's campaign by its code (FR-03)", async () => {
+    fetchMock.mockImplementation(async () => json(404, { status: 404, code: "campaign_not_found" }));
+    await expect(apiSource.applications.listForCampaign("c-9")).rejects.toMatchObject({ code: "campaign_not_found" });
+  });
+});
+
+describe.each([
+  ["shortlist", "shortlist", "shortlisted"],
+  ["removeFromShortlist", "unshortlist", "applied"],
+  ["reject", "reject", "rejected"],
+] as const)("applications.%s (THE-16 AP-11, FR-13)", (method, move, state) => {
+  it("posts the move and returns the application", async () => {
+    fetchMock.mockImplementation(async () => json(200, { ...application, state, seenByBrand: true }));
+    const result = await apiSource.applications[method]("a-1");
+    expect(await sent()).toEqual({ method: "POST", path: `/api/v1/me/applications/a-1/${move}`, auth: "Bearer token-1", body: null });
+    expect(result).toEqual({ ...application, state, seenByBrand: true });
+  });
+
+  it("reports a move the state does not allow and another brand's application by their codes (FR-03)", async () => {
+    fetchMock.mockImplementationOnce(async () => json(409, { status: 409, code: "invalid_state" }));
+    await expect(apiSource.applications[method]("a-1")).rejects.toMatchObject({ code: "invalid_state" });
+    fetchMock.mockImplementationOnce(async () => json(404, { status: 404, code: "application_not_found" }));
+    await expect(apiSource.applications[method]("a-9")).rejects.toMatchObject({ code: "application_not_found" });
+  });
+});
+
+describe("applications.accept (THE-16 AP-11, FR-13)", () => {
+  it("posts the move and returns the accepted application with no deal yet (THE-18)", async () => {
+    const accepted = { ...application, state: "accepted", decidedAt: "2026-12-20T09:00:00Z", seenByBrand: true };
+    fetchMock.mockImplementation(async () => json(200, accepted));
+    const result = await apiSource.applications.accept("a-1");
+    expect(await sent()).toEqual({ method: "POST", path: "/api/v1/me/applications/a-1/accept", auth: "Bearer token-1", body: null });
+    expect(result).toEqual({ application: accepted, dealId: null });
+  });
+
+  it.each([
+    [409, "invalid_state"],
+    [409, "creator_unavailable"],
+    [404, "application_not_found"],
+  ] as const)("reports %i %s by its code", async (status, code) => {
+    fetchMock.mockImplementation(async () => json(status, { status, code }));
+    await expect(apiSource.applications.accept("a-1")).rejects.toMatchObject({ code });
+  });
+});
+
+describe("invitations", () => {
+  it("are not on the API yet (THE-17)", async () => {
     await expect(apiSource.applications.invite("c-1", "cr-1")).rejects.toMatchObject({ code: "not_implemented" });
     await expect(apiSource.applications.acceptInvitation("a-1")).rejects.toMatchObject({ code: "not_implemented" });
     await expect(apiSource.applications.declineInvitation("a-1")).rejects.toMatchObject({ code: "not_implemented" });
