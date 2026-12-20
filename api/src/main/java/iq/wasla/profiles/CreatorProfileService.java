@@ -72,6 +72,15 @@ public class CreatorProfileService {
                 null);
     }
 
+    /** The signed-in creator as a list row shows them. Call it outside a transaction (the photo is read as system). */
+    public CreatorRefView myRef() {
+        UUID userId = CurrentUser.id();
+        CreatorDetails mine = view(tx.execute(s -> load(profiles.findByUserId(userId)
+                .orElseThrow(CreatorProfileService::notFound))), null).profile();
+        return new CreatorRefView(mine.id(), mine.userId(), mine.displayName(), mine.photo(),
+                mine.cityId() == null ? "" : mine.cityId(), mine.nicheIds(), false);
+    }
+
     CreatorProfileView get(UUID id) {
         Loaded loaded = tx.execute(s -> profiles.findById(id).map(this::load).orElseThrow(CreatorProfileService::notFound));
         return view(loaded, hasRole("BRAND") ? CreatorViewer.NOTHING_YET : null);

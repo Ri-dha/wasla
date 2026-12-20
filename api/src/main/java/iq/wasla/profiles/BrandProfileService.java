@@ -2,8 +2,13 @@ package iq.wasla.profiles;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import iq.wasla.accounts.User;
 import iq.wasla.accounts.UserRepository;
@@ -14,6 +19,7 @@ import iq.wasla.common.web.ApiException;
 import iq.wasla.files.FilePurpose;
 import iq.wasla.files.FileService;
 import iq.wasla.files.FileView;
+import iq.wasla.files.StoredFile;
 import iq.wasla.files.StoredFileRepository;
 import iq.wasla.profiles.BrandProfileDtos.BrandProfileRequest;
 import iq.wasla.profiles.BrandProfileDtos.BrandProfileView;
@@ -63,6 +69,25 @@ public class BrandProfileService {
             throw notFound();
         }
         return view(profile);
+    }
+
+    /**
+     * Brands for list rows, by profile id, suspended ones included: the caller decides which rows to
+     * show. Call it outside a transaction, or the logos are read as the user and come back empty.
+     */
+    public Map<UUID, BrandRefView> refs(Collection<UUID> profileIds) {
+        if (profileIds.isEmpty()) {
+            return Map.of();
+        }
+        List<BrandProfile> found = tx.execute(s -> profiles.findAllById(profileIds));
+        List<UUID> logoIds = found.stream().map(BrandProfile::getLogoFileId).filter(Objects::nonNull).toList();
+        Map<UUID, FileView> logos = logoIds.isEmpty() ? Map.of()
+                : RlsContext.asSystem(tx, () -> storedFiles.findAllById(logoIds)).stream()
+                        .collect(Collectors.toMap(StoredFile::getId, FileView::of));
+        return found.stream().collect(Collectors.toMap(BrandProfile::getId, profile -> new BrandRefView(
+                profile.getId(), profile.getUserId(), profile.getName(),
+                profile.getLogoFileId() == null ? null : logos.get(profile.getLogoFileId()),
+                orEmpty(profile.getCityId()), orEmpty(profile.getIndustryId()), orEmpty(profile.getWebsite()))));
     }
 
     public BrandProfileView update(UUID userId, BrandProfileRequest request) {
@@ -115,6 +140,10 @@ public class BrandProfileService {
             // answered below
         }
         throw ApiException.invalidField("website", "Enter a web address that starts with http:// or https://");
+    }
+
+    private static String orEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     private static boolean isBlank(String value) {
