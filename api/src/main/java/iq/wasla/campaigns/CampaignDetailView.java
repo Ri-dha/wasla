@@ -9,7 +9,7 @@ import iq.wasla.profiles.BrandProfileDtos.BrandProfileView;
 public record CampaignDetailView(CampaignView campaign, BrandProfileView brand, CampaignCountsView counts,
         ApplicationView myApplication, boolean eligible, Integer closesInDays, ApplyAsView applyAs) {
 
-    static CampaignDetailView forOwnerOrAdmin(CampaignView campaign, BrandProfileView brand) {
-        return new CampaignDetailView(campaign, brand, CampaignCountsView.NONE_YET, null, false, null, null);
+    static CampaignDetailView forOwnerOrAdmin(CampaignView campaign, BrandProfileView brand, CampaignCountsView counts) {
+        return new CampaignDetailView(campaign, brand, counts, null, false, null, null);
     }
 }

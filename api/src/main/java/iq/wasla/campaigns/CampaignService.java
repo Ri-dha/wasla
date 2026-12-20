@@ -34,13 +34,14 @@ class CampaignService {
     private final AccountGate gate;
     private final CampaignStateMachine states;
     private final ApplicationService applications;
+    private final ApplicationReviewService reviews;
     private final CreatorProfileService creators;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     CampaignService(CampaignRepository campaigns, BrandProfileRepository brandProfiles, BrandProfileService brands,
             ReferenceData reference, AccountGate gate, CampaignStateMachine states, ApplicationService applications,
-            CreatorProfileService creators, TransactionTemplate tx, Clock clock) {
+            ApplicationReviewService reviews, CreatorProfileService creators, TransactionTemplate tx, Clock clock) {
         this.campaigns = campaigns;
         this.brandProfiles = brandProfiles;
         this.brands = brands;
@@ -48,6 +49,7 @@ class CampaignService {
         this.gate = gate;
         this.states = states;
         this.applications = applications;
+        this.reviews = reviews;
         this.creators = creators;
         this.tx = tx;
         this.clock = clock;
@@ -122,9 +124,11 @@ class CampaignService {
     BrandCampaignListView listMine(CampaignState state) {
         return tx.execute(s -> {
             List<Campaign> mine = campaigns.findByBrandProfileIdOrderByCreatedAtDescIdDesc(myProfileId());
-            List<BrandCampaignRowView> rows = mine.stream()
-                    .filter(campaign -> state == null || campaign.getState() == state)
-                    .map(campaign -> new BrandCampaignRowView(CampaignView.of(campaign), CampaignCountsView.NONE_YET))
+            List<Campaign> shown = mine.stream().filter(campaign -> state == null || campaign.getState() == state).toList();
+            Map<UUID, CampaignCountsView> counts = reviews.counts(shown.stream().map(Campaign::getId).toList());
+            List<BrandCampaignRowView> rows = shown.stream()
+                    .map(campaign -> new BrandCampaignRowView(CampaignView.of(campaign),
+                            counts.getOrDefault(campaign.getId(), CampaignCountsView.NONE_YET)))
                     .toList();
             return new BrandCampaignListView(rows, new CampaignStateCountsView(count(mine, CampaignState.DRAFT),
                     count(mine, CampaignState.OPEN), count(mine, CampaignState.CLOSED),
@@ -135,7 +139,8 @@ class CampaignService {
     /** The owner and admins get the counts; a creator who may see the campaign gets their own side of it. */
     CampaignDetailView detail(UUID id, boolean admin, boolean creator) {
         UUID userId = CurrentUser.id();
-        record Loaded(CampaignView campaign, boolean owner, ApplicationService.CreatorSide creatorSide, Integer closesInDays) {
+        record Loaded(CampaignView campaign, CampaignCountsView counts, ApplicationService.CreatorSide creatorSide,
+                Integer closesInDays) {
         }
         Loaded loaded = tx.execute(s -> {
             Campaign found = campaigns.findById(id).orElseThrow(CampaignService::notFound);
@@ -146,7 +151,8 @@ class CampaignService {
             if (!owner && !admin && !creator) {
                 throw notFound();
             }
-            return new Loaded(CampaignView.of(found), owner,
+            return new Loaded(CampaignView.of(found),
+                    owner || admin ? reviews.counts(List.of(id)).getOrDefault(id, CampaignCountsView.NONE_YET) : null,
                     owner || admin ? null : applications.creatorSide(found),
                     owner || admin ? null : CampaignBrowseService.closesInDays(found.getApplicationDeadline(),
                             CampaignRules.today(clock)));
@@ -154,7 +160,7 @@ class CampaignService {
         CampaignView campaign = loaded.campaign();
         if (loaded.creatorSide() == null) {
             BrandProfileView brand = admin ? brands.byId(campaign.brandId(), true) : brands.mine(userId);
-            return CampaignDetailView.forOwnerOrAdmin(campaign, brand);
+            return CampaignDetailView.forOwnerOrAdmin(campaign, brand, loaded.counts());
         }
         ApplicationService.CreatorSide side = loaded.creatorSide();
         // A creator with an application keeps the page, brand included, even if the brand is suspended later.

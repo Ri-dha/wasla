@@ -254,6 +254,53 @@ class ApplicantListIT extends CampaignsIntegrationTest {
         applicants(brand, campaign).andExpect(jsonPath("$.counts.newApplicants").value(1));
     }
 
+    @Test
+    @DisplayName("FR-13, FR-03: the brand's campaign list and campaign page count its real applicants: in play, new, shortlisted, rejected")
+    void countsOnTheCampaignListAndPage() throws Exception {
+        Account brand = approved("BRAND", "Zain Cafe");
+        Account other = approved("BRAND", "Other Cafe");
+        Account creator = approved("CREATOR", "Ali Eats");
+        String quiet = campaign(brand, new Spec());
+        String busy = campaign(brand, new Spec());
+        applied(creator, busy);
+        inState("SHORTLISTED", applied(approved("CREATOR", "Sara Travels"), busy));
+        inState("ACCEPTED", applied(approved("CREATOR", "Omar Cooks"), busy));
+        inState("REJECTED", applied(approved("CREATOR", "Noor Bakes"), busy));
+        inState("WITHDRAWN", applied(approved("CREATOR", "Huda Grills"), busy));
+        applied(creator, campaign(other, new Spec()));
+
+        mvc.perform(get("/api/v1/me/campaigns").header(HttpHeaders.AUTHORIZATION, brand.auth()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[*].campaign.id", contains(busy, quiet)))
+                .andExpect(jsonPath("$.rows[0].counts.applicants").value(3))
+                .andExpect(jsonPath("$.rows[0].counts.newApplicants").value(2))
+                .andExpect(jsonPath("$.rows[0].counts.shortlisted").value(1))
+                .andExpect(jsonPath("$.rows[0].counts.rejected").value(1))
+                .andExpect(jsonPath("$.rows[0].counts.newVerifiedApplicants").value(0))
+                .andExpect(jsonPath("$.rows[0].counts.invited").value(0))
+                .andExpect(jsonPath("$.rows[0].counts.deals").value(0))
+                .andExpect(jsonPath("$.rows[0].counts.dealsInProgress").value(0))
+                .andExpect(jsonPath("$.rows[1].counts.applicants").value(0))
+                .andExpect(jsonPath("$.rows[1].counts.newApplicants").value(0));
+        mvc.perform(get("/api/v1/me/campaigns").param("state", "open").header(HttpHeaders.AUTHORIZATION, brand.auth()))
+                .andExpect(jsonPath("$.rows[0].counts.applicants").value(3));
+        detail(brand, busy)
+                .andExpect(jsonPath("$.counts.applicants").value(3))
+                .andExpect(jsonPath("$.counts.newApplicants").value(2))
+                .andExpect(jsonPath("$.counts.shortlisted").value(1))
+                .andExpect(jsonPath("$.counts.rejected").value(1));
+        mvc.perform(get("/api/v1/campaigns/" + busy).header(HttpHeaders.AUTHORIZATION, adminAuth()))
+                .andExpect(jsonPath("$.counts.applicants").value(3));
+        detail(creator, busy).andExpect(jsonPath("$.counts").value(nullValue()));
+
+        applicants(brand, busy).andExpect(status().isOk());
+        detail(brand, busy)
+                .andExpect(jsonPath("$.counts.applicants").value(3))
+                .andExpect(jsonPath("$.counts.newApplicants").value(0));
+        mvc.perform(get("/api/v1/me/campaigns").header(HttpHeaders.AUTHORIZATION, other.auth()))
+                .andExpect(jsonPath("$.rows[0].counts.applicants").value(1));
+    }
+
     private String inState(String state, String applicationId) {
         asSystem("update applications set state = ? where id = ?::uuid", state, applicationId);
         return applicationId;
