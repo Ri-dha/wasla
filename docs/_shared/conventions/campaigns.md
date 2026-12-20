@@ -25,6 +25,12 @@ description: Campaign states, who can see and change a campaign, and how schedul
 - Scheduled jobs: annotate with `@Scheduled` and `@SchedulerLock` (ShedLock), do the work inside
   `RlsContext.asSystem`, and keep the logic in a method that takes a `Clock` so a test can call it.
   `wasla.jobs.enabled` turns the timers off; it is off in the test profile.
+- Reviewing applicants: the campaign's brand moves an application applied ↔ shortlisted, and
+  applied or shortlisted → accepted or rejected, while the campaign is open or closed. A rejection
+  is final and blocks applying again. Accepting records the decision only until deals exist
+  (THE-18). Withdrawn applications are hidden from the brand. Opening the list marks applications
+  seen. Admins read applications and never change them. The guard in
+  `V013__brand_reviews_applications.sql` enforces the moves per actor.
 
 Source: `api/src/main/java/iq/wasla/{campaigns,common/jobs}/`, `V010__campaigns.sql`,
-`V011__shedlock.sql`, `V012__applications.sql`, `web/src/lib/data/api/{campaigns,applications}.ts`.
+`V011__shedlock.sql`, `V012__applications.sql`, `V013__brand_reviews_applications.sql`, `web/src/lib/data/api/{campaigns,applications}.ts`.
