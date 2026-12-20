@@ -423,7 +423,7 @@ class CampaignIT extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("FR-03: another brand, a creator and an anonymous request are refused everywhere")
+    @DisplayName("FR-03: another brand and an anonymous request are refused everywhere; a creator only reads what is open")
     void nonOwnerIsRefusedEverywhere() throws Exception {
         Account brand = approved();
         Account other = approved();
@@ -441,9 +441,12 @@ class CampaignIT extends IntegrationTest {
                         .andExpect(status().isNotFound())
                         .andExpect(jsonPath("$.code").value("campaign_not_found"));
             }
-            mvc.perform(get("/api/v1/campaigns/" + id).header(HttpHeaders.AUTHORIZATION, creator.auth()))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("campaign_not_found"));
+            // A creator reads an open campaign (THE-15); a draft stays hidden.
+            if (!id.equals(open)) {
+                mvc.perform(get("/api/v1/campaigns/" + id).header(HttpHeaders.AUTHORIZATION, creator.auth()))
+                        .andExpect(status().isNotFound())
+                        .andExpect(jsonPath("$.code").value("campaign_not_found"));
+            }
             mvc.perform(post("/api/v1/admin/campaigns/" + id + "/close").header(HttpHeaders.AUTHORIZATION, other.auth()))
                     .andExpect(status().isForbidden());
         }
