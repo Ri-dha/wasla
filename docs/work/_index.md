@@ -5,4 +5,5 @@
 - [THE-13 Brand and creator profiles](THE-13-profiles/CONTEXT.md) - A brand and a creator fill in their profile, a creator sets a rate card, and a creator's profile has a shareable public link (done)
 - [THE-14 Brands publish campaigns](THE-14-campaigns/CONTEXT.md) - A brand drafts a campaign, publishes it once its account is approved, edits it and closes it (done)
 - [THE-15 Creators browse campaigns and apply](THE-15-browse-and-apply/CONTEXT.md) - A creator finds open campaigns, applies once with a pitch and a price, and follows their applications (done)
+- [THE-16 Brands review applicants: shortlist, accept or reject](THE-16-review-applicants/CONTEXT.md) - A brand sees who applied to a campaign, reads their pitch, and shortlists, accepts or rejects them (briefed)
 - [THE-37 Sign-up documents and account review](THE-37-signup-documents/CONTEXT.md) - A new brand or creator attaches one document at sign-up and an admin approves it before they can publish or apply (done)
