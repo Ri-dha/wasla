@@ -43,7 +43,7 @@ describe("apiSource structure", () => {
   it("answers not_implemented for a group or a method that is not wired yet", async () => {
     expect(await codeOf(apiSource.deals.list())).toBe("not_implemented");
     expect(await codeOf(apiSource.admin.overview())).toBe("not_implemented");
-    expect(await codeOf(apiSource.campaigns.browse())).toBe("not_implemented");
+    expect(await codeOf(apiSource.applications.listForCampaign("c-1"))).toBe("not_implemented");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
