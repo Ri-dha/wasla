@@ -18,5 +18,8 @@ cd web && npm test && npm run lint && npx next typegen && npm run typecheck && n
   the three languages have identical keys.
 - No local JDK 25? Run the API build in Docker from the repo root:
   `docker run --rm -v "$PWD":/work -w /work/api -v wasla-m2:/root/.m2 -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -e TESTCONTAINERS_RYUK_DISABLED=true eclipse-temurin:25-jdk ./mvnw -B -q verify`
+- To drive the API by hand in the dev profile, read verification and reset links from the API's
+  log. A log line does not carry the recipient next to the link, so match links by token, not by
+  email address.
 - Check a page in a browser before calling it done: English, Arabic (right-to-left) and a 375px
   wide viewport.
