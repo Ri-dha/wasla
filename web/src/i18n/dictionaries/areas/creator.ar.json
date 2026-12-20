@@ -316,7 +316,11 @@
     "state_accepted": "صفقتك مع {brand} مفتوحة.",
     "state_rejected": "{brand} اختارت صنّاع محتوى آخرين هذه المرة.",
     "state_declined": "رفضت هذه الدعوة.",
-    "state_withdrawn": "سحبت هذا الطلب."
+    "state_withdrawn": "سحبت هذا الطلب.",
+    "priceOutsideBudget": "هذا السعر خارج ميزانية الحملة، وهي من {min} إلى {max}. يمكنك إرساله مع ذلك، والقرار للعلامة التجارية.",
+    "applyAgain": "التقديم مرة أخرى",
+    "withdrawnCanReapply": "يمكنك التقديم مرة أخرى ما دامت الحملة مفتوحة.",
+    "applyAgainTitle": "التقديم مرة أخرى على هذه الحملة"
   },
   "creatorApplications": {
     "subtitle": "الحملات التي تقدّمت لها والدعوات من العلامات التجارية.",

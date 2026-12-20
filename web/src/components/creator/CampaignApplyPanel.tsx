@@ -24,11 +24,13 @@ type Done = "sent" | "withdrawn" | "declined";
 export function CampaignApplyPanel({ detail, reload }: { detail: CampaignDetail; reload: () => Promise<void> }) {
   const { t } = useI18n();
   const [done, setDone] = useState<Done | null>(null);
+  const [applyingAgain, setApplyingAgain] = useState(false);
   const { myApplication: application, applyAs } = detail;
   if (!applyAs) return null;
 
   const finish = async (what: Done) => {
     await reload();
+    setApplyingAgain(false);
     setDone(what);
   };
   const notice = done && <Notice>{t(`creatorCampaign.done_${done}`)}</Notice>;
@@ -42,7 +44,25 @@ export function CampaignApplyPanel({ detail, reload }: { detail: CampaignDetail;
     );
   }
   if (application.state === "invited") return <InvitedPanel detail={detail} application={application} gate={gate} onDeclined={() => finish("declined")} />;
-  return <ApplicationPanel detail={detail} application={application} notice={notice} onWithdrawn={() => finish("withdrawn")} />;
+  // A withdrawn application may be sent again while the campaign still takes applications.
+  const canApplyAgain = application.state === "withdrawn" && !applyAs.blockedBy;
+  if (canApplyAgain && applyingAgain) return <ApplyForm detail={detail} again onSent={() => finish("sent")} />;
+  return (
+    <ApplicationPanel
+      detail={detail}
+      application={application}
+      notice={notice}
+      onWithdrawn={() => finish("withdrawn")}
+      onApplyAgain={
+        canApplyAgain
+          ? () => {
+              setDone(null);
+              setApplyingAgain(true);
+            }
+          : undefined
+      }
+    />
+  );
 }
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
@@ -91,7 +111,7 @@ function ApplyingAs({ detail }: { detail: CampaignDetail }) {
   );
 }
 
-function ApplyForm({ detail, onSent }: { detail: CampaignDetail; onSent: () => Promise<void> }) {
+function ApplyForm({ detail, again = false, onSent }: { detail: CampaignDetail; again?: boolean; onSent: () => Promise<void> }) {
   const { t, locale } = useI18n();
   const format = useFormat();
   const ds = getDataSource();
@@ -109,6 +129,8 @@ function ApplyForm({ detail, onSent }: { detail: CampaignDetail; onSent: () => P
   const refused = apply.error?.code === "validation" ? apply.error.details.field : undefined;
   const pitchMissing = !pitch.trim();
   const priceMissing = !price || price <= 0;
+  const { budgetMin, budgetMax } = campaign;
+  const outsideBudget = !priceMissing && budgetMin !== null && budgetMax !== null && (price < budgetMin || price > budgetMax);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -120,7 +142,7 @@ function ApplyForm({ detail, onSent }: { detail: CampaignDetail; onSent: () => P
   return (
     <Card>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">{t("creatorCampaign.applyTitle")}</h2>
+        <h2 className="text-xl font-semibold">{t(again ? "creatorCampaign.applyAgainTitle" : "creatorCampaign.applyTitle")}</h2>
         <ApplyingAs detail={detail} />
 
         <div className="space-y-2">
@@ -163,6 +185,9 @@ function ApplyForm({ detail, onSent }: { detail: CampaignDetail; onSent: () => P
               : t("creatorCampaign.noRateHint")}
           </p>
           {((checked && priceMissing) || refused === "proposedPrice") && <p className="text-sm text-error">{t("creatorCampaign.priceRequired")}</p>}
+          {outsideBudget && (
+            <Notice tone="info">{t("creatorCampaign.priceOutsideBudget", { min: formatIqd(budgetMin, locale), max: formatIqd(budgetMax, locale) })}</Notice>
+          )}
         </div>
 
         {apply.error && !refused && <ErrorNotice error={apply.error} />}
@@ -332,7 +357,19 @@ function InvitedPanel({ detail, application, gate, onDeclined }: { detail: Campa
 }
 
 /** An application that has been sent: its state, the price and pitch, and what can still be done. */
-function ApplicationPanel({ detail, application, notice, onWithdrawn }: { detail: CampaignDetail; application: Application; notice: ReactNode; onWithdrawn: () => Promise<void> }) {
+function ApplicationPanel({
+  detail,
+  application,
+  notice,
+  onWithdrawn,
+  onApplyAgain,
+}: {
+  detail: CampaignDetail;
+  application: Application;
+  notice: ReactNode;
+  onWithdrawn: () => Promise<void>;
+  onApplyAgain?: () => void;
+}) {
   const { t, locale } = useI18n();
   const format = useFormat();
   const ds = getDataSource();
@@ -384,6 +421,14 @@ function ApplicationPanel({ detail, application, notice, onWithdrawn }: { detail
         <Button variant="outline" block onClick={() => setConfirming(true)}>
           {t("creatorCommon.withdraw")}
         </Button>
+      )}
+      {onApplyAgain && (
+        <>
+          <p className="text-sm text-base-content/70">{t("creatorCampaign.withdrawnCanReapply")}</p>
+          <Button block onClick={onApplyAgain}>
+            {t("creatorCampaign.applyAgain")}
+          </Button>
+        </>
       )}
       {!canWithdraw && state !== "accepted" && (
         <Link href={routes.campaigns(locale)} className={buttonVariants({ variant: "outline", block: true })}>
