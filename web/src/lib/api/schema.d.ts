@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/applications/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files": {
         parameters: {
             query?: never;
@@ -174,6 +190,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["apply"];
         delete?: never;
         options?: never;
         head?: never;
@@ -452,6 +484,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{id}": {
         parameters: {
             query?: never;
@@ -476,6 +524,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["browse"];
         put?: never;
         post?: never;
         delete?: never;
@@ -523,7 +587,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -726,6 +790,32 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        ApplicationView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            campaignId?: string;
+            /** Format: uuid */
+            creatorId?: string;
+            /** @enum {string} */
+            state?: "invited" | "applied" | "shortlisted" | "accepted" | "rejected" | "declined" | "withdrawn";
+            /** @enum {string} */
+            origin?: "application" | "invitation";
+            pitch?: string;
+            /** Format: int64 */
+            proposedPrice?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            seenByBrand?: boolean;
+            /** Format: uuid */
+            dealId?: string;
+        };
+        ApplyRequest: {
+            pitch?: string;
+            proposedPrice?: number;
+        };
         VerifyEmailRequest: {
             token: string;
         };
@@ -852,15 +942,126 @@ export interface components {
             /** Format: int64 */
             all?: number;
         };
+        BrandRefView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            userId?: string;
+            name?: string;
+            logo?: components["schemas"]["FileView"];
+            cityId?: string;
+            industryId?: string;
+            website?: string;
+        };
+        CampaignSummary: {
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+            platforms?: ("instagram" | "tiktok" | "youtube")[];
+            deliverableTypes?: ("post" | "reel" | "story" | "video")[];
+            /** Format: int64 */
+            budgetMin?: number;
+            /** Format: int64 */
+            budgetMax?: number;
+            /** Format: date */
+            applicationDeadline?: string;
+            /** @enum {string} */
+            state?: "draft" | "open" | "closed" | "completed";
+        };
+        Counts: {
+            /** Format: int64 */
+            all?: number;
+            /** Format: int64 */
+            waiting?: number;
+            /** Format: int64 */
+            shortlisted?: number;
+            /** Format: int64 */
+            accepted?: number;
+            /** Format: int64 */
+            rejected?: number;
+            /** Format: int64 */
+            withdrawn?: number;
+        };
+        MyApplicationRow: {
+            application?: components["schemas"]["ApplicationView"];
+            campaign?: components["schemas"]["CampaignSummary"];
+            brand?: components["schemas"]["BrandRefView"];
+            dealState?: string;
+        };
+        MyApplicationsView: {
+            invitations?: components["schemas"]["MyApplicationRow"][];
+            rows?: components["schemas"]["MyApplicationRow"][];
+            counts?: components["schemas"]["Counts"];
+        };
+        CampaignListingView: {
+            campaign?: components["schemas"]["CampaignView"];
+            brand?: components["schemas"]["BrandRefView"];
+            myApplication?: components["schemas"]["MyApplicationRef"];
+            eligible?: boolean;
+            /** Format: int32 */
+            closesInDays?: number;
+        };
+        CampaignPage: {
+            items?: components["schemas"]["CampaignListingView"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            pageCount?: number;
+        };
+        MyApplicationRef: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            state?: "invited" | "applied" | "shortlisted" | "accepted" | "rejected" | "declined" | "withdrawn";
+            /** Format: uuid */
+            dealId?: string;
+        };
+        ApplyAsView: {
+            creator?: components["schemas"]["CreatorRefView"];
+            stats?: components["schemas"]["PlatformStat"][];
+            suggestedRate?: components["schemas"]["SuggestedRate"];
+            blockedBy?: string;
+        };
         CampaignDetailView: {
             campaign?: components["schemas"]["CampaignView"];
             brand?: components["schemas"]["BrandProfileView"];
             counts?: components["schemas"]["CampaignCountsView"];
-            myApplication?: unknown;
+            myApplication?: components["schemas"]["ApplicationView"];
             eligible?: boolean;
             /** Format: int32 */
             closesInDays?: number;
-            applyAs?: unknown;
+            applyAs?: components["schemas"]["ApplyAsView"];
+        };
+        CreatorRefView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            userId?: string;
+            displayName?: string;
+            photo?: components["schemas"]["FileView"];
+            cityId?: string;
+            nicheIds?: string[];
+            verified?: boolean;
+        };
+        PlatformStat: {
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            /** Format: int64 */
+            followers?: number;
+            /** Format: double */
+            engagementRate?: number;
+        };
+        SuggestedRate: {
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            /** @enum {string} */
+            format?: "post" | "reel" | "story" | "video";
+            /** Format: int64 */
+            price?: number;
         };
         UserPage: {
             items?: components["schemas"]["AdminUserRow"][];
@@ -1267,6 +1468,28 @@ export interface operations {
             };
         };
     };
+    withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplicationView"];
+                };
+            };
+        };
+    };
     upload: {
         parameters: {
             query?: {
@@ -1292,6 +1515,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FileView"];
+                };
+            };
+        };
+    };
+    apply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplicationView"];
                 };
             };
         };
@@ -1674,6 +1923,26 @@ export interface operations {
             };
         };
     };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyApplicationsView"];
+                };
+            };
+        };
+    };
     download: {
         parameters: {
             query?: never;
@@ -1714,6 +1983,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CreatorProfileView"];
+                };
+            };
+        };
+    };
+    browse: {
+        parameters: {
+            query?: {
+                text?: string;
+                platform?: "instagram" | "tiktok" | "youtube";
+                niche?: string;
+                budget?: "up_to_500k" | "500k_to_1m" | "over_1m";
+                country?: string;
+                sort?: "closing_soon" | "newest" | "highest_budget";
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CampaignPage"];
                 };
             };
         };
@@ -1762,7 +2060,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: {
                 text?: string;
