@@ -37,7 +37,7 @@
     "openDeal": "Open deal",
     "withdraw": "Withdraw",
     "withdrawTitle": "Withdraw this application?",
-    "withdrawBody": "The brand will no longer see it. You can't apply to the same campaign again.",
+    "withdrawBody": "The brand will no longer see it. You can apply again while the campaign is open.",
     "charCount": "{count} / {max}",
     "bannerEmailTitle": "Confirm your email.",
     "bannerEmailBody": "You can't apply to campaigns until you open the link we sent to",

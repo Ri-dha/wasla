@@ -209,7 +209,7 @@ function CampaignCard({ listing }: { listing: CampaignListing }) {
                 {title}
               </Link>
             </h2>
-            <p className="text-sm text-base-content/70">{[brandName, reference.label("cities", brand.cityId)].join(separator)}</p>
+            <p className="text-sm text-base-content/70">{[brandName, reference.label("cities", brand.cityId)].filter(Boolean).join(separator)}</p>
           </div>
         </div>
         {state && <StatusBadge kind="application" state={state} />}

@@ -93,7 +93,7 @@ function Brief({ detail }: { detail: CampaignDetailData }) {
                 items={[
                   brandName,
                   reference.label("industries", brand.industryId),
-                  [reference.label("cities", brand.cityId), reference.label("countries", brand.country)].join(separator),
+                  [reference.label("cities", brand.cityId), reference.label("countries", brand.country)].filter(Boolean).join(separator),
                   siteHref && (
                     <a href={siteHref} target="_blank" rel="noreferrer" className="link" dir="ltr">
                       {site.replace(/^https?:\/\//, "")}
