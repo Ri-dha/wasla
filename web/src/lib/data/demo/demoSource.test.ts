@@ -239,12 +239,32 @@ describe("applying to a campaign", () => {
     expect(await codeOf(ds.applications.apply("camp-ramadan", pitch))).toBe("already_applied");
   });
 
-  it("respects the follower minimum and the pitch length", async () => {
-    const { ds, as } = setup();
+  it("shows a follower minimum without enforcing it, and checks the pitch and the price (FR-11, PRD C4)", async () => {
+    const { ds, as, store } = setup();
     await as("ali");
-    expect(await codeOf(ds.applications.apply("camp-meal-boxes", pitch))).toBe("follower_minimum");
+    expect(store.db.campaigns.find((c) => c.id === "camp-meal-boxes")!.followerMin).toBeGreaterThan(0);
+    const detail = await ds.campaigns.get("camp-meal-boxes");
+    expect(detail.eligible).toBe(true);
+    expect(detail.applyAs?.blockedBy).toBeNull();
+    expect((await ds.campaigns.browse({ pageSize: 50 })).items.every((listing) => listing.eligible)).toBe(true);
+    expect((await ds.applications.apply("camp-meal-boxes", pitch)).state).toBe("applied");
     expect(await codeOf(ds.applications.apply("camp-oud", { pitch: "x".repeat(1001), proposedPrice: 500_000 }))).toBe("validation");
     expect(await codeOf(ds.applications.apply("camp-oud", { pitch: "ok", proposedPrice: 500_000.5 }))).toBe("validation");
+    expect((await ds.applications.apply("camp-oud", { pitch: "ok", proposedPrice: 900_000_000 })).proposedPrice).toBe(900_000_000);
+  });
+
+  it("can be withdrawn and sent again in the same row while the campaign is open (FR-11)", async () => {
+    const { ds, as, store } = setup();
+    await as("ali");
+    const first = await ds.applications.apply("camp-oud", pitch);
+    store.db.applications.find((a) => a.id === first.id)!.seenByBrand = true;
+    await ds.applications.withdraw(first.id);
+    expect((await ds.campaigns.get("camp-oud")).applyAs?.blockedBy).toBeNull();
+
+    const again = await ds.applications.apply("camp-oud", { pitch: "A better idea", proposedPrice: 300_000 });
+    expect(again).toMatchObject({ id: first.id, state: "applied", pitch: "A better idea", proposedPrice: 300_000, decidedAt: null, seenByBrand: false });
+    expect(store.db.applications.filter((a) => a.campaignId === "camp-oud" && a.creatorId === again.creatorId)).toHaveLength(1);
+    expect(await codeOf(ds.applications.apply("camp-oud", pitch))).toBe("already_applied");
   });
 
   it("only brands and only the owner decide on it", async () => {

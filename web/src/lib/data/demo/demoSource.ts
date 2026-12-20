@@ -51,7 +51,6 @@ import {
   creatorRef,
   currentTerms,
   dealSummary,
-  followersOn,
   paginate,
   paymentRow,
   paymentTotals,
@@ -394,8 +393,9 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
   const isBrowsable = (campaign: Campaign) =>
     campaign.state === "open" && (closesInDays(campaign) ?? 0) >= 0 && isActiveUser(brandOf(campaign.brandId).userId);
 
-  const meetsFollowerMin = (campaign: Campaign, creatorId: string) =>
-    campaign.followerMin === 0 || followersOn(db(), creatorId, campaign.platforms) >= campaign.followerMin;
+  // FR-11: a follower minimum is shown but not enforced until follower counts are real (THE-24 to THE-28).
+  // Enforcement goes here, as in the API's ApplicationService.
+  const ELIGIBLE = true;
 
   function listing(campaign: Campaign, creatorId: string | null): CampaignListing {
     const mine = creatorId ? db().applications.find((a) => a.campaignId === campaign.id && a.creatorId === creatorId) : undefined;
@@ -403,7 +403,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
       campaign,
       brand: brandRef(db(), brandOf(campaign.brandId)),
       myApplication: mine ? { id: mine.id, state: mine.state, dealId: mine.dealId } : null,
-      eligible: creatorId ? meetsFollowerMin(campaign, creatorId) : true,
+      eligible: ELIGIBLE,
       closesInDays: closesInDays(campaign),
     };
   }
@@ -414,8 +414,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
     if (gated) return gated;
     if (campaign.state !== "open") return "invalid_state";
     if (campaign.applicationDeadline && campaign.applicationDeadline < DEMO_TODAY) return "deadline_passed";
-    if (db().applications.some((a) => a.campaignId === campaign.id && a.creatorId === user.creatorId)) return "already_applied";
-    if (!meetsFollowerMin(campaign, user.creatorId!)) return "follower_minimum";
+    if (db().applications.some((a) => a.campaignId === campaign.id && a.creatorId === user.creatorId && a.state !== "withdrawn")) return "already_applied";
     return null;
   }
 
@@ -876,7 +875,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
           brand: brandOf(campaign.brandId),
           counts: owner ? campaignCounts(db(), campaign.id) : null,
           myApplication: mine,
-          eligible: creator ? meetsFollowerMin(campaign, creator.id) : true,
+          eligible: ELIGIBLE,
           closesInDays: closesInDays(campaign),
           applyAs: creator
             ? {
@@ -976,24 +975,22 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         const user = meAs("CREATOR");
         const campaign = find(db().campaigns, campaignId);
         const blocked = applyBlock(campaign, user);
-        if (blocked) fail(blocked, blocked === "follower_minimum" ? { followerMin: campaign.followerMin } : {});
+        if (blocked) fail(blocked);
         const pitch = input.pitch.trim();
         if (!pitch || pitch.length > 1000) fail("validation", { field: "pitch" });
         if (!isWholeAmount(input.proposedPrice)) fail("validation", { field: "proposedPrice" });
-        const application: Application = {
-          id: newId("app"),
-          campaignId,
-          creatorId: user.creatorId!,
-          state: "applied",
-          origin: "application",
+        // A withdrawn application is sent again in the same row: one per campaign and creator.
+        const withdrawn = db().applications.find((a) => a.campaignId === campaignId && a.creatorId === user.creatorId);
+        const application: Application = Object.assign(withdrawn ?? { id: newId("app"), campaignId, creatorId: user.creatorId!, origin: "application" as const, dealId: null }, {
+          state: "applied" as const,
           pitch,
           proposedPrice: input.proposedPrice,
           createdAt: now(),
           decidedAt: null,
           seenByBrand: false,
-          dealId: null,
-        };
-        db().applications.push(application);
+        });
+        delete application.i18n;
+        if (!withdrawn) db().applications.push(application);
         notify(userOfBrand(campaign.brandId).id, "application_received", "applications", { type: "applicants", id: campaign.id }, {
           actorName: nameOf(user),
           campaignId: campaign.id,
