@@ -46,9 +46,10 @@ Sixth backend slice behind the demo pages: the Find creators page, the saved sho
 - Web: mocked-fetch tests per method; by hand in API mode: a brand searches, saves a creator, invites them, the creator sees the invitation and accepts, and the brand sees them under Invited then Accepted.
 
 ## Open questions
-- Search has no follower numbers until platform stats are built. What should the page do with the platform, follower and engagement filters until then?
-- May a brand whose account is still in review use search?
-- After a creator declines an invitation, can anything more happen between them on that campaign?
-- How many invitations may a brand send in a day?
+None open. Answered by Ridha on 2026-12-21:
+- In API mode the pages hide the platform, follower and engagement filters and sorts, and the "verified first" line, on Find creators and on the applicants page. They return with THE-24 to THE-28. The demo keeps them.
+- A brand still in review can search, open creator pages and save creators; it cannot invite until approved.
+- After a decline the brand cannot invite that creator to that campaign again, but the creator may apply while the campaign is open; the declined row becomes the application.
+- A brand may send 20 invitations a day; the next one answers 429 with a clear message.
 
 ## Built
