@@ -19,10 +19,10 @@ description: Brand and creator profiles as built, who can see them, and the shar
 - Money on a rate card is whole dinars in a bigint. One rate per platform and format.
 - Repository finder methods called outside a transaction get no row-level-security context and
   return nothing: call them inside a transaction.
-
-Source: `api/src/main/java/iq/wasla/{profiles,reference}/`, `V006` to `V009`,
-`web/src/lib/data/api/{profilesBrand,profilesCreator,reference}.ts`.
 - Creator search (`GET /api/v1/creators`) is for brands and admins, returns only visible creators
   and is indexed in `V014__creator_search_indexes.sql` (needs `pg_trgm`). A brand in review may
   search and save. `saved_creators` (`V015`) is readable only by the brand that saved; a creator
   never learns who saved them.
+
+Source: `api/src/main/java/iq/wasla/{profiles,reference}/`, `V006` to `V009`, `V014`, `V015`,
+`web/src/lib/data/api/{profilesBrand,profilesCreator,reference}.ts`.
