@@ -163,6 +163,7 @@
     "review_rejected": "Your account was not approved. Upload a new document on your profile page or contact support.",
     "wrong_credentials": "Wrong email or password.",
     "already_applied": "You have already applied to this campaign.",
+    "invitation_limit": "You've reached today's limit of invitations. Try again tomorrow.",
     "deadline_passed": "The deadline for this campaign has passed.",
     "follower_minimum": "You don't have enough followers for this campaign yet.",
     "stale_version": "The other side changed this while you were editing. Reload to see the latest version.",

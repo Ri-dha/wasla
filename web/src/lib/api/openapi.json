@@ -11,6 +11,50 @@
     }
   ],
   "paths": {
+    "/api/v1/me/saved-creators/{creatorId}": {
+      "put": {
+        "tags": [
+          "saved-creator-controller"
+        ],
+        "operationId": "save",
+        "parameters": [
+          {
+            "name": "creatorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "saved-creator-controller"
+        ],
+        "operationId": "unsave",
+        "parameters": [
+          {
+            "name": "creatorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/me/rate-cards/{id}": {
       "put": {
         "tags": [
@@ -445,6 +489,45 @@
         }
       }
     },
+    "/api/v1/me/campaigns/{id}/invitations": {
+      "post": {
+        "tags": [
+          "application-review-controller"
+        ],
+        "operationId": "invite",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/campaigns/{id}/close": {
       "post": {
         "tags": [
@@ -595,6 +678,36 @@
         }
       }
     },
+    "/api/v1/me/applications/{id}/decline-invitation": {
+      "post": {
+        "tags": [
+          "my-applications-controller"
+        ],
+        "operationId": "declineInvitation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/applications/{id}/accept": {
       "post": {
         "tags": [
@@ -611,6 +724,45 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/applications/{id}/accept-invitation": {
+      "post": {
+        "tags": [
+          "my-applications-controller"
+        ],
+        "operationId": "acceptInvitation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -1182,12 +1334,35 @@
         }
       }
     },
+    "/api/v1/me/saved-creators": {
+      "get": {
+        "tags": [
+          "saved-creator-controller"
+        ],
+        "operationId": "list_2",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CreatorCardView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/campaigns/{id}/applications": {
       "get": {
         "tags": [
           "application-review-controller"
         ],
-        "operationId": "list_2",
+        "operationId": "list_3",
         "parameters": [
           {
             "name": "id",
@@ -1271,7 +1446,7 @@
         "tags": [
           "my-applications-controller"
         ],
-        "operationId": "list_3",
+        "operationId": "list_4",
         "responses": {
           "200": {
             "description": "OK",
@@ -1310,6 +1485,97 @@
                 "schema": {
                   "type": "string",
                   "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/creators": {
+      "get": {
+        "tags": [
+          "creator-search-controller"
+        ],
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "niche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "priceMax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "saved",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorSearchView"
                 }
               }
             }
@@ -1517,7 +1783,7 @@
         "tags": [
           "admin-users-controller"
         ],
-        "operationId": "list_4",
+        "operationId": "list_5",
         "parameters": [
           {
             "name": "text",
@@ -2161,6 +2427,14 @@
           }
         }
       },
+      "InviteRequest": {
+        "type": "object",
+        "properties": {
+          "creatorId": {
+            "type": "string"
+          }
+        }
+      },
       "ApplicationView": {
         "type": "object",
         "properties": {
@@ -2216,6 +2490,14 @@
           "dealId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "AcceptInvitationRequest": {
+        "type": "object",
+        "properties": {
+          "proposedPrice": {
+            "type": "number"
           }
         }
       },
@@ -2537,6 +2819,93 @@
           }
         }
       },
+      "CreatorCardView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "publicHandle": {
+            "type": "string"
+          },
+          "photo": {
+            "$ref": "#/components/schemas/FileView"
+          },
+          "nicheIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cityId": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "languageIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {}
+          },
+          "primary": {},
+          "startingRate": {
+            "$ref": "#/components/schemas/StartingRate"
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "invitedCampaignIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StartingRate": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "post",
+              "reel",
+              "story",
+              "video"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "BrandCampaignListView": {
         "type": "object",
         "properties": {
@@ -2662,83 +3031,6 @@
           },
           "creator": {
             "$ref": "#/components/schemas/CreatorCardView"
-          }
-        }
-      },
-      "CreatorCardView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "publicHandle": {
-            "type": "string"
-          },
-          "photo": {
-            "$ref": "#/components/schemas/FileView"
-          },
-          "nicheIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "cityId": {
-            "type": "string"
-          },
-          "country": {
-            "type": "string"
-          },
-          "languageIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "verified": {
-            "type": "boolean"
-          },
-          "accounts": {
-            "type": "array",
-            "items": {}
-          },
-          "primary": {},
-          "startingRate": {
-            "$ref": "#/components/schemas/StartingRate"
-          },
-          "joinedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "StartingRate": {
-        "type": "object",
-        "properties": {
-          "platform": {
-            "type": "string",
-            "enum": [
-              "instagram",
-              "tiktok",
-              "youtube"
-            ]
-          },
-          "format": {
-            "type": "string",
-            "enum": [
-              "post",
-              "reel",
-              "story",
-              "video"
-            ]
-          },
-          "price": {
-            "type": "integer",
-            "format": "int64"
           }
         }
       },
@@ -2889,6 +3181,33 @@
           },
           "counts": {
             "$ref": "#/components/schemas/Counts"
+          }
+        }
+      },
+      "CreatorSearchView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatorCardView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

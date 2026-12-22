@@ -12,6 +12,7 @@ import { AmountInput, BudgetRange, ErrorNotice } from "./common";
 
 /**
  * Accepting an invitation: the creator names a price, and the deal that opens is where they land.
+ * While the API has no deals (THE-18) there is none to open and `onAccepted` runs instead.
  * `extra` holds buttons that sit beside "Accept" (Decline, Cancel).
  */
 export function InvitationAccept({
@@ -21,6 +22,7 @@ export function InvitationAccept({
   suggestedPrice,
   disabled = false,
   extra,
+  onAccepted,
 }: {
   applicationId: string;
   budgetMin: number | null;
@@ -29,6 +31,7 @@ export function InvitationAccept({
   /** The account may not accept yet (email or review). */
   disabled?: boolean;
   extra?: ReactNode;
+  onAccepted?: () => void | Promise<void>;
 }) {
   const { t, locale } = useI18n();
   const router = useRouter();
@@ -39,7 +42,8 @@ export function InvitationAccept({
 
   const accept = useAction(async (proposedPrice: number) => {
     const { dealId } = await ds.applications.acceptInvitation(applicationId, { proposedPrice });
-    router.push(routes.deal(locale, dealId));
+    if (dealId) router.push(routes.deal(locale, dealId));
+    else await onAccepted?.();
   });
   const priceRefused = accept.error?.code === "validation";
 

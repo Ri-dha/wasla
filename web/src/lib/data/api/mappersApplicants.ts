@@ -1,33 +1,10 @@
 import type { components } from "@/lib/api/schema";
-import type { ApplicantList, ApplicantRow, CreatorCard } from "../types";
-import { toFileRef } from "./mappers";
+import type { ApplicantList, ApplicantRow } from "../types";
 import { toApplication } from "./mappersApplications";
 import { toCampaignCounts } from "./mappersCampaigns";
+import { toCreatorCard } from "./mappersCreator";
 
 type Schemas = components["schemas"];
-
-function toCreatorCard(view: Schemas["CreatorCardView"]): CreatorCard {
-  const rate = view.startingRate;
-  return {
-    id: view.id ?? "",
-    displayName: view.displayName ?? "",
-    publicHandle: view.publicHandle ?? null,
-    photo: view.photo ? toFileRef(view.photo) : null,
-    nicheIds: view.nicheIds ?? [],
-    cityId: view.cityId ?? "",
-    country: view.country ?? "IQ",
-    languageIds: view.languageIds ?? [],
-    // Connected accounts and their stats are not built yet (THE-24): every creator is unverified.
-    verified: false,
-    accounts: [],
-    primary: null,
-    startingRate: rate ? { platform: rate.platform ?? "instagram", format: rate.format ?? "post", price: rate.price ?? 0 } : null,
-    // Saved creators and invitations are not built yet (THE-17).
-    saved: false,
-    invitedCampaignIds: [],
-    joinedAt: view.joinedAt ?? "",
-  };
-}
 
 function toApplicantRow(row: Schemas["ApplicantRowView"]): ApplicantRow {
   const application = toApplication(row.application ?? {});

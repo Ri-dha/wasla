@@ -1233,6 +1233,7 @@ export type DataErrorCode =
   | "wrong_credentials"
   | "email_taken"
   | "already_applied"
+  | "invitation_limit"
   | "deadline_passed"
   | "follower_minimum"
   | "stale_version"

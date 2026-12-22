@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/me/saved-creators/{creatorId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["save"];
+        post?: never;
+        delete: operations["unsave"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/rate-cards/{id}": {
         parameters: {
             query?: never;
@@ -148,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/campaigns/{id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/campaigns/{id}/close": {
         parameters: {
             query?: never;
@@ -228,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/applications/{id}/decline-invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["declineInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/applications/{id}/accept": {
         parameters: {
             query?: never;
@@ -238,6 +286,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/applications/{id}/accept-invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acceptInvitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -548,7 +612,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/campaigns/{id}/applications": {
+    "/api/v1/me/saved-creators": {
         parameters: {
             query?: never;
             header?: never;
@@ -564,7 +628,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/applications": {
+    "/api/v1/me/campaigns/{id}/applications": {
         parameters: {
             query?: never;
             header?: never;
@@ -572,6 +636,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -588,6 +668,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
         put?: never;
         post?: never;
         delete?: never;
@@ -667,7 +763,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -870,6 +966,9 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        InviteRequest: {
+            creatorId?: string;
+        };
         ApplicationView: {
             /** Format: uuid */
             id?: string;
@@ -891,6 +990,9 @@ export interface components {
             seenByBrand?: boolean;
             /** Format: uuid */
             dealId?: string;
+        };
+        AcceptInvitationRequest: {
+            proposedPrice?: number;
         };
         ApplyRequest: {
             pitch?: string;
@@ -984,6 +1086,33 @@ export interface components {
             languages?: components["schemas"]["ReferenceItem"][];
             countries?: components["schemas"]["ReferenceItem"][];
         };
+        CreatorCardView: {
+            /** Format: uuid */
+            id?: string;
+            displayName?: string;
+            publicHandle?: string;
+            photo?: components["schemas"]["FileView"];
+            nicheIds?: string[];
+            cityId?: string;
+            country?: string;
+            languageIds?: string[];
+            verified?: boolean;
+            accounts?: unknown[];
+            primary?: unknown;
+            startingRate?: components["schemas"]["StartingRate"];
+            saved?: boolean;
+            invitedCampaignIds?: string[];
+            /** Format: date-time */
+            joinedAt?: string;
+        };
+        StartingRate: {
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            /** @enum {string} */
+            format?: "post" | "reel" | "story" | "video";
+            /** Format: int64 */
+            price?: number;
+        };
         BrandCampaignListView: {
             rows?: components["schemas"]["BrandCampaignRowView"][];
             countsByState?: components["schemas"]["CampaignStateCountsView"];
@@ -1038,31 +1167,6 @@ export interface components {
             application?: components["schemas"]["ApplicationView"];
             creator?: components["schemas"]["CreatorCardView"];
         };
-        CreatorCardView: {
-            /** Format: uuid */
-            id?: string;
-            displayName?: string;
-            publicHandle?: string;
-            photo?: components["schemas"]["FileView"];
-            nicheIds?: string[];
-            cityId?: string;
-            country?: string;
-            languageIds?: string[];
-            verified?: boolean;
-            accounts?: unknown[];
-            primary?: unknown;
-            startingRate?: components["schemas"]["StartingRate"];
-            /** Format: date-time */
-            joinedAt?: string;
-        };
-        StartingRate: {
-            /** @enum {string} */
-            platform?: "instagram" | "tiktok" | "youtube";
-            /** @enum {string} */
-            format?: "post" | "reel" | "story" | "video";
-            /** Format: int64 */
-            price?: number;
-        };
         BrandRefView: {
             /** Format: uuid */
             id?: string;
@@ -1113,6 +1217,17 @@ export interface components {
             invitations?: components["schemas"]["MyApplicationRow"][];
             rows?: components["schemas"]["MyApplicationRow"][];
             counts?: components["schemas"]["Counts"];
+        };
+        CreatorSearchView: {
+            items?: components["schemas"]["CreatorCardView"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            pageCount?: number;
         };
         CampaignListingView: {
             campaign?: components["schemas"]["CampaignView"];
@@ -1204,6 +1319,46 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                creatorId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unsave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                creatorId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     update: {
         parameters: {
             query?: never;
@@ -1567,6 +1722,32 @@ export interface operations {
             };
         };
     };
+    invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["InviteRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplicationView"];
+                };
+            };
+        };
+    };
     close: {
         parameters: {
             query?: never;
@@ -1677,6 +1858,28 @@ export interface operations {
             };
         };
     };
+    declineInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplicationView"];
+                };
+            };
+        };
+    };
     accept: {
         parameters: {
             query?: never;
@@ -1687,6 +1890,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplicationView"];
+                };
+            };
+        };
+    };
+    acceptInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitationRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -2134,6 +2363,26 @@ export interface operations {
     };
     list_2: {
         parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatorCardView"][];
+                };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
             query?: {
                 tab?: "applicants" | "shortlist" | "invited" | "rejected";
                 text?: string;
@@ -2160,7 +2409,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2198,6 +2447,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                text?: string;
+                niche?: string;
+                country?: string;
+                language?: string;
+                priceMax?: number;
+                saved?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatorSearchView"];
                 };
             };
         };
@@ -2297,7 +2575,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 text?: string;

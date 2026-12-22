@@ -190,17 +190,17 @@ export interface DataSource {
     accept(applicationId: string): Promise<{ application: Application; dealId: string | null }>;
     /** applied or shortlisted -> rejected. */
     reject(applicationId: string): Promise<Application>;
-    /** The brand invites a creator to one of its open campaigns. Throws `already_applied` if the creator already has an invitation or application there, in any state. */
+    /** The brand invites a creator to one of its open campaigns. Throws `already_applied` if the creator already has an invitation or application there, in any state, and `invitation_limit` past the day's limit. */
     invite(campaignId: string, creatorId: string): Promise<Application>;
-    /** The creator accepts an invitation; creates the deal. The price defaults to the campaign's lower budget. */
-    acceptInvitation(applicationId: string, input?: { proposedPrice?: number }): Promise<{ application: Application; dealId: string }>;
+    /** The creator accepts an invitation. The price defaults to the campaign's lower budget. `dealId` is the deal that opens, or null while the API has no deals (THE-18). */
+    acceptInvitation(applicationId: string, input?: { proposedPrice?: number }): Promise<{ application: Application; dealId: string | null }>;
     /** invited -> declined. */
     declineInvitation(applicationId: string): Promise<Application>;
   };
 
   /** Creator search for brands. */
   creators: {
-    /** Filters, sort and paging (12 per page by default). Verified creators always come first. */
+    /** Filters, sort and paging (12 per page by default). Verified creators always come first. The API answers newest first and ignores the platform, follower and engagement filters and sorts (see `hasCreatorStats`). */
     search(query?: CreatorSearchQuery): Promise<Page<CreatorCard>>;
     save(creatorId: string): Promise<void>;
     unsave(creatorId: string): Promise<void>;

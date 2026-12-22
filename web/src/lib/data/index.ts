@@ -4,6 +4,13 @@ import type { DataSource } from "./source";
 /** True when the site runs on the in-memory demo data instead of the API. */
 export const isDemoMode = process.env.NEXT_PUBLIC_WASLA_DEMO === "true";
 
+/**
+ * Whether creators come with follower and engagement numbers. Only the demo has them until
+ * platforms connect (THE-24 to THE-28); without them pages hide the platform, follower and
+ * engagement filters and sorts and the "verified first" line.
+ */
+export const hasCreatorStats = isDemoMode;
+
 /** The data layer every page reads and writes through. */
 export function getDataSource(): DataSource {
   // Written as a comparison with the build-time constant and a `require`, not an import at the

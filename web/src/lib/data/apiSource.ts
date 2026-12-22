@@ -1,6 +1,7 @@
 import { admin } from "./api/admin";
 import { applications } from "./api/applications";
 import { campaigns } from "./api/campaigns";
+import { creators } from "./api/creators";
 import { files } from "./api/files";
 import { profiles } from "./api/profiles";
 import { reference } from "./api/reference";
@@ -18,6 +19,7 @@ const implemented: { [Group in keyof DataSource]?: Partial<DataSource[Group]> } 
   profiles,
   campaigns,
   applications,
+  creators,
   admin,
 };
 
