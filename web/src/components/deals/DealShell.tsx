@@ -11,7 +11,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/I18nProvider";
-import { getDataSource, textOf, type DealDetail } from "@/lib/data";
+import { getDataSource, hasDisputes, textOf, type DealDetail } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -110,7 +110,7 @@ export function DealShell({
           </>
         }
         actions={
-          deal.can.raiseDispute && (
+          hasDisputes && deal.can.raiseDispute && (
             <Button variant="ghost" size="sm" onClick={() => setDisputeOpen(true)}>
               <WarningIcon width={16} height={16} />
               {t("dealsCommon.raiseDispute")}
@@ -199,16 +199,18 @@ export function DealShell({
 
       {children({ deal, reload, notify: show })}
 
-      <DisputeDialog
-        open={disputeOpen}
-        dealId={deal.deal.id}
-        onClose={() => setDisputeOpen(false)}
-        onRaised={async () => {
-          setDisputeOpen(false);
-          show(t("dealsCommon.disputeRaised"));
-          await reload();
-        }}
-      />
+      {hasDisputes && (
+        <DisputeDialog
+          open={disputeOpen}
+          dealId={deal.deal.id}
+          onClose={() => setDisputeOpen(false)}
+          onRaised={async () => {
+            setDisputeOpen(false);
+            show(t("dealsCommon.disputeRaised"));
+            await reload();
+          }}
+        />
+      )}
       {toast}
     </PageContainer>
   );

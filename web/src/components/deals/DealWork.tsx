@@ -8,7 +8,7 @@ import { Money } from "@/components/shared/Money";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n/I18nProvider";
-import type { DealDetail } from "@/lib/data";
+import { hasDealWork, type DealDetail } from "@/lib/data";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { DealShell, type DealContext } from "./DealShell";
@@ -41,9 +41,15 @@ function WorkBody({ deal, reload, notify }: DealContext) {
     );
   }
   // Work and payments only move while the deal is running; a dispute pauses them.
-  const live = deal.deal.state === "active" || deal.deal.state === "in_review";
+  const live = hasDealWork && (deal.deal.state === "active" || deal.deal.state === "in_review");
   return (
     <>
+      {!hasDealWork && (
+        <div role="note" className="alert alert-soft text-sm">
+          <FileIcon className="flex-none" />
+          <span>{t("dealsWork.readOnlyNote")}</span>
+        </div>
+      )}
       <ProgressSteps deal={deal} />
       <SplitLayout
         wideSide

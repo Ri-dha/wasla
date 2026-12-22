@@ -1,0 +1,104 @@
+package iq.wasla.deals;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+import java.util.UUID;
+
+import com.jayway.jsonpath.JsonPath;
+
+import iq.wasla.campaigns.CampaignsIntegrationTest;
+import iq.wasla.common.audit.AuditLog;
+import iq.wasla.common.audit.AuditLogRepository;
+import iq.wasla.common.rls.RlsContext;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** Real accounts, campaigns and accepted applications, for the deal endpoints. */
+abstract class DealsIntegrationTest extends CampaignsIntegrationTest {
+
+    @Autowired
+    AuditLogRepository auditRows;
+
+    /** A brand accepts a creator's application; returns the deal's id. */
+    String dealBetween(Account brand, Account creator, String campaignId, long price) throws Exception {
+        String application = applied(creator, campaignId, price);
+        return JsonPath.read(decide(brand, application, "accept").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.dealId");
+    }
+
+    String dealBetween(Account brand, Account creator) throws Exception {
+        return dealBetween(brand, creator, campaign(brand, new Spec()), 250_000);
+    }
+
+    ResultActions deal(Account account, String dealId) throws Exception {
+        return mvc.perform(get("/api/v1/deals/" + dealId).header(HttpHeaders.AUTHORIZATION, account.auth()));
+    }
+
+    ResultActions versions(Account account, String dealId) throws Exception {
+        return mvc.perform(get("/api/v1/deals/" + dealId + "/terms").header(HttpHeaders.AUTHORIZATION, account.auth()));
+    }
+
+    ResultActions edit(Account account, String dealId, String body) throws Exception {
+        return mvc.perform(post("/api/v1/deals/" + dealId + "/terms").header(HttpHeaders.AUTHORIZATION, account.auth())
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    ResultActions accept(Account account, String dealId, int version) throws Exception {
+        return mvc.perform(post("/api/v1/deals/" + dealId + "/terms/" + version + "/accept")
+                .header(HttpHeaders.AUTHORIZATION, account.auth()));
+    }
+
+    ResultActions cancel(Account account, String dealId) throws Exception {
+        return mvc.perform(post("/api/v1/deals/" + dealId + "/cancel").header(HttpHeaders.AUTHORIZATION, account.auth()));
+    }
+
+    ResultActions myDeals(Account account, String... tab) throws Exception {
+        var request = get("/api/v1/me/deals").header(HttpHeaders.AUTHORIZATION, account.auth());
+        return mvc.perform(tab.length == 0 ? request : request.param("tab", tab[0]));
+    }
+
+    /** Both sides accept version 1, so the deal is active. */
+    void lock(Account brand, Account creator, String dealId) throws Exception {
+        accept(brand, dealId, 1).andExpect(status().isOk());
+        accept(creator, dealId, 1).andExpect(status().isOk()).andExpect(jsonPath("$.deal.state").value("active"));
+    }
+
+    /** Terms a party might send: one reel and two payments that add up to the price. */
+    static String terms(long price) {
+        return terms(price, TODAY.plusDays(20).toString(), 2, "paid_ads_3m");
+    }
+
+    static String terms(long price, String dueDate, int revisions, String usageRights) {
+        long first = price / 2;
+        return """
+                {"deliverables":[{"title":"Unboxing reel","type":"reel","platform":"instagram","dueDate":"%s"}],
+                 "price":%d,"revisions":%d,"usageRights":"%s",
+                 "payments":[{"trigger":"on_start","amount":%d,"dueDate":"%s"},{"trigger":"after_approval","amount":%d,"dueDate":"%s"}]}
+                """.formatted(dueDate, price, revisions, usageRights, first, TODAY.plusDays(3), price - first, TODAY.plusDays(27));
+    }
+
+    static void refused(ResultActions result, int status, String code) throws Exception {
+        result.andExpect(status().is(status)).andExpect(jsonPath("$.code").value(code));
+    }
+
+    String dealState(String dealId) {
+        return RlsContext.asSystem(tx, () -> jdbc.queryForObject(
+                "select state from deals where id = ?::uuid", String.class, dealId));
+    }
+
+    <T> T one(String sql, Class<T> type, Object... args) {
+        return RlsContext.asSystem(tx, () -> jdbc.queryForObject(sql, type, args));
+    }
+
+    List<AuditLog> audit(String entityType, String entityId) {
+        return RlsContext.asSystem(tx,
+                () -> auditRows.findByEntityTypeAndEntityIdOrderByCreatedAtAsc(entityType, UUID.fromString(entityId)));
+    }
+}

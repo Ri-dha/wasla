@@ -13,7 +13,7 @@ import iq.wasla.profiles.Platform;
  */
 public record MyApplicationsView(List<MyApplicationRow> invitations, List<MyApplicationRow> rows, Counts counts) {
 
-    /** {@code dealState} stays null until deals exist (THE-18). */
+    /** {@code dealState} is the state of the deal an accepted application led to, else null. */
     public record MyApplicationRow(ApplicationView application, CampaignSummary campaign, BrandRefView brand,
             String dealState) {
     }

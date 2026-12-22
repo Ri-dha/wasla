@@ -56,6 +56,7 @@ class ApplicationService {
     private final CreatorRateCardRepository rates;
     private final BrandProfileService brands;
     private final AccountGate gate;
+    private final DealOpener deals;
     private final AuditLogService audit;
     private final RateLimiter rateLimiter;
     private final JdbcTemplate jdbc;
@@ -64,7 +65,7 @@ class ApplicationService {
 
     ApplicationService(ApplicationRepository applications, CampaignRepository campaigns,
             CreatorProfileRepository creators, CreatorRateCardRepository rates, BrandProfileService brands,
-            AccountGate gate, AuditLogService audit, RateLimiter rateLimiter, JdbcTemplate jdbc, TransactionTemplate tx,
+            AccountGate gate, DealOpener deals, AuditLogService audit, RateLimiter rateLimiter, JdbcTemplate jdbc, TransactionTemplate tx,
             Clock clock) {
         this.applications = applications;
         this.campaigns = campaigns;
@@ -72,6 +73,7 @@ class ApplicationService {
         this.rates = rates;
         this.brands = brands;
         this.gate = gate;
+        this.deals = deals;
         this.audit = audit;
         this.rateLimiter = rateLimiter;
         this.jdbc = jdbc;
@@ -141,7 +143,7 @@ class ApplicationService {
         });
     }
 
-    /** FR-14: records the creator's yes and their price; the deal it leads to arrives with THE-18. */
+    /** FR-14, FR-17: the creator's yes, their price and the deal it opens, in one transaction. */
     ApplicationView acceptInvitation(UUID applicationId, AcceptInvitationRequest request) {
         UUID userId = CurrentUser.id();
         return tx.execute(s -> {
@@ -161,7 +163,7 @@ class ApplicationService {
             applications.saveAndFlush(application);
             audit.record("application", application.getId(), "invitation_accepted", ApplicationState.INVITED.name(),
                     ApplicationState.ACCEPTED.name());
-            return ApplicationView.of(application);
+            return ApplicationView.of(application).withDeal(deals.open(application, campaign));
         });
     }
 
@@ -179,7 +181,7 @@ class ApplicationService {
 
     MyApplicationsView listMine() {
         UUID userId = CurrentUser.id();
-        record Loaded(ApplicationView application, CampaignView campaign) {
+        record Loaded(ApplicationView application, CampaignView campaign, String dealState) {
         }
         List<Loaded> loaded = tx.execute(s -> {
             List<Application> mine = applications.findByCreatorProfileIdOrderByAppliedAtDescIdDesc(myProfileId(userId));
@@ -188,14 +190,14 @@ class ApplicationService {
                     .collect(Collectors.toMap(Campaign::getId, Function.identity()));
             return mine.stream().filter(application -> byId.containsKey(application.getCampaignId()))
                     .map(application -> new Loaded(ApplicationView.of(application),
-                            CampaignView.of(byId.get(application.getCampaignId()))))
+                            CampaignView.of(byId.get(application.getCampaignId())), application.getDealState()))
                     .toList();
         });
         Map<UUID, BrandRefView> brandRefs = brands.refs(
                 loaded.stream().map(row -> row.campaign().brandId()).collect(Collectors.toSet()));
         List<MyApplicationRow> all = loaded.stream()
                 .map(row -> new MyApplicationRow(row.application(), CampaignSummary.of(row.campaign()),
-                        brandRefs.get(row.campaign().brandId()), null))
+                        brandRefs.get(row.campaign().brandId()), row.dealState()))
                 .toList();
         List<MyApplicationRow> rows = all.stream().filter(row -> row.application().state() != ApplicationState.INVITED
                 && row.application().state() != ApplicationState.DECLINED).toList();

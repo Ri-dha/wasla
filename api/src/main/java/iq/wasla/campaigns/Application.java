@@ -11,6 +11,8 @@ import jakarta.persistence.Table;
 
 import iq.wasla.common.persistence.BaseEntity;
 
+import org.hibernate.annotations.Formula;
+
 /** One creator's application or invitation to one campaign; there is at most one row per pair. */
 @Entity
 @Table(name = "applications")
@@ -44,6 +46,13 @@ public class Application extends BaseEntity {
 
     @Column(name = "seen_by_brand", nullable = false)
     private boolean seenByBrand;
+
+    // Read-only, through the deals table's own policies: whoever reads the application reads its deal.
+    @Formula("(select d.id from deals d where d.application_id = id)")
+    private UUID dealId;
+
+    @Formula("(select lower(d.state) from deals d where d.application_id = id)")
+    private String dealState;
 
     protected Application() {
     }
@@ -134,5 +143,14 @@ public class Application extends BaseEntity {
 
     public boolean isSeenByBrand() {
         return seenByBrand;
+    }
+
+    /** The deal an accepted application led to, as it was when this row was loaded. */
+    public UUID getDealId() {
+        return dealId;
+    }
+
+    public String getDealState() {
+        return dealState;
     }
 }

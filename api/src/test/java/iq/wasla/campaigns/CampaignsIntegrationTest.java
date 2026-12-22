@@ -40,58 +40,58 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** Real accounts and campaigns in any state, with a clock a test can set, for the creator's side of campaigns. */
 @AutoConfigureMockMvc
 @Import(TestClock.Config.class)
-abstract class CampaignsIntegrationTest extends IntegrationTest {
+public abstract class CampaignsIntegrationTest extends IntegrationTest {
 
-    static final LocalDate TODAY = LocalDate.now(CampaignRules.BAGHDAD);
+    protected static final LocalDate TODAY = LocalDate.now(CampaignRules.BAGHDAD);
     private static final AtomicInteger IP = new AtomicInteger(1);
 
     @Autowired
-    MockMvc mvc;
+    protected MockMvc mvc;
 
     @MockitoBean
-    AccountMailer mailer;
+    protected AccountMailer mailer;
 
     @Autowired
-    JwtEncoder jwtEncoder;
+    protected JwtEncoder jwtEncoder;
 
     @Autowired
-    JdbcTemplate jdbc;
+    protected JdbcTemplate jdbc;
 
     @Autowired
-    TransactionTemplate tx;
+    protected TransactionTemplate tx;
 
-    record Account(String id, String auth) {
+    public record Account(String id, String auth) {
     }
 
     /** A campaign as it is stored; the defaults make an open Instagram reel campaign that closes in 10 days. */
-    static final class Spec {
-        String title = "Eid sweets box";
-        String summary = "Open the box on camera.";
-        String brief = "Open the box on camera. Show every piece.";
-        long budgetMin = 200_000;
-        long budgetMax = 400_000;
-        String country = "IQ";
-        long followerMin = 0;
-        LocalDate deadline = TODAY.plusDays(10);
-        String state = "OPEN";
-        Instant publishedAt = Instant.now();
-        List<String> platforms = List.of("INSTAGRAM");
-        List<String> types = List.of("REEL");
-        List<String> niches = List.of("food");
+    public static final class Spec {
+        public String title = "Eid sweets box";
+        public String summary = "Open the box on camera.";
+        public String brief = "Open the box on camera. Show every piece.";
+        public long budgetMin = 200_000;
+        public long budgetMax = 400_000;
+        public String country = "IQ";
+        public long followerMin = 0;
+        public LocalDate deadline = TODAY.plusDays(10);
+        public String state = "OPEN";
+        public Instant publishedAt = Instant.now();
+        public List<String> platforms = List.of("INSTAGRAM");
+        public List<String> types = List.of("REEL");
+        public List<String> niches = List.of("food");
     }
 
     // Other test classes leave open campaigns behind; browsing must see only this test's own.
     @BeforeEach
-    void closeCampaignsOfOtherTests() {
+    protected void closeCampaignsOfOtherTests() {
         asSystem("update campaigns set state = 'CLOSED', closed_at = now() where state = 'OPEN'");
     }
 
     @AfterEach
-    void realTimeAgain() {
+    protected void realTimeAgain() {
         TestClock.reset();
     }
 
-    Account signUp(String role, String name) throws Exception {
+    protected Account signUp(String role, String name) throws Exception {
         MvcResult result = mvc.perform(Signups.signup("""
                         {"email":"%s","password":"correct horse battery","role":"%s","displayName":"%s","locale":"en"}
                         """.formatted("apply-" + UUID.randomUUID() + "@example.com", role, name)).with(fromNewAddress()))
@@ -101,13 +101,13 @@ abstract class CampaignsIntegrationTest extends IntegrationTest {
     }
 
     /** Verified email and an approved document: the account passes the gate (FR-02). */
-    Account approved(String role, String name) throws Exception {
+    protected Account approved(String role, String name) throws Exception {
         Account account = signUp(role, name);
         asSystem("update users set email_verified_at = now(), review_status = 'APPROVED' where id = ?::uuid", account.id());
         return account;
     }
 
-    String campaign(Account brand, Spec spec) {
+    protected String campaign(Account brand, Spec spec) {
         return RlsContext.asSystem(tx, () -> {
             UUID id = jdbc.queryForObject("""
                     insert into campaigns (brand_profile_id, title, summary, brief, budget_min, budget_max, target_country,
@@ -134,25 +134,25 @@ abstract class CampaignsIntegrationTest extends IntegrationTest {
         });
     }
 
-    ResultActions apply(Account creator, String campaignId, String body) throws Exception {
+    protected ResultActions apply(Account creator, String campaignId, String body) throws Exception {
         return mvc.perform(post("/api/v1/campaigns/" + campaignId + "/applications")
                 .header(HttpHeaders.AUTHORIZATION, creator.auth()).contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
-    String applied(Account creator, String campaignId) throws Exception {
+    protected String applied(Account creator, String campaignId) throws Exception {
         MvcResult result = apply(creator, campaignId, "{\"pitch\":\"I film food every week.\",\"proposedPrice\":250000}")
                 .andExpect(status().isCreated()).andReturn();
         return JsonPath.read(result.getResponse().getContentAsString(), "$.id");
     }
 
-    String applied(Account creator, String campaignId, long price) throws Exception {
+    protected String applied(Account creator, String campaignId, long price) throws Exception {
         MvcResult result = apply(creator, campaignId, "{\"pitch\":\"I film food every week.\",\"proposedPrice\":" + price + "}")
                 .andExpect(status().isCreated()).andReturn();
         return JsonPath.read(result.getResponse().getContentAsString(), "$.id");
     }
 
     /** The brand's applicant list; {@code query} is name, value, name, value. */
-    ResultActions applicants(Account account, String campaignId, String... query) throws Exception {
+    protected ResultActions applicants(Account account, String campaignId, String... query) throws Exception {
         var request = get("/api/v1/me/campaigns/" + campaignId + "/applications")
                 .header(HttpHeaders.AUTHORIZATION, account.auth());
         for (int i = 0; i < query.length; i += 2) {
@@ -162,31 +162,31 @@ abstract class CampaignsIntegrationTest extends IntegrationTest {
     }
 
     /** {@code move} is shortlist, unshortlist, accept or reject. */
-    ResultActions decide(Account account, String applicationId, String move) throws Exception {
+    protected ResultActions decide(Account account, String applicationId, String move) throws Exception {
         return mvc.perform(post("/api/v1/me/applications/" + applicationId + "/" + move)
                 .header(HttpHeaders.AUTHORIZATION, account.auth()));
     }
 
-    ResultActions withdraw(Account creator, String applicationId) throws Exception {
+    protected ResultActions withdraw(Account creator, String applicationId) throws Exception {
         return mvc.perform(post("/api/v1/me/applications/" + applicationId + "/withdraw")
                 .header(HttpHeaders.AUTHORIZATION, creator.auth()));
     }
 
-    ResultActions detail(Account account, String campaignId) throws Exception {
+    protected ResultActions detail(Account account, String campaignId) throws Exception {
         return mvc.perform(get("/api/v1/campaigns/" + campaignId).header(HttpHeaders.AUTHORIZATION, account.auth()));
     }
 
-    String creatorProfileId(Account creator) {
+    protected String creatorProfileId(Account creator) {
         return RlsContext.asSystem(tx, () -> jdbc.queryForObject(
                 "select id::text from creator_profiles where user_id = ?::uuid", String.class, creator.id()));
     }
 
-    String brandProfileId(Account brand) {
+    protected String brandProfileId(Account brand) {
         return RlsContext.asSystem(tx, () -> jdbc.queryForObject(
                 "select id::text from brand_profiles where user_id = ?::uuid", String.class, brand.id()));
     }
 
-    String adminAuth() {
+    protected String adminAuth() {
         UUID id = RlsContext.asSystem(tx, () -> jdbc.queryForObject(
                 "insert into users (email, role, display_name, review_status) values (?, 'ADMIN', 'Admin', 'APPROVED') returning id",
                 UUID.class, "admin-" + UUID.randomUUID() + "@example.com"));
@@ -197,7 +197,7 @@ abstract class CampaignsIntegrationTest extends IntegrationTest {
                 JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
     }
 
-    void asSystem(String sql, Object... args) {
+    protected void asSystem(String sql, Object... args) {
         RlsContext.asSystem(tx, () -> jdbc.update(sql, args));
     }
 
