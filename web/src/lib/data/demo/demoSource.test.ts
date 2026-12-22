@@ -782,6 +782,17 @@ describe("what the pages read", () => {
     expect(after.viewer?.invitedCampaignIds).toContain(free[0]);
   });
 
+  it("FR-14: after declining an invitation the creator may still apply while the campaign is open, in the same row", async () => {
+    const { ds, as } = setup();
+    await as("ali");
+    const invitation = (await ds.applications.listMine()).invitations[0].application;
+    expect((await ds.campaigns.get(invitation.campaignId)).applyAs?.blockedBy).toBe("already_applied");
+    expect((await ds.applications.declineInvitation(invitation.id)).state).toBe("declined");
+    expect((await ds.campaigns.get(invitation.campaignId)).applyAs?.blockedBy).toBeNull();
+    const applied = await ds.applications.apply(invitation.campaignId, { pitch: "I changed my mind.", proposedPrice: 300_000 });
+    expect(applied).toMatchObject({ id: invitation.id, state: "applied", origin: "invitation", proposedPrice: 300_000 });
+  });
+
   it("a rate card keeps one rate per platform and format, when adding and when editing", async () => {
     const { ds, as } = setup();
     await as("ali");

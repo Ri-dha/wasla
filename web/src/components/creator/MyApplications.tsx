@@ -38,7 +38,7 @@ export function MyApplications() {
   const [withdrawing, setWithdrawing] = useState<MyApplicationRow | null>(null);
   const [declining, setDeclining] = useState<MyApplicationRow | null>(null);
   const [accepting, setAccepting] = useState<MyApplicationRow | null>(null);
-  const [done, setDone] = useState<"withdrawn" | "declined" | null>(null);
+  const [done, setDone] = useState<"withdrawn" | "declined" | "accepted" | null>(null);
 
   const withdraw = useAction(async (row: MyApplicationRow) => {
     await ds.applications.withdraw(row.application.id);
@@ -69,7 +69,7 @@ export function MyApplications() {
         )
       ) : (
         <>
-          {done && <Notice>{t(done === "withdrawn" ? "creatorCampaign.done_withdrawn" : "creatorCampaign.done_declined")}</Notice>}
+          {done && <Notice>{t(`creatorCampaign.done_${done}`)}</Notice>}
 
           {data.invitations.length > 0 && (
             <section className="flex flex-col gap-3">
@@ -198,6 +198,7 @@ export function MyApplications() {
                             </Link>
                           );
                         }
+                        if (state === "accepted") return <span className="text-sm whitespace-normal text-base-content/70">{t("creatorApplications.dealSoon")}</span>;
                         if (state === "applied" || state === "shortlisted") {
                           return (
                             <Button
@@ -270,6 +271,11 @@ export function MyApplications() {
             budgetMin={accepting.campaign.budgetMin}
             budgetMax={accepting.campaign.budgetMax}
             suggestedPrice={null}
+            onAccepted={async () => {
+              setAccepting(null);
+              await reload();
+              setDone("accepted");
+            }}
             extra={
               <Button variant="ghost" onClick={() => setAccepting(null)}>
                 {t("creatorCommon.cancel")}
