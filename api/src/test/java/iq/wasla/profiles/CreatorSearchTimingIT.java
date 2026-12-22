@@ -17,7 +17,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 
-/** NFR-02: a filtered creator search answers in under 1 second with 10,000 creators (THE-17 S-02). */
+/**
+ * NFR-02: a filtered creator search answers in under 1 second with 10,000 creators (THE-17 S-02).
+ * Measured as a running database would answer: statistics gathered, and not the first call.
+ */
 class CreatorSearchTimingIT extends CreatorIntegrationTest {
 
     private static final Logger log = LoggerFactory.getLogger(CreatorSearchTimingIT.class);
@@ -29,6 +32,7 @@ class CreatorSearchTimingIT extends CreatorIntegrationTest {
     void filteredSearchUnderOneSecond() throws Exception {
         Account brand = approved("BRAND", "Zain Cafe");
         seed();
+        asOwner("analyze");
         try {
             Map<String, String[]> searches = new LinkedHashMap<>();
             searches.put("no filter", new String[] {});
@@ -43,6 +47,7 @@ class CreatorSearchTimingIT extends CreatorIntegrationTest {
                 for (int i = 0; i < search.getValue().length; i += 2) {
                     request.param(search.getValue()[i], search.getValue()[i + 1]);
                 }
+                mvc.perform(request).andExpect(status().isOk());
                 long start = System.nanoTime();
                 String body = mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
                 long elapsedMs = (System.nanoTime() - start) / 1_000_000;

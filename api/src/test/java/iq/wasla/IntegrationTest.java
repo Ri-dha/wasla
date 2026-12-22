@@ -48,6 +48,14 @@ public abstract class IntegrationTest {
         SEAWEEDFS.start();
     }
 
+    protected static void asOwner(String sql) {
+        try (var connection = POSTGRES.createConnection(""); var statement = connection.createStatement()) {
+            statement.execute(sql);
+        } catch (java.sql.SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     protected static String storageEndpoint() {
         return "http://" + SEAWEEDFS.getHost() + ":" + SEAWEEDFS.getMappedPort(8333);
     }
