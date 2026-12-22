@@ -1,13 +1,14 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState } from "react";
+import { EmptyState } from "@/components/layout/EmptyState";
 import { CheckIcon, FileIcon } from "@/components/shared/icons";
 import { InitialsAvatar } from "@/components/shared/InitialsAvatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n/I18nProvider";
 import { formatIqd } from "@/lib/money";
-import { getDataSource, textOf, type DealDetail, type FileRef, type Message } from "@/lib/data";
+import { getDataSource, hasMessages, textOf, type DealDetail, type FileRef, type Message } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
 import { cn } from "@/lib/utils";
 import { DealShell, type DealContext } from "./DealShell";
@@ -18,9 +19,14 @@ import { ErrorNote, FileChip } from "./parts";
 export function DealMessages({ dealId }: { dealId: string }) {
   return (
     <DealShell dealId={dealId} active="messages">
-      {(context) => <MessagesBody {...context} />}
+      {(context) => (hasMessages ? <MessagesBody {...context} /> : <NotAvailable />)}
     </DealShell>
   );
+}
+
+function NotAvailable() {
+  const { t, tError } = useI18n();
+  return <EmptyState icon={<FileIcon />} title={t("pages.dealMessages")} description={tError("not_implemented")} />;
 }
 
 function MessagesBody({ deal }: DealContext) {

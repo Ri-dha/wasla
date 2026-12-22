@@ -48,7 +48,6 @@ export const applications: DataSource["applications"] = {
   removeFromShortlist: (applicationId) => decide(applicationId, "unshortlist"),
   async accept(applicationId) {
     const application = await decide(applicationId, "accept");
-    // Deals are not built yet (THE-18): accepting records the decision and there is no deal to open.
     return { application, dealId: application.dealId };
   },
   reject: (applicationId) => decide(applicationId, "reject"),
@@ -59,7 +58,6 @@ export const applications: DataSource["applications"] = {
     const application = toApplication(
       await unwrap(api.POST("/api/v1/me/applications/{id}/accept-invitation", { params: { path: { id: applicationId } }, body: { proposedPrice: input.proposedPrice }, headers: authHeaders() })),
     );
-    // Deals are not built yet (THE-18): accepting records the answer and there is no deal to open.
     return { application, dealId: application.dealId };
   },
   async declineInvitation(applicationId) {

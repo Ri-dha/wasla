@@ -1,5 +1,5 @@
 import type { components } from "@/lib/api/schema";
-import type { Application, MyApplicationRow, MyApplications } from "../types";
+import type { Application, DealState, MyApplicationRow, MyApplications } from "../types";
 import { toBrandRef } from "./mappersBrand";
 
 type Schemas = components["schemas"];
@@ -35,8 +35,7 @@ function toRow(row: Schemas["MyApplicationRow"]): MyApplicationRow {
       state: campaign.state ?? "open",
     },
     brand: toBrandRef(row.brand ?? {}),
-    // Deals are not built yet (THE-18): the API sends none.
-    dealState: null,
+    dealState: (row.dealState ?? null) as DealState | null,
   };
 }
 

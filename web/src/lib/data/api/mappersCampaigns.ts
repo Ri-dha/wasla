@@ -52,7 +52,7 @@ export function toBrandCampaignList(view: Schemas["BrandCampaignListView"]): Bra
   };
 }
 
-function toCreatorRef(view: Schemas["CreatorRefView"]): CreatorRef {
+export function toCreatorRef(view: Schemas["CreatorRefView"]): CreatorRef {
   return {
     id: view.id ?? "",
     userId: view.userId ?? "",

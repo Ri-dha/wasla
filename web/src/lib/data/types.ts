@@ -1253,6 +1253,7 @@ export type DataErrorCode =
   | "user_not_found"
   | "campaign_not_found"
   | "application_not_found"
+  | "deal_not_found"
   | "creator_unavailable"
   | "note_too_long"
   | "rate_limited"

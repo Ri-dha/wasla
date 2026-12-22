@@ -12,7 +12,7 @@ import { AmountInput, BudgetRange, ErrorNotice } from "./common";
 
 /**
  * Accepting an invitation: the creator names a price, and the deal that opens is where they land.
- * While the API has no deals (THE-18) there is none to open and `onAccepted` runs instead.
+ * If no deal comes back `onAccepted` runs instead.
  * `extra` holds buttons that sit beside "Accept" (Decline, Cancel).
  */
 export function InvitationAccept({

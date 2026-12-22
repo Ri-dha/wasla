@@ -189,6 +189,7 @@
     "rate_card_not_found": "We couldn't find this rate. It may have been removed.",
     "campaign_not_found": "We couldn't find this campaign. It may have been deleted.",
     "application_not_found": "We couldn't find this application.",
+    "deal_not_found": "We couldn't find this deal.",
     "creator_unavailable": "This creator's account is not active, so the application can't be accepted."
   },
   "landing": {
