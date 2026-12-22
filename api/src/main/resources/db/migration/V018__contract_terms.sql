@@ -17,7 +17,9 @@ create table contract_terms (
     revisions              integer     not null check (revisions between 0 and 5),
     usage_rights           text        not null check (usage_rights in ('ORGANIC_REPOST_3M', 'PAID_ADS_3M', 'CREATOR_ONLY')),
     edited_by              text        not null check (edited_by in ('SYSTEM', 'BRAND', 'CREATOR')),
-    edited_by_user_id      uuid        references users (id) on delete set null,
+    -- Always one of the deal's parties, whose account takes the deal with it. "Set null" would be an
+    -- update, which the guard below refuses.
+    edited_by_user_id      uuid        references users (id) on delete cascade,
     accepted_by_brand_at   timestamptz,
     accepted_by_creator_at timestamptz,
     locked_at              timestamptz,

@@ -19,7 +19,8 @@ create table deals (
     completed_at         timestamptz,
     cancelled_at         timestamptz,
     dispute_reason       text,
-    dispute_raised_by    uuid        references users (id) on delete set null,
+    -- One of the two parties: a deal does not outlive either account, so this cascades like the profiles do.
+    dispute_raised_by    uuid        references users (id) on delete cascade,
     dispute_raised_at    timestamptz,
     state_before_dispute text        check (state_before_dispute is null or state_before_dispute in
         ('NEGOTIATING', 'ACTIVE', 'IN_REVIEW')),

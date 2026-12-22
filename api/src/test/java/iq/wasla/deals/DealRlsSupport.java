@@ -1,6 +1,8 @@
 package iq.wasla.deals;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import iq.wasla.IntegrationTest;
@@ -42,6 +44,7 @@ public abstract class DealRlsSupport extends IntegrationTest {
     protected UUID otherCreatorProfile;
     protected UUID campaign;
     protected UUID application;
+    private final List<UUID> created = new ArrayList<>();
 
     @BeforeEach
     protected void createAcceptedApplication() {
@@ -61,6 +64,14 @@ public abstract class DealRlsSupport extends IntegrationTest {
     @AfterEach
     protected void clearSecurityContext() {
         SecurityContextHolder.clearContext();
+    }
+
+    // Deals made here by SQL have no terms, which no real deal lacks: other tests list every deal as an admin.
+    @AfterEach
+    protected void deleteAccounts() {
+        SecurityContextHolder.clearContext();
+        created.forEach(id -> asSystem("delete from users where id = ?", id));
+        created.clear();
     }
 
     protected UUID deal() {
@@ -148,6 +159,7 @@ public abstract class DealRlsSupport extends IntegrationTest {
         User user = RlsContext.asSystem(tx, () -> users.save(
                 new User("rls-" + UUID.randomUUID() + "@example.com", "{noop}x", role, "Rls " + role, UiLocale.en)));
         RlsContext.asSystem(tx, () -> jdbc.update("update users set review_status = 'APPROVED' where id = ?", user.getId()));
+        created.add(user.getId());
         return user;
     }
 

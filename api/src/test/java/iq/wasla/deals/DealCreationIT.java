@@ -163,6 +163,8 @@ class DealCreationIT extends DealsIntegrationTest {
         String withDeal = applied(approved("CREATOR", "Noor Bakes"), campaign);
         decide(brand, withDeal, "accept").andExpect(status().isOk());
         String applied = applied(pending, campaign);
+        // Other test classes leave accepted applications made by SQL behind.
+        backfill.backfill();
         String earlier = one("""
                 insert into applications (campaign_id, creator_profile_id, state, pitch, proposed_price, decided_at, seen_by_brand)
                 values (?::uuid, ?::uuid, 'ACCEPTED', 'Pitch', 300001, now(), true) returning id::text
