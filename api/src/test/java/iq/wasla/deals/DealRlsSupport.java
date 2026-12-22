@@ -74,6 +74,29 @@ abstract class DealRlsSupport extends IntegrationTest {
                 """, UUID.class, campaignId, brandProfileId, creatorProfileId, applicationId));
     }
 
+    static final String DELIVERABLES = "[{\"title\":\"1 reel\",\"type\":\"reel\",\"platform\":\"instagram\",\"dueDate\":\"2027-03-30\"}]";
+    static final String PAYMENTS = "[{\"trigger\":\"on_start\",\"amount\":125000,\"dueDate\":\"2027-03-19\"},"
+            + "{\"trigger\":\"after_approval\",\"amount\":125000,\"dueDate\":\"2027-04-06\"}]";
+    static final String ADD_TERMS = """
+            insert into contract_terms (deal_id, version, deliverables, payments, price, revisions, usage_rights,
+                                        edited_by, edited_by_user_id, accepted_by_brand_at, accepted_by_creator_at)
+            values (?, ?, ?::jsonb, ?::jsonb, 250000, 1, 'ORGANIC_REPOST_3M', ?, ?, %s, %s)
+            """;
+
+    /** Version 1 as the system drafts it. */
+    void firstTerms(UUID dealId) {
+        asSystem(ADD_TERMS.formatted("null", "null"), dealId, 1, DELIVERABLES, PAYMENTS, "SYSTEM", null);
+    }
+
+    /** A deal whose only version both sides accepted: locked, and the deal active. */
+    UUID lockedDeal() {
+        UUID deal = deal();
+        firstTerms(deal);
+        asSystem("update contract_terms set accepted_by_brand_at = now(), accepted_by_creator_at = now(), locked_at = now() where deal_id = ?", deal);
+        asSystem("update deals set state = 'ACTIVE', locked_version = 1, started_at = now() where id = ?", deal);
+        return deal;
+    }
+
     UUID acceptedApplication(UUID campaignId, UUID profileId) {
         return RlsContext.asSystem(tx, () -> jdbc.queryForObject("""
                 insert into applications (campaign_id, creator_profile_id, state, pitch, proposed_price, decided_at)
