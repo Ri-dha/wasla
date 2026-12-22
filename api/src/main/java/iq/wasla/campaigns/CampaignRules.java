@@ -22,10 +22,10 @@ import iq.wasla.profiles.Platform;
 import iq.wasla.reference.ReferenceView;
 
 /** PRD C1, FR-08: what a campaign's fields may hold, as a draft, when published and once open. */
-final class CampaignRules {
+public final class CampaignRules {
 
-    static final ZoneId BAGHDAD = ZoneId.of("Asia/Baghdad");
-    static final long MAX_BUDGET = 1_000_000_000L;
+    public static final ZoneId BAGHDAD = ZoneId.of("Asia/Baghdad");
+    public static final long MAX_BUDGET = 1_000_000_000L;
     static final long MAX_FOLLOWER_MIN = 100_000_000L;
     static final int MAX_NICHES = 3;
     static final int MAX_REQUIREMENTS = 10;
@@ -42,7 +42,7 @@ final class CampaignRules {
     }
 
     /** Deadlines are days in Baghdad: a campaign takes applications to the end of its deadline day there. */
-    static LocalDate today(Clock clock) {
+    public static LocalDate today(Clock clock) {
         return LocalDate.now(clock.withZone(BAGHDAD));
     }
 
@@ -184,7 +184,7 @@ final class CampaignRules {
         return ids.stream().allMatch(id -> items.stream().anyMatch(item -> item.id().equals(id)));
     }
 
-    static Optional<Long> amount(BigDecimal value, long min, long max) {
+    public static Optional<Long> amount(BigDecimal value, long min, long max) {
         if (value == null || value.stripTrailingZeros().scale() > 0
                 || value.compareTo(BigDecimal.valueOf(min)) < 0 || value.compareTo(BigDecimal.valueOf(max)) > 0) {
             return Optional.empty();

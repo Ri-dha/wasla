@@ -324,6 +324,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/deals/{id}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["versions"];
+        put?: never;
+        post: operations["editTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deals/{id}/terms/{version}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acceptTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deals/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{id}/applications": {
         parameters: {
             query?: never;
@@ -628,7 +676,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/campaigns/{id}/applications": {
+    "/api/v1/me/deals": {
         parameters: {
             query?: never;
             header?: never;
@@ -644,7 +692,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/applications": {
+    "/api/v1/me/campaigns/{id}/applications": {
         parameters: {
             query?: never;
             header?: never;
@@ -652,6 +700,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -668,6 +732,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -699,7 +779,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get"];
+        get: operations["get_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -731,7 +811,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["get_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -763,7 +843,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -779,7 +859,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_2"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -994,6 +1074,230 @@ export interface components {
         AcceptInvitationRequest: {
             proposedPrice?: number;
         };
+        DeliverableInput: {
+            title?: string;
+            type?: string;
+            platform?: string;
+            dueDate?: string;
+        };
+        PaymentInput: {
+            trigger?: string;
+            amount?: number;
+            dueDate?: string;
+        };
+        TermsRequest: {
+            deliverables?: components["schemas"]["DeliverableInput"][];
+            price?: number;
+            /** Format: int32 */
+            revisions?: number;
+            usageRights?: string;
+            payments?: components["schemas"]["PaymentInput"][];
+        };
+        TermsChangeView: {
+            field?: string;
+            from?: string;
+            to?: string;
+            subject?: string;
+        };
+        TermsDeliverable: {
+            title?: string;
+            /** @enum {string} */
+            type?: "post" | "reel" | "story" | "video";
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            /** Format: date */
+            dueDate?: string;
+        };
+        TermsPayment: {
+            /** @enum {string} */
+            trigger?: "on_start" | "after_approval" | "on_date";
+            /** Format: int64 */
+            amount?: number;
+            /** Format: date */
+            dueDate?: string;
+        };
+        TermsView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            dealId?: string;
+            /** Format: int32 */
+            version?: number;
+            deliverables?: components["schemas"]["TermsDeliverable"][];
+            /** Format: int64 */
+            price?: number;
+            /** Format: int32 */
+            revisions?: number;
+            /** @enum {string} */
+            usageRights?: "organic_repost_3m" | "paid_ads_3m" | "creator_only";
+            payments?: components["schemas"]["TermsPayment"][];
+            /** @enum {string} */
+            editedBy?: "system" | "brand" | "creator";
+            /** Format: uuid */
+            editedByUserId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            acceptedByBrandAt?: string;
+            /** Format: date-time */
+            acceptedByCreatorAt?: string;
+            /** Format: date-time */
+            lockedAt?: string;
+            changes?: components["schemas"]["TermsChangeView"][];
+        };
+        BrandRefView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            userId?: string;
+            name?: string;
+            logo?: components["schemas"]["FileView"];
+            cityId?: string;
+            industryId?: string;
+            website?: string;
+        };
+        CampaignRef: {
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+        };
+        CreatorRefView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            userId?: string;
+            displayName?: string;
+            photo?: components["schemas"]["FileView"];
+            cityId?: string;
+            nicheIds?: string[];
+            verified?: boolean;
+        };
+        DealDetailView: {
+            deal?: components["schemas"]["DealView"];
+            campaign?: components["schemas"]["CampaignRef"];
+            brand?: components["schemas"]["BrandRefView"];
+            creator?: components["schemas"]["CreatorRefView"];
+            /** Format: int32 */
+            deliverablesApproved?: number;
+            /** Format: int32 */
+            deliverablesTotal?: number;
+            /** @enum {string} */
+            nextStep?: "review_terms" | "waiting_for_other_side" | "review_deliverable" | "submit_deliverable" | "waiting_for_creator" | "payment_overdue" | "mark_payment" | "confirm_payment" | "waiting_for_payment" | "paid_and_confirmed" | "with_admin" | "cancelled";
+            /** @enum {string} */
+            viewerParty?: "brand" | "creator";
+            terms?: components["schemas"]["TermsView"];
+            deliverables?: components["schemas"]["DeliverableView"][];
+            payments?: components["schemas"]["PaymentView"][];
+            totals?: components["schemas"]["PaymentTotalsView"];
+            /** Format: int32 */
+            revisionsLeft?: number;
+            can?: components["schemas"]["DealPermissions"];
+        };
+        DealPermissions: {
+            editTerms?: boolean;
+            acceptTerms?: boolean;
+            cancel?: boolean;
+        };
+        DealView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            campaignId?: string;
+            /** Format: uuid */
+            brandId?: string;
+            /** Format: uuid */
+            creatorId?: string;
+            /** Format: uuid */
+            applicationId?: string;
+            /** @enum {string} */
+            state?: "negotiating" | "active" | "in_review" | "completed" | "cancelled" | "disputed";
+            /** Format: int32 */
+            currentVersion?: number;
+            /** Format: int32 */
+            lockedVersion?: number;
+            /** Format: int64 */
+            totalPrice?: number;
+            /** Format: int32 */
+            revisionsUsed?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            completedAt?: string;
+            /** Format: date-time */
+            cancelledAt?: string;
+        };
+        DeliverableView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            dealId?: string;
+            title?: string;
+            /** @enum {string} */
+            type?: "post" | "reel" | "story" | "video";
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            /** Format: date */
+            dueDate?: string;
+            /** @enum {string} */
+            state?: "todo" | "submitted" | "changes_requested" | "approved";
+            postUrl?: string;
+            screenshot?: components["schemas"]["FileView"];
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: date-time */
+            approvedAt?: string;
+            changeNote?: string;
+        };
+        PaymentTotalsView: {
+            /** Format: int64 */
+            agreed?: number;
+            /** Format: int64 */
+            owed?: number;
+            /** Format: int32 */
+            owedCount?: number;
+            /** Format: int64 */
+            markedPaid?: number;
+            /** Format: int32 */
+            markedPaidCount?: number;
+            /** Format: int64 */
+            confirmed?: number;
+            /** Format: int32 */
+            confirmedCount?: number;
+            /** Format: int64 */
+            overdue?: number;
+            /** Format: int32 */
+            overdueCount?: number;
+            /** Format: int64 */
+            overdueMaxDays?: number;
+            /** Format: int64 */
+            outstanding?: number;
+            /** Format: int32 */
+            outstandingCount?: number;
+        };
+        PaymentView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            dealId?: string;
+            /** Format: int32 */
+            sequence?: number;
+            /** Format: int64 */
+            amount?: number;
+            currency?: string;
+            /** Format: date */
+            dueDate?: string;
+            state?: string;
+            /** @enum {string} */
+            trigger?: "on_start" | "after_approval" | "on_date";
+            reference?: string;
+            receipt?: components["schemas"]["FileView"];
+            /** Format: date-time */
+            markedPaidAt?: string;
+            /** Format: date-time */
+            confirmedAt?: string;
+        };
         ApplyRequest: {
             pitch?: string;
             proposedPrice?: number;
@@ -1113,6 +1417,36 @@ export interface components {
             /** Format: int64 */
             price?: number;
         };
+        DealListView: {
+            rows?: components["schemas"]["DealSummaryView"][];
+            counts?: components["schemas"]["DealTabCounts"];
+        };
+        DealSummaryView: {
+            deal?: components["schemas"]["DealView"];
+            campaign?: components["schemas"]["CampaignRef"];
+            brand?: components["schemas"]["BrandRefView"];
+            creator?: components["schemas"]["CreatorRefView"];
+            /** Format: int32 */
+            deliverablesApproved?: number;
+            /** Format: int32 */
+            deliverablesTotal?: number;
+            /** @enum {string} */
+            nextStep?: "review_terms" | "waiting_for_other_side" | "review_deliverable" | "submit_deliverable" | "waiting_for_creator" | "payment_overdue" | "mark_payment" | "confirm_payment" | "waiting_for_payment" | "paid_and_confirmed" | "with_admin" | "cancelled";
+        };
+        DealTabCounts: {
+            /** Format: int64 */
+            all?: number;
+            /** Format: int64 */
+            negotiating?: number;
+            /** Format: int64 */
+            active?: number;
+            /** Format: int64 */
+            inReview?: number;
+            /** Format: int64 */
+            completed?: number;
+            /** Format: int64 */
+            cancelledOrDisputed?: number;
+        };
         BrandCampaignListView: {
             rows?: components["schemas"]["BrandCampaignRowView"][];
             countsByState?: components["schemas"]["CampaignStateCountsView"];
@@ -1166,17 +1500,6 @@ export interface components {
         ApplicantRowView: {
             application?: components["schemas"]["ApplicationView"];
             creator?: components["schemas"]["CreatorCardView"];
-        };
-        BrandRefView: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            userId?: string;
-            name?: string;
-            logo?: components["schemas"]["FileView"];
-            cityId?: string;
-            industryId?: string;
-            website?: string;
         };
         CampaignSummary: {
             /** Format: uuid */
@@ -1271,17 +1594,6 @@ export interface components {
             /** Format: int32 */
             closesInDays?: number;
             applyAs?: components["schemas"]["ApplyAsView"];
-        };
-        CreatorRefView: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            userId?: string;
-            displayName?: string;
-            photo?: components["schemas"]["FileView"];
-            cityId?: string;
-            nicheIds?: string[];
-            verified?: boolean;
         };
         PlatformStat: {
             /** @enum {string} */
@@ -1957,6 +2269,99 @@ export interface operations {
             };
         };
     };
+    versions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TermsView"][];
+                };
+            };
+        };
+    };
+    editTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TermsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TermsView"];
+                };
+            };
+        };
+    };
+    acceptTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealDetailView"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealDetailView"];
+                };
+            };
+        };
+    };
     apply: {
         parameters: {
             query?: never;
@@ -2384,6 +2789,28 @@ export interface operations {
     list_3: {
         parameters: {
             query?: {
+                tab?: "all" | "negotiating" | "active" | "in_review" | "completed" | "cancelled_or_disputed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealListView"];
+                };
+            };
+        };
+    };
+    list_4: {
+        parameters: {
+            query?: {
                 tab?: "applicants" | "shortlist" | "invited" | "rejected";
                 text?: string;
                 sort?: "newest" | "price";
@@ -2409,7 +2836,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2451,6 +2878,28 @@ export interface operations {
             };
         };
     };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealDetailView"];
+                };
+            };
+        };
+    };
     search: {
         parameters: {
             query?: {
@@ -2480,7 +2929,7 @@ export interface operations {
             };
         };
     };
-    get: {
+    get_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2531,7 +2980,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2575,7 +3024,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: {
                 text?: string;
@@ -2601,7 +3050,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;

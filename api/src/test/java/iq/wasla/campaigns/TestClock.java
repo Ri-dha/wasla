@@ -11,15 +11,15 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 
 /** The API's clock for a test: the real time until a test sets a moment in Baghdad. */
-final class TestClock extends Clock {
+public final class TestClock extends Clock {
 
     private static volatile Instant fixed;
 
-    static void setBaghdad(String localTime) {
+    public static void setBaghdad(String localTime) {
         fixed = LocalDateTime.parse(localTime).atZone(CampaignRules.BAGHDAD).toInstant();
     }
 
-    static void reset() {
+    public static void reset() {
         fixed = null;
     }
 
@@ -40,7 +40,7 @@ final class TestClock extends Clock {
     }
 
     @TestConfiguration(proxyBeanMethods = false)
-    static class Config {
+    public static class Config {
 
         @Bean
         @Primary

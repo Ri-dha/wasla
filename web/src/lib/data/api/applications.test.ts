@@ -81,6 +81,15 @@ describe("applications.listMine (THE-15 AP-08, PRD C4)", () => {
     expect(await sent()).toEqual({ method: "GET", path: "/api/v1/me/applications", auth: "Bearer token-1", body: null });
     expect(mine).toEqual({ invitations: [], rows: [{ application, campaign, brand, dealState: null }], counts: { all: 1, waiting: 1, shortlisted: 0, accepted: 0, rejected: 0, withdrawn: 0 } });
   });
+
+  it("reads the deal an accepted application led to and its state (THE-18 D-03, FR-17)", async () => {
+    const accepted = { ...application, state: "accepted", dealId: "d-1" };
+    fetchMock.mockImplementation(async () =>
+      json(200, { invitations: [], rows: [{ application: accepted, campaign, brand, dealState: "negotiating" }], counts: { all: 1, waiting: 0, shortlisted: 0, accepted: 1, rejected: 0, withdrawn: 0 } }),
+    );
+    const mine = await apiSource.applications.listMine();
+    expect(mine.rows[0]).toMatchObject({ application: { dealId: "d-1" }, dealState: "negotiating" });
+  });
 });
 
 const creatorCard = {
@@ -155,12 +164,12 @@ describe.each([
 });
 
 describe("applications.accept (THE-16 AP-11, FR-13)", () => {
-  it("posts the move and returns the accepted application with no deal yet (THE-18)", async () => {
-    const accepted = { ...application, state: "accepted", decidedAt: "2026-12-20T09:00:00Z", seenByBrand: true };
+  it("posts the move and returns the accepted application with the deal it opened (THE-18 D-03, FR-17)", async () => {
+    const accepted = { ...application, state: "accepted", decidedAt: "2026-12-20T09:00:00Z", seenByBrand: true, dealId: "d-1" };
     fetchMock.mockImplementation(async () => json(200, accepted));
     const result = await apiSource.applications.accept("a-1");
     expect(await sent()).toEqual({ method: "POST", path: "/api/v1/me/applications/a-1/accept", auth: "Bearer token-1", body: null });
-    expect(result).toEqual({ application: accepted, dealId: null });
+    expect(result).toEqual({ application: accepted, dealId: "d-1" });
   });
 
   it.each([
@@ -198,13 +207,13 @@ describe("applications.invite (THE-17 AP-12, PRD C6, FR-14)", () => {
 });
 
 describe("applications.acceptInvitation (THE-17 AP-13, PRD C6, FR-14)", () => {
-  const accepted = { ...invitation, state: "accepted", proposedPrice: 350_000, decidedAt: "2026-12-22T09:00:00Z" };
+  const accepted = { ...invitation, state: "accepted", proposedPrice: 350_000, decidedAt: "2026-12-22T09:00:00Z", dealId: "d-2" };
 
-  it("posts the price and returns the accepted invitation with no deal yet (THE-18)", async () => {
+  it("posts the price and returns the accepted invitation with the deal it opened (THE-18 D-03, FR-17)", async () => {
     fetchMock.mockImplementation(async () => json(200, accepted));
     const result = await apiSource.applications.acceptInvitation("a-2", { proposedPrice: 350_000 });
     expect(await sent()).toEqual({ method: "POST", path: "/api/v1/me/applications/a-2/accept-invitation", auth: "Bearer token-1", body: { proposedPrice: 350_000 } });
-    expect(result).toEqual({ application: accepted, dealId: null });
+    expect(result).toEqual({ application: accepted, dealId: "d-2" });
   });
 
   it("sends no price when none is given, so the API takes the campaign's lower budget", async () => {

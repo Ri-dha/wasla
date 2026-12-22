@@ -12,7 +12,7 @@ public record CampaignListingView(CampaignView campaign, BrandRefView brand, MyA
     public record MyApplicationRef(UUID id, ApplicationState state, UUID dealId) {
 
         static MyApplicationRef of(Application application) {
-            return application == null ? null : new MyApplicationRef(application.getId(), application.getState(), null);
+            return application == null ? null : new MyApplicationRef(application.getId(), application.getState(), application.getDealId());
         }
     }
 

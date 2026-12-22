@@ -822,6 +822,144 @@
         }
       }
     },
+    "/api/v1/deals/{id}/terms": {
+      "get": {
+        "tags": [
+          "deal-controller"
+        ],
+        "operationId": "versions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TermsView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "deal-controller"
+        ],
+        "operationId": "editTerms",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TermsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/{id}/terms/{version}/accept": {
+      "post": {
+        "tags": [
+          "deal-controller"
+        ],
+        "operationId": "acceptTerms",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealDetailView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/{id}/cancel": {
+      "post": {
+        "tags": [
+          "deal-controller"
+        ],
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealDetailView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/campaigns/{id}/applications": {
       "post": {
         "tags": [
@@ -1357,12 +1495,50 @@
         }
       }
     },
+    "/api/v1/me/deals": {
+      "get": {
+        "tags": [
+          "deal-controller"
+        ],
+        "operationId": "list_3",
+        "parameters": [
+          {
+            "name": "tab",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "negotiating",
+                "active",
+                "in_review",
+                "completed",
+                "cancelled_or_disputed"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealListView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/campaigns/{id}/applications": {
       "get": {
         "tags": [
           "application-review-controller"
         ],
-        "operationId": "list_3",
+        "operationId": "list_4",
         "parameters": [
           {
             "name": "id",
@@ -1446,7 +1622,7 @@
         "tags": [
           "my-applications-controller"
         ],
-        "operationId": "list_4",
+        "operationId": "list_5",
         "responses": {
           "200": {
             "description": "OK",
@@ -1485,6 +1661,36 @@
                 "schema": {
                   "type": "string",
                   "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/{id}": {
+      "get": {
+        "tags": [
+          "deal-controller"
+        ],
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealDetailView"
                 }
               }
             }
@@ -1588,7 +1794,7 @@
         "tags": [
           "creator-profile-controller"
         ],
-        "operationId": "get",
+        "operationId": "get_1",
         "parameters": [
           {
             "name": "id",
@@ -1723,7 +1929,7 @@
         "tags": [
           "campaign-controller"
         ],
-        "operationId": "get_1",
+        "operationId": "get_2",
         "parameters": [
           {
             "name": "id",
@@ -1783,7 +1989,7 @@
         "tags": [
           "admin-users-controller"
         ],
-        "operationId": "list_5",
+        "operationId": "list_6",
         "parameters": [
           {
             "name": "text",
@@ -1849,7 +2055,7 @@
         "tags": [
           "admin-users-controller"
         ],
-        "operationId": "get_2",
+        "operationId": "get_3",
         "parameters": [
           {
             "name": "id",
@@ -2501,6 +2707,606 @@
           }
         }
       },
+      "DeliverableInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string"
+          }
+        }
+      },
+      "PaymentInput": {
+        "type": "object",
+        "properties": {
+          "trigger": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "dueDate": {
+            "type": "string"
+          }
+        }
+      },
+      "TermsRequest": {
+        "type": "object",
+        "properties": {
+          "deliverables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliverableInput"
+            }
+          },
+          "price": {
+            "type": "number"
+          },
+          "revisions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "usageRights": {
+            "type": "string"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentInput"
+            }
+          }
+        }
+      },
+      "TermsChangeView": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        }
+      },
+      "TermsDeliverable": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "post",
+              "reel",
+              "story",
+              "video"
+            ]
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "TermsPayment": {
+        "type": "object",
+        "properties": {
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "on_start",
+              "after_approval",
+              "on_date"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "TermsView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dealId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deliverables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermsDeliverable"
+            }
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revisions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "usageRights": {
+            "type": "string",
+            "enum": [
+              "organic_repost_3m",
+              "paid_ads_3m",
+              "creator_only"
+            ]
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermsPayment"
+            }
+          },
+          "editedBy": {
+            "type": "string",
+            "enum": [
+              "system",
+              "brand",
+              "creator"
+            ]
+          },
+          "editedByUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "acceptedByBrandAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "acceptedByCreatorAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lockedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermsChangeView"
+            }
+          }
+        }
+      },
+      "BrandRefView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "logo": {
+            "$ref": "#/components/schemas/FileView"
+          },
+          "cityId": {
+            "type": "string"
+          },
+          "industryId": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string"
+          }
+        }
+      },
+      "CampaignRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "CreatorRefView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "photo": {
+            "$ref": "#/components/schemas/FileView"
+          },
+          "cityId": {
+            "type": "string"
+          },
+          "nicheIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DealDetailView": {
+        "type": "object",
+        "properties": {
+          "deal": {
+            "$ref": "#/components/schemas/DealView"
+          },
+          "campaign": {
+            "$ref": "#/components/schemas/CampaignRef"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/BrandRefView"
+          },
+          "creator": {
+            "$ref": "#/components/schemas/CreatorRefView"
+          },
+          "deliverablesApproved": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deliverablesTotal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextStep": {
+            "type": "string",
+            "enum": [
+              "review_terms",
+              "waiting_for_other_side",
+              "review_deliverable",
+              "submit_deliverable",
+              "waiting_for_creator",
+              "payment_overdue",
+              "mark_payment",
+              "confirm_payment",
+              "waiting_for_payment",
+              "paid_and_confirmed",
+              "with_admin",
+              "cancelled"
+            ]
+          },
+          "viewerParty": {
+            "type": "string",
+            "enum": [
+              "brand",
+              "creator"
+            ]
+          },
+          "terms": {
+            "$ref": "#/components/schemas/TermsView"
+          },
+          "deliverables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliverableView"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentView"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PaymentTotalsView"
+          },
+          "revisionsLeft": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "can": {
+            "$ref": "#/components/schemas/DealPermissions"
+          }
+        }
+      },
+      "DealPermissions": {
+        "type": "object",
+        "properties": {
+          "editTerms": {
+            "type": "boolean"
+          },
+          "acceptTerms": {
+            "type": "boolean"
+          },
+          "cancel": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DealView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "brandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "creatorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "negotiating",
+              "active",
+              "in_review",
+              "completed",
+              "cancelled",
+              "disputed"
+            ]
+          },
+          "currentVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lockedVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPrice": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revisionsUsed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DeliverableView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dealId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "post",
+              "reel",
+              "story",
+              "video"
+            ]
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "submitted",
+              "changes_requested",
+              "approved"
+            ]
+          },
+          "postUrl": {
+            "type": "string"
+          },
+          "screenshot": {
+            "$ref": "#/components/schemas/FileView"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changeNote": {
+            "type": "string"
+          }
+        }
+      },
+      "PaymentTotalsView": {
+        "type": "object",
+        "properties": {
+          "agreed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "owed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "owedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "markedPaid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "markedPaidCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "confirmed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "confirmedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overdue": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "overdueCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overdueMaxDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "outstanding": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "outstandingCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PaymentView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dealId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "on_start",
+              "after_approval",
+              "on_date"
+            ]
+          },
+          "reference": {
+            "type": "string"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/FileView"
+          },
+          "markedPaidAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ApplyRequest": {
         "type": "object",
         "properties": {
@@ -2906,6 +3712,91 @@
           }
         }
       },
+      "DealListView": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DealSummaryView"
+            }
+          },
+          "counts": {
+            "$ref": "#/components/schemas/DealTabCounts"
+          }
+        }
+      },
+      "DealSummaryView": {
+        "type": "object",
+        "properties": {
+          "deal": {
+            "$ref": "#/components/schemas/DealView"
+          },
+          "campaign": {
+            "$ref": "#/components/schemas/CampaignRef"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/BrandRefView"
+          },
+          "creator": {
+            "$ref": "#/components/schemas/CreatorRefView"
+          },
+          "deliverablesApproved": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deliverablesTotal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextStep": {
+            "type": "string",
+            "enum": [
+              "review_terms",
+              "waiting_for_other_side",
+              "review_deliverable",
+              "submit_deliverable",
+              "waiting_for_creator",
+              "payment_overdue",
+              "mark_payment",
+              "confirm_payment",
+              "waiting_for_payment",
+              "paid_and_confirmed",
+              "with_admin",
+              "cancelled"
+            ]
+          }
+        }
+      },
+      "DealTabCounts": {
+        "type": "object",
+        "properties": {
+          "all": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "negotiating": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "active": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "inReview": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cancelledOrDisputed": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "BrandCampaignListView": {
         "type": "object",
         "properties": {
@@ -3031,34 +3922,6 @@
           },
           "creator": {
             "$ref": "#/components/schemas/CreatorCardView"
-          }
-        }
-      },
-      "BrandRefView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "userId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "logo": {
-            "$ref": "#/components/schemas/FileView"
-          },
-          "cityId": {
-            "type": "string"
-          },
-          "industryId": {
-            "type": "string"
-          },
-          "website": {
-            "type": "string"
           }
         }
       },
@@ -3328,37 +4191,6 @@
           },
           "applyAs": {
             "$ref": "#/components/schemas/ApplyAsView"
-          }
-        }
-      },
-      "CreatorRefView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "userId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "photo": {
-            "$ref": "#/components/schemas/FileView"
-          },
-          "cityId": {
-            "type": "string"
-          },
-          "nicheIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "verified": {
-            "type": "boolean"
           }
         }
       },

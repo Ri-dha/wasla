@@ -95,6 +95,28 @@ public class CreatorProfileService {
     }
 
     /**
+     * Creators for the rows of a deal, by profile id, suspended ones included: the caller has already
+     * checked that the viewer shares a deal with each of them. Call it outside a transaction.
+     */
+    public Map<UUID, CreatorRefView> refs(Collection<UUID> profileIds) {
+        if (profileIds.isEmpty()) {
+            return Map.of();
+        }
+        return RlsContext.asSystem(tx, () -> {
+            List<CreatorProfile> found = profiles.findAllById(profileIds);
+            List<UUID> photoIds = found.stream().map(CreatorProfile::getPhotoFileId).filter(Objects::nonNull).toList();
+            Map<UUID, FileView> photos = photoIds.isEmpty() ? Map.of()
+                    : storedFiles.findAllById(photoIds).stream()
+                            .filter(file -> FilePurpose.PUBLIC.contains(file.getPurpose()))
+                            .collect(Collectors.toMap(StoredFile::getId, FileView::of));
+            return found.stream().collect(Collectors.toMap(CreatorProfile::getId, profile -> new CreatorRefView(
+                    profile.getId(), profile.getUserId(), profile.getDisplayName(),
+                    profile.getPhotoFileId() == null ? null : photos.get(profile.getPhotoFileId()),
+                    profile.getCityId() == null ? "" : profile.getCityId(), List.copyOf(profile.getNicheIds()), false)));
+        });
+    }
+
+    /**
      * Creators for list rows, by profile id. Read as the signed-in user, so a creator whose account
      * is no longer active and approved is missing from the answer. For a brand each card says
      * whether the brand saved the creator and which of its open campaigns the creator is on. Call it
