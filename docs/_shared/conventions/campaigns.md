@@ -31,6 +31,11 @@ description: Campaign states, who can see and change a campaign, and how schedul
   (THE-18). Withdrawn applications are hidden from the brand. Opening the list marks applications
   seen. Admins read applications and never change them. The guard in
   `V013__brand_reviews_applications.sql` enforces the moves per actor.
+- Invitations: the brand of an open campaign, behind the publishing gate, invites a creator it can
+  see; any existing row for that campaign and creator refuses it, so a brand never invites twice.
+  Only the invited creator answers: accept (a price, or the campaign's lower budget) while the
+  campaign is open, or decline. A declined creator may still apply, which reuses the row. A brand
+  sends at most `wasla.invitations.per-day` invitations a day (20). `V016__invitations.sql`.
 
 Source: `api/src/main/java/iq/wasla/{campaigns,common/jobs}/`, `V010__campaigns.sql`,
 `V011__shedlock.sql`, `V012__applications.sql`, `V013__brand_reviews_applications.sql`, `web/src/lib/data/api/{campaigns,applications}.ts`.
