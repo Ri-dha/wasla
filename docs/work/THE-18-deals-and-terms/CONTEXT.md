@@ -22,13 +22,13 @@ Seventh backend slice behind the demo pages: the Deals list and the Terms page m
   4. D-04 the deal's states and allowed moves, each with an audit row
   5. D-05 edit the draft: saves a new version, accepted by the editor, the other side's acceptance cleared
   6. D-06 accept: when both have accepted the newest version it locks and the deal becomes active
-  7. D-07 cancel while negotiating; raise a dispute with a reason
+  7. D-07 cancel while negotiating
   8. D-08 the deals list with tab counts and each deal's next step
   9. D-09 to D-12 the Deals list, the deal header and tabs, the Terms page with changed-field highlights and who has accepted, and the version history
 - Version 1 of the terms: one deliverable per deliverable type on the campaign, due on the campaign's content date; the price the creator proposed (or the price set when accepting an invitation); 1 revision; usage rights "organic repost for 3 months".
 - Terms rules: at least one deliverable; price in whole dinars; revisions 0 to 5; the payments add up to the price; no date in the past. The price may differ from the campaign's budget.
 - The accepted application and the campaign page link to the deal, replacing the note added in THE-16.
-- Out: submitting and approving deliverables (THE-19); marking and confirming payments (THE-20); the message thread (THE-21); notices (THE-22); an admin settling a dispute (THE-23). The Work and Messages tabs of a deal keep showing "not available yet" in API mode.
+- Out: raising a dispute (with THE-23); submitting and approving deliverables (THE-19); marking and confirming payments (THE-20); the message thread (THE-21); notices (THE-22); an admin settling a dispute (THE-23). The Work and Messages tabs of a deal keep showing "not available yet" in API mode.
 
 ## Changes
 - Data: two migrations, the next free numbers after THE-17's. `deals` (campaign, brand profile, creator profile, application, state, current and locked version, started, completed and cancelled times, the dispute's reason, who raised it, when, and the state before it) and `contract_terms` (deal, version, deliverables and payments as JSON, price, revisions, usage rights, editor, the two accepted-at times, locked-at). RLS in each table's own migration; a trigger refuses any change to a locked version; a guard enforces the allowed state moves per actor.
@@ -38,23 +38,25 @@ Seventh backend slice behind the demo pages: the Deals list and the Terms page m
   - `GET /api/v1/deals/{id}/terms` → every version, newest first, each with what changed from the one before.
   - `POST /api/v1/deals/{id}/terms` → a new draft version; 409 `invalid_state` unless negotiating.
   - `POST /api/v1/deals/{id}/terms/{version}/accept` → 409 `stale_version` if it is not the newest.
-  - `POST /api/v1/deals/{id}/cancel`, `POST /api/v1/deals/{id}/dispute` `{ reason }`.
+  - `POST /api/v1/deals/{id}/cancel`.
   - Accepting an application or invitation now returns the new `dealId`.
-- Web: a new `web/src/lib/data/api/deals.ts` for `list`, `get`, `listTermsVersions`, `editTerms`, `acceptTerms`, `cancel`, `raiseDispute`; the Deals list and Terms pages run in API mode with no redesign.
+- Web: a new `web/src/lib/data/api/deals.ts` for `list`, `get`, `listTermsVersions`, `editTerms`, `acceptTerms`, `cancel`; the Deals list and Terms pages run in API mode with no redesign.
 
 ## Tests
 - RLS: a third brand and a third creator read neither the deal nor its terms; a party cannot change a locked version; a party cannot make a state move the guard does not allow.
 - `DealCreationIT`: a deal per accepted application and per accepted invitation, version 1 as specified, one deal per application, the backfill of earlier acceptances.
 - `DealStateMachineTest`: every allowed and refused move.
 - `TermsNegotiationIT`: an edit makes a new version and clears the other side's acceptance; accepting an old version is refused; both accepting locks the version and starts the deal; each validation rule; no edit after the lock.
-- `DealCancelAndDisputeIT`: cancel only while negotiating; a dispute from each state that allows one, with its reason and the state before it.
+- `DealCancelIT`: cancel only while negotiating, by either side; refused once active.
+- `DealLockIT`: locking creates one deliverable per terms deliverable and one payment per terms payment, readable by both parties and nobody else.
 - `DealListIT`: tabs, counts, next step, the admin's view.
 - Web: mocked-fetch tests per method; by hand in API mode: a brand accepts an applicant, both sides open the deal, one edits the price, the other accepts, the first accepts, and the deal shows as active with the locked version in the history.
 
 ## Open questions
-- What should the first draft's payment schedule be?
-- When the terms lock, should the deal's deliverables and payments be created in this slice, before the slices that act on them?
-- Should raising a dispute be available now, before admins can settle one?
-- May either side cancel a deal after the terms have locked?
+None open. Answered by Ridha on 2026-12-22:
+- The first draft's payments: half when work starts, due a week after the deal is created, and half a week after the campaign's content date, due after the last approval. An odd dinar goes to the second payment.
+- This slice adds the `deliverables` and `payments` tables, each with RLS in its own migration, and fills them when the terms lock. Both sides read them on the deal; submitting, approving, marking paid and confirming come with THE-19 and THE-20.
+- Raising a dispute waits for THE-23. The columns and the state exist, the endpoint is not built, and the button is hidden in API mode. D-07 is cancel only.
+- An active deal cannot be cancelled by either side; ending it goes through a dispute.
 
 ## Built
