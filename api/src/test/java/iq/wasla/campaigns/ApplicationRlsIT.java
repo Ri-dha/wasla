@@ -24,7 +24,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** NFR-03, FR-03, FR-11, FR-13: row-level security and the database rules on applications (V012, V013). */
+/** NFR-03, FR-03, FR-11, FR-13, FR-14: row-level security and the database rules on applications (V012, V013, V016). */
 class ApplicationRlsIT extends IntegrationTest {
 
     private static final String[] LISTS = {"campaign_platforms", "campaign_deliverable_types", "campaign_niches"};
@@ -204,6 +204,125 @@ class ApplicationRlsIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("NFR-03, FR-14: a brand invites only to its own open campaign, a creator it can see, with an empty invitation, once")
+    void brandInvitesOnlyToItsOwnOpenCampaign() {
+        UUID invitee = creatorProfile(newUser(UserRole.CREATOR));
+        signInAs(brand);
+        String invite = "insert into applications (campaign_id, creator_profile_id, state, origin, seen_by_brand) values (?, ?, ?, ?, true)";
+
+        assertThatThrownBy(() -> update(invite, otherCampaign, invitee, "INVITED", "INVITATION"))
+                .rootCause().hasMessageContaining("row-level security");
+        for (String[] wrong : new String[][] {{"INVITED", "APPLICATION"}, {"APPLIED", "INVITATION"}, {"ACCEPTED", "INVITATION"}}) {
+            assertThatThrownBy(() -> update(invite, campaign, invitee, wrong[0], wrong[1]))
+                    .rootCause().hasMessageContaining("row-level security");
+        }
+        for (String filled : new String[] {"pitch, proposed_price) values (?, ?, 'INVITED', 'INVITATION', 'Hi', null)",
+                "pitch, proposed_price) values (?, ?, 'INVITED', 'INVITATION', '', 1)",
+                "pitch, decided_at) values (?, ?, 'INVITED', 'INVITATION', '', now())"}) {
+            assertThatThrownBy(() -> update(
+                    "insert into applications (campaign_id, creator_profile_id, state, origin, " + filled, campaign, invitee))
+                    .rootCause().hasMessageContaining("row-level security");
+        }
+        UUID closed = openCampaign(brand);
+        asSystem("update campaigns set state = 'CLOSED', closed_at = now() where id = ?", closed);
+        assertThatThrownBy(() -> update(invite, closed, invitee, "INVITED", "INVITATION"))
+                .rootCause().hasMessageContaining("row-level security");
+        asSystem("update users set status = 'SUSPENDED' where id = ?", otherCreator.getId());
+        assertThatThrownBy(() -> update(invite, campaign, otherCreatorProfile, "INVITED", "INVITATION"))
+                .rootCause().hasMessageContaining("row-level security");
+
+        assertThat(update(invite, campaign, invitee, "INVITED", "INVITATION")).isOne();
+        assertThatThrownBy(() -> update(invite, campaign, invitee, "INVITED", "INVITATION"))
+                .rootCause().hasMessageContaining("applications_campaign_creator_key");
+    }
+
+    @Test
+    @DisplayName("NFR-03, FR-14: only the invited creator accepts or declines; the brand, another creator and an admin cannot")
+    void onlyTheInvitedCreatorAnswers() {
+        UUID invitation = invite(campaign, otherCreatorProfile);
+        String accept = "update applications set state = 'ACCEPTED', proposed_price = 250000, decided_at = now() where id = ?";
+        String decline = "update applications set state = 'DECLINED', decided_at = now() where id = ?";
+
+        signInAs(brand);
+        for (String state : new String[] {"ACCEPTED", "DECLINED", "APPLIED", "SHORTLISTED", "REJECTED", "WITHDRAWN"}) {
+            assertThatThrownBy(() -> update("update applications set state = ?, decided_at = now() where id = ?", state, invitation))
+                    .rootCause().hasMessageContaining("a brand cannot move an application from INVITED to " + state);
+        }
+        assertThatThrownBy(() -> update(accept, invitation))
+                .rootCause().hasMessageContaining("a brand changes only an application's state");
+        signInAs(creator);
+        assertThat(update(accept, invitation)).isZero();
+        assertThat(update(decline, invitation)).isZero();
+        signInAs(admin);
+        assertThat(update(accept, invitation)).isZero();
+        assertThat(update(decline, invitation)).isZero();
+
+        signInAs(otherCreator);
+        assertThat(update(accept, invitation)).isOne();
+        UUID second = invite(otherCampaign, creatorProfile);
+        signInAs(creator);
+        assertThat(update(decline, second)).isOne();
+    }
+
+    @Test
+    @DisplayName("FR-14: an invitation is accepted with a price while the campaign is open, or declined, and nothing else changes with it")
+    void creatorAnswersOnlyAsTheGuardAllows() {
+        UUID invitation = invite(campaign, otherCreatorProfile);
+        signInAs(otherCreator);
+
+        for (String state : new String[] {"APPLIED", "SHORTLISTED", "REJECTED", "WITHDRAWN"}) {
+            assertThatThrownBy(() -> update("update applications set state = ? where id = ?", state, invitation))
+                    .rootCause().hasMessageContaining("a creator cannot move an application from INVITED to " + state);
+        }
+        assertThatThrownBy(() -> update("update applications set state = 'ACCEPTED', decided_at = now() where id = ?", invitation))
+                .rootCause().hasMessageContaining("accepted with a price");
+        assertThatThrownBy(() -> update(
+                "update applications set state = 'ACCEPTED', proposed_price = 1, decided_at = now(), pitch = 'Hi' where id = ?",
+                invitation)).rootCause().hasMessageContaining("accepting an invitation changes only the state and the price");
+        assertThatThrownBy(() -> update(
+                "update applications set state = 'DECLINED', decided_at = now(), proposed_price = 1 where id = ?", invitation))
+                .rootCause().hasMessageContaining("declining changes nothing but the state");
+
+        asSystem("update campaigns set state = 'CLOSED', closed_at = now() where id = ?", campaign);
+        assertThatThrownBy(() -> update(
+                "update applications set state = 'ACCEPTED', proposed_price = 250000, decided_at = now() where id = ?", invitation))
+                .rootCause().hasMessageContaining("while the campaign is open");
+        assertThat(update("update applications set state = 'DECLINED', decided_at = now() where id = ?", invitation)).isOne();
+    }
+
+    @Test
+    @DisplayName("FR-14: after a decline the creator alone may apply while the campaign is open; the brand can never invite again")
+    void declinedBecomesAnApplicationOnlyByTheCreator() {
+        UUID invitation = invite(campaign, otherCreatorProfile);
+        asSystem("update applications set state = 'DECLINED', decided_at = now() where id = ?", invitation);
+        String send = "update applications set state = 'APPLIED', decided_at = null, seen_by_brand = false, pitch = 'Pitch',"
+                + " proposed_price = 300000, applied_at = now() where id = ?";
+
+        signInAs(brand);
+        for (String state : new String[] {"INVITED", "APPLIED", "ACCEPTED"}) {
+            assertThatThrownBy(() -> update("update applications set state = ?, decided_at = null where id = ?", state, invitation))
+                    .rootCause().hasMessageContaining("a brand cannot move an application from DECLINED to " + state);
+        }
+        assertThat(update("delete from applications where id = ?", invitation)).isZero();
+        assertThatThrownBy(() -> update(
+                "insert into applications (campaign_id, creator_profile_id, state, origin) values (?, ?, 'INVITED', 'INVITATION')",
+                campaign, otherCreatorProfile)).rootCause().hasMessageContaining("applications_campaign_creator_key");
+
+        signInAs(otherCreator);
+        for (String state : new String[] {"INVITED", "ACCEPTED"}) {
+            assertThatThrownBy(() -> update("update applications set state = ? where id = ?", state, invitation))
+                    .rootCause().hasMessageContaining("a creator cannot move an application from DECLINED to " + state);
+        }
+        assertThat(update(send, invitation)).isOne();
+
+        UUID closed = openCampaign(brand);
+        UUID late = invite(closed, otherCreatorProfile);
+        asSystem("update applications set state = 'DECLINED', decided_at = now() where id = ?", late);
+        asSystem("update campaigns set state = 'CLOSED', closed_at = now() where id = ?", closed);
+        assertThatThrownBy(() -> update(send, late)).rootCause().hasMessageContaining("to an open campaign");
+    }
+
+    @Test
     @DisplayName("FR-11, FR-12: a creator adds only their own application, as applied, once, to an open campaign")
     void creatorInsertsOnlyTheirOwn() {
         signInAs(creator);
@@ -286,6 +405,13 @@ class ApplicationRlsIT extends IntegrationTest {
         return RlsContext.asSystem(tx, () -> jdbc.queryForObject("""
                 insert into applications (campaign_id, creator_profile_id, pitch, proposed_price)
                 values (?, ?, 'Pitch', 250000) returning id
+                """, UUID.class, campaignId, profileId));
+    }
+
+    private UUID invite(UUID campaignId, UUID profileId) {
+        return RlsContext.asSystem(tx, () -> jdbc.queryForObject("""
+                insert into applications (campaign_id, creator_profile_id, state, origin, seen_by_brand)
+                values (?, ?, 'INVITED', 'INVITATION', true) returning id
                 """, UUID.class, campaignId, profileId));
     }
 

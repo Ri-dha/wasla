@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 
 import iq.wasla.common.persistence.BaseEntity;
 
-/** One creator's application to one campaign; there is at most one row per pair. */
+/** One creator's application or invitation to one campaign; there is at most one row per pair. */
 @Entity
 @Table(name = "applications")
 public class Application extends BaseEntity {
@@ -54,7 +54,20 @@ public class Application extends BaseEntity {
         send(pitch, proposedPrice, now);
     }
 
-    /** A withdrawn application sent again: the brand gets it as a new one. */
+    /** FR-14: the brand's invitation; the creator has not named a price yet. */
+    static Application invitation(UUID campaignId, UUID creatorProfileId, Instant now) {
+        Application invitation = new Application();
+        invitation.campaignId = campaignId;
+        invitation.creatorProfileId = creatorProfileId;
+        invitation.state = ApplicationState.INVITED;
+        invitation.origin = ApplicationOrigin.INVITATION;
+        invitation.pitch = "";
+        invitation.appliedAt = now;
+        invitation.seenByBrand = true;
+        return invitation;
+    }
+
+    /** A withdrawn application, or a declined invitation, sent again: the brand gets it as a new one. */
     void send(String pitch, long proposedPrice, Instant now) {
         this.state = ApplicationState.APPLIED;
         this.pitch = pitch;
@@ -66,6 +79,17 @@ public class Application extends BaseEntity {
 
     void withdraw(Instant now) {
         this.state = ApplicationState.WITHDRAWN;
+        this.decidedAt = now;
+    }
+
+    void acceptInvitation(long proposedPrice, Instant now) {
+        this.state = ApplicationState.ACCEPTED;
+        this.proposedPrice = proposedPrice;
+        this.decidedAt = now;
+    }
+
+    void declineInvitation(Instant now) {
+        this.state = ApplicationState.DECLINED;
         this.decidedAt = now;
     }
 

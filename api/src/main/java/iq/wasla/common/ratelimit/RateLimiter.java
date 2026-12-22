@@ -34,6 +34,13 @@ public class RateLimiter {
 
     /** Records a hit for {@code key}, or throws 429 if it already has {@code limit} hits in {@code window}. */
     public void check(String key, int limit, Duration window) {
+        if (!tryAcquire(key, limit, window)) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Too many attempts, try again later");
+        }
+    }
+
+    /** Records a hit for {@code key} and answers true, or answers false if it already has {@code limit} hits in {@code window}. */
+    public boolean tryAcquire(String key, int limit, Duration window) {
         long now = clock.millis();
         long cutoff = now - window.toMillis();
         Deque<Long> deque = hits.computeIfAbsent(key, k -> new ArrayDeque<>());
@@ -42,13 +49,14 @@ public class RateLimiter {
                 deque.pollFirst();
             }
             if (deque.size() >= limit) {
-                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Too many attempts, try again later");
+                return false;
             }
             deque.addLast(now);
         }
         if (calls.incrementAndGet() % 1_000 == 0) {
             prune(now - Duration.ofHours(24).toMillis());
         }
+        return true;
     }
 
     public void reset(String key) {

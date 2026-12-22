@@ -8,3 +8,6 @@ wasla:
   jobs:
     # No background run may interfere with a test; tests call the jobs themselves.
     enabled: false
+  invitations:
+    # Low, so a test reaches the limit quickly.
+    per-day: 5

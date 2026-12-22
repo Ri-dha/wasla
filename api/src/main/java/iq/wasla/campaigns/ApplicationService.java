@@ -33,7 +33,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** PRD C4, FR-02, FR-11, FR-12: a creator applies to a campaign, withdraws, and follows their applications. */
+/** PRD C4, C6, FR-02, FR-11, FR-12, FR-14: a creator applies to a campaign, withdraws, answers invitations, and follows their applications. */
 @Service
 class ApplicationService {
 
@@ -106,6 +106,7 @@ class ApplicationService {
                     throw ApiException.invalidFields(errors);
                 }
 
+                String from = existing == null ? null : existing.getState().name();
                 Application application;
                 if (existing == null) {
                     application = new Application(campaignId, profileId, pitch, price, clock.instant());
@@ -114,8 +115,7 @@ class ApplicationService {
                     application.send(pitch, price, clock.instant());
                 }
                 applications.saveAndFlush(application);
-                audit.record("application", application.getId(), "applied",
-                        existing == null ? null : ApplicationState.WITHDRAWN.name(), ApplicationState.APPLIED.name());
+                audit.record("application", application.getId(), "applied", from, ApplicationState.APPLIED.name());
                 return ApplicationView.of(application);
             });
         } catch (DataIntegrityViolationException e) {
@@ -137,6 +137,42 @@ class ApplicationService {
             application.withdraw(clock.instant());
             applications.saveAndFlush(application);
             audit.record("application", application.getId(), "withdrawn", from.name(), ApplicationState.WITHDRAWN.name());
+            return ApplicationView.of(application);
+        });
+    }
+
+    /** FR-14: records the creator's yes and their price; the deal it leads to arrives with THE-18. */
+    ApplicationView acceptInvitation(UUID applicationId, AcceptInvitationRequest request) {
+        UUID userId = CurrentUser.id();
+        return tx.execute(s -> {
+            gate.requireVerifiedAndApproved(userId);
+            Application application = myInvitation(applicationId, userId);
+            Campaign campaign = campaigns.findById(application.getCampaignId()).orElseThrow(ApplicationService::notFound);
+            if (!takingApplications(campaign)) {
+                throw new ApiException(HttpStatus.CONFLICT, "invalid_state",
+                        "An invitation is accepted while the campaign is open");
+            }
+            Long price = request == null || request.proposedPrice() == null ? campaign.getBudgetMin()
+                    : CampaignRules.amount(request.proposedPrice(), 1, CampaignRules.MAX_BUDGET).orElse(null);
+            if (price == null) {
+                throw ApiException.invalidField("proposedPrice", "Enter a price in whole dinars, up to 1,000,000,000");
+            }
+            application.acceptInvitation(price, clock.instant());
+            applications.saveAndFlush(application);
+            audit.record("application", application.getId(), "invitation_accepted", ApplicationState.INVITED.name(),
+                    ApplicationState.ACCEPTED.name());
+            return ApplicationView.of(application);
+        });
+    }
+
+    ApplicationView declineInvitation(UUID applicationId) {
+        UUID userId = CurrentUser.id();
+        return tx.execute(s -> {
+            Application application = myInvitation(applicationId, userId);
+            application.declineInvitation(clock.instant());
+            applications.saveAndFlush(application);
+            audit.record("application", application.getId(), "invitation_declined", ApplicationState.INVITED.name(),
+                    ApplicationState.DECLINED.name());
             return ApplicationView.of(application);
         });
     }
@@ -191,11 +227,24 @@ class ApplicationService {
         return new CreatorSide(existing == null ? null : ApplicationView.of(existing), suggested, blockedBy);
     }
 
+    private Application myInvitation(UUID applicationId, UUID userId) {
+        Application application = applications.findOwnForUpdate(applicationId, myProfileId(userId))
+                .orElseThrow(ApplicationService::notFound);
+        if (application.getState() != ApplicationState.INVITED) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state",
+                    "An application that is " + application.getState().json() + " is not an invitation waiting for an answer");
+        }
+        return application;
+    }
+
+    private boolean takingApplications(Campaign campaign) {
+        return campaign.getState() == CampaignState.OPEN && Boolean.TRUE.equals(jdbc.queryForObject(
+                "select app.is_visible_brand(?)", Boolean.class, campaign.getBrandProfileId()));
+    }
+
     /** Why a creator who passed the account gate still cannot apply, in the order the checks run. */
     private Optional<ApiException> refusal(Campaign campaign, Application existing) {
-        boolean visibleBrand = Boolean.TRUE.equals(jdbc.queryForObject(
-                "select app.is_visible_brand(?)", Boolean.class, campaign.getBrandProfileId()));
-        if (campaign.getState() != CampaignState.OPEN || !visibleBrand) {
+        if (!takingApplications(campaign)) {
             return Optional.of(new ApiException(HttpStatus.CONFLICT, "invalid_state",
                     "This campaign is not taking applications"));
         }
@@ -203,7 +252,7 @@ class ApplicationService {
             return Optional.of(new ApiException(HttpStatus.CONFLICT, "deadline_passed",
                     "The application deadline has passed"));
         }
-        if (existing != null && existing.getState() != ApplicationState.WITHDRAWN) {
+        if (existing != null && !existing.getState().canApplyAgain()) {
             return Optional.of(alreadyApplied());
         }
         return Optional.empty();
