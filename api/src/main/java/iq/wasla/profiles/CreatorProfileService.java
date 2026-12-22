@@ -124,7 +124,7 @@ public class CreatorProfileService {
                     row.nicheIds(), profile.getCityId() == null ? "" : profile.getCityId(), profile.getCountry(),
                     inReferenceOrder(row.languageIds()), false, List.of(), null,
                     rate == null ? null : new StartingRate(rate.getPlatform(), rate.getFormat(), rate.getPrice()),
-                    profile.getCreatedAt());
+                    false, List.of(), profile.getCreatedAt());
         }));
     }
 
