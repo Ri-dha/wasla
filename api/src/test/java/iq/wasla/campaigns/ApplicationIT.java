@@ -134,14 +134,14 @@ class ApplicationIT extends CampaignsIntegrationTest {
     }
 
     @Test
-    @DisplayName("FR-11: a second application is refused in every state but withdrawn")
+    @DisplayName("FR-11, FR-14: a second application is refused in every state but withdrawn and declined")
     void onlyOnce() throws Exception {
         Account brand = approved("BRAND", "Zain Cafe");
         Account creator = approved("CREATOR", "Ali Eats");
         String campaign = campaign(brand, new Spec());
         String id = applied(creator, campaign);
 
-        for (String state : new String[] {"APPLIED", "SHORTLISTED", "ACCEPTED", "REJECTED", "INVITED", "DECLINED"}) {
+        for (String state : new String[] {"APPLIED", "SHORTLISTED", "ACCEPTED", "REJECTED", "INVITED"}) {
             asSystem("update applications set state = ? where id = ?::uuid", state, id);
             refused(apply(creator, campaign, GOOD), 409, "already_applied");
         }

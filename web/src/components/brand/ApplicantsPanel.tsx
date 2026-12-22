@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
 import {
   getDataSource,
+  hasCreatorStats,
   textOf,
   type ApplicantRow,
   type ApplicantSort,
@@ -27,9 +28,12 @@ import { SearchIcon } from "./icons";
 import { Avatar, ConfirmDialog, ErrorAlert, LoadingBlocks, platformKey, SuccessAlert, useFormat, useReference } from "./shared";
 
 const PAGE_SIZE = 5;
-const SORTS: { id: ApplicantSort; label: I18nKey }[] = [
+const STAT_SORTS: { id: ApplicantSort; label: I18nKey }[] = [
   { id: "engagement", label: "brandApplicants.sortEngagement" },
   { id: "followers", label: "brandApplicants.sortFollowers" },
+];
+const SORTS: { id: ApplicantSort; label: I18nKey }[] = [
+  ...(hasCreatorStats ? STAT_SORTS : []),
   { id: "price", label: "brandApplicants.sortPrice" },
   { id: "newest", label: "brandApplicants.sortNewest" },
 ];
@@ -46,7 +50,7 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
 
   const [text, setText] = useState("");
   const [platform, setPlatform] = useState<Platform | "">("");
-  const [sort, setSort] = useState<ApplicantSort>("engagement");
+  const [sort, setSort] = useState<ApplicantSort>(hasCreatorStats ? "engagement" : "newest");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [acting, setActing] = useState<string | null>(null);
@@ -293,22 +297,24 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
               }}
             />
           </label>
-          <select
-            className="select h-11 w-auto"
-            aria-label={t("brandApplicants.platform")}
-            value={platform}
-            onChange={(event) => {
-              setPlatform(event.target.value as Platform | "");
-              setPage(1);
-            }}
-          >
-            <option value="">{t("brandApplicants.allPlatforms")}</option>
-            {campaign.platforms.map((p) => (
-              <option key={p} value={p}>
-                {t(platformKey[p])}
-              </option>
-            ))}
-          </select>
+          {hasCreatorStats && (
+            <select
+              className="select h-11 w-auto"
+              aria-label={t("brandApplicants.platform")}
+              value={platform}
+              onChange={(event) => {
+                setPlatform(event.target.value as Platform | "");
+                setPage(1);
+              }}
+            >
+              <option value="">{t("brandApplicants.allPlatforms")}</option>
+              {campaign.platforms.map((p) => (
+                <option key={p} value={p}>
+                  {t(platformKey[p])}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         <label className="flex items-center gap-2 text-sm">
           {t("brandCommon.sortBy")}
@@ -346,7 +352,7 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
             empty={
               <EmptyState
                 title={filtered ? t("brandApplicants.emptyFiltered") : t(emptyTitle[tab])}
-                description={filtered ? t("brandApplicants.emptyFilteredBody") : t(emptyBody[tab])}
+                description={filtered ? t(hasCreatorStats ? "brandApplicants.emptyFilteredBody" : "brandApplicants.emptyFilteredBodyNoStats") : t(emptyBody[tab])}
                 action={
                   !filtered && campaign.state === "open" && (tab === "invited" || tab === "applicants") ? (
                     <Link href={`${routes.creators(locale)}?campaign=${encodeURIComponent(campaign.id)}`} className="btn btn-outline min-h-11">
@@ -366,7 +372,7 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
           {selectedPitch ? (
             <p className="whitespace-pre-line text-base-content/80">{selectedPitch}</p>
           ) : (
-            <p className="text-base-content/70">{selected.application.origin === "invitation" ? t("brandApplicants.pitchInvited") : t("brandApplicants.pitchEmpty")}</p>
+            <p className="text-base-content/70">{selected.application.state === "invited" ? t("brandApplicants.pitchInvited") : t("brandApplicants.pitchEmpty")}</p>
           )}
           <p className="text-sm text-base-content/70">
             {selected.application.proposedPrice !== null && (
@@ -385,7 +391,7 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
       {data && data.total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-sm text-base-content/70">
-            {t("brandApplicants.showing", { shown: format.number(rows.length), total: format.number(data.total) })}
+            {t(hasCreatorStats ? "brandApplicants.showing" : "brandApplicants.showingNoStats", { shown: format.number(rows.length), total: format.number(data.total) })}
           </span>
           <Pagination page={data.page} pageCount={data.pageCount} onPageChange={setPage} />
         </div>

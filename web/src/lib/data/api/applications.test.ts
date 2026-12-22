@@ -173,11 +173,95 @@ describe("applications.accept (THE-16 AP-11, FR-13)", () => {
   });
 });
 
-describe("invitations", () => {
-  it("are not on the API yet (THE-17)", async () => {
-    await expect(apiSource.applications.invite("c-1", "cr-1")).rejects.toMatchObject({ code: "not_implemented" });
-    await expect(apiSource.applications.acceptInvitation("a-1")).rejects.toMatchObject({ code: "not_implemented" });
-    await expect(apiSource.applications.declineInvitation("a-1")).rejects.toMatchObject({ code: "not_implemented" });
-    expect(fetchMock).not.toHaveBeenCalled();
+const invitation = { ...application, id: "a-2", state: "invited", origin: "invitation", pitch: "", proposedPrice: null, seenByBrand: true };
+
+describe("applications.invite (THE-17 AP-12, PRD C6, FR-14)", () => {
+  it("posts the creator to the campaign's invitations and returns the invitation", async () => {
+    fetchMock.mockImplementation(async () => json(201, invitation));
+    const result = await apiSource.applications.invite("c-1", "cr-1");
+    expect(await sent()).toEqual({ method: "POST", path: "/api/v1/me/campaigns/c-1/invitations", auth: "Bearer token-1", body: { creatorId: "cr-1" } });
+    expect(result).toEqual(invitation);
+  });
+
+  it.each([
+    [403, "email_unverified"],
+    [403, "review_pending"],
+    [409, "already_applied"],
+    [409, "invalid_state"],
+    [404, "campaign_not_found"],
+    [404, "profile_not_found"],
+    [429, "invitation_limit"],
+  ] as const)("reports %i %s by its code (FR-02, FR-03, NFR-05)", async (status, code) => {
+    fetchMock.mockImplementation(async () => json(status, { status, code }));
+    await expect(apiSource.applications.invite("c-1", "cr-1")).rejects.toMatchObject({ code });
+  });
+});
+
+describe("applications.acceptInvitation (THE-17 AP-13, PRD C6, FR-14)", () => {
+  const accepted = { ...invitation, state: "accepted", proposedPrice: 350_000, decidedAt: "2026-12-22T09:00:00Z" };
+
+  it("posts the price and returns the accepted invitation with no deal yet (THE-18)", async () => {
+    fetchMock.mockImplementation(async () => json(200, accepted));
+    const result = await apiSource.applications.acceptInvitation("a-2", { proposedPrice: 350_000 });
+    expect(await sent()).toEqual({ method: "POST", path: "/api/v1/me/applications/a-2/accept-invitation", auth: "Bearer token-1", body: { proposedPrice: 350_000 } });
+    expect(result).toEqual({ application: accepted, dealId: null });
+  });
+
+  it("sends no price when none is given, so the API takes the campaign's lower budget", async () => {
+    fetchMock.mockImplementation(async () => json(200, { ...accepted, proposedPrice: 200_000 }));
+    const result = await apiSource.applications.acceptInvitation("a-2");
+    expect((await sent()).body).toEqual({});
+    expect(result.application.proposedPrice).toBe(200_000);
+  });
+
+  it.each([
+    [403, "email_unverified"],
+    [409, "invalid_state"],
+    [404, "application_not_found"],
+  ] as const)("reports %i %s by its code", async (status, code) => {
+    fetchMock.mockImplementation(async () => json(status, { status, code }));
+    await expect(apiSource.applications.acceptInvitation("a-2")).rejects.toMatchObject({ code });
+  });
+
+  it("names the refused field of a validation problem", async () => {
+    fetchMock.mockImplementation(async () => json(400, { status: 400, code: "validation_failed", fields: { proposedPrice: "Enter a price" } }));
+    await expect(apiSource.applications.acceptInvitation("a-2", { proposedPrice: 0 })).rejects.toMatchObject({ code: "validation", details: { field: "proposedPrice" } });
+  });
+});
+
+describe("applications.declineInvitation (THE-17 AP-13, PRD C6, FR-14)", () => {
+  it("posts the decline and returns the declined invitation", async () => {
+    const declined = { ...invitation, state: "declined", decidedAt: "2026-12-22T09:00:00Z" };
+    fetchMock.mockImplementation(async () => json(200, declined));
+    const result = await apiSource.applications.declineInvitation("a-2");
+    expect(await sent()).toEqual({ method: "POST", path: "/api/v1/me/applications/a-2/decline-invitation", auth: "Bearer token-1", body: null });
+    expect(result).toEqual(declined);
+  });
+
+  it("reports an invitation already answered and someone else's by their codes (FR-03)", async () => {
+    fetchMock.mockImplementationOnce(async () => json(409, { status: 409, code: "invalid_state" }));
+    await expect(apiSource.applications.declineInvitation("a-2")).rejects.toMatchObject({ code: "invalid_state" });
+    fetchMock.mockImplementationOnce(async () => json(404, { status: 404, code: "application_not_found" }));
+    await expect(apiSource.applications.declineInvitation("a-9")).rejects.toMatchObject({ code: "application_not_found" });
+  });
+});
+
+describe("invitations on the lists (THE-17 AP-13, PRD C6)", () => {
+  it("listMine reads the creator's invitations apart from their applications", async () => {
+    fetchMock.mockImplementation(async () =>
+      json(200, { invitations: [{ application: invitation, campaign, brand, dealState: null }], rows: [], counts: { all: 0, waiting: 0, shortlisted: 0, accepted: 0, rejected: 0, withdrawn: 0 } }),
+    );
+    const mine = await apiSource.applications.listMine();
+    expect(mine.invitations).toEqual([{ application: invitation, campaign, brand, dealState: null }]);
+    expect(mine.rows).toEqual([]);
+  });
+
+  it("listForCampaign asks for the Invited tab and reads the invited rows and the invited count", async () => {
+    const card = { ...creatorCard, saved: true, invitedCampaignIds: ["c-1"] };
+    fetchMock.mockImplementation(async () => json(200, { items: [{ application: invitation, creator: card }], total: 1, page: 1, pageSize: 5, pageCount: 1, counts: { ...counts, invited: 1 } }));
+    const list = await apiSource.applications.listForCampaign("c-1", { tab: "invited" });
+    expect((await sent()).path).toBe("/api/v1/me/campaigns/c-1/applications?tab=invited&sort=newest");
+    expect(list.items).toEqual([{ application: invitation, creator: card }]);
+    expect(list.counts.invited).toBe(1);
   });
 });

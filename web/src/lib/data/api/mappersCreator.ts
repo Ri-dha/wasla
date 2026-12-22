@@ -1,5 +1,5 @@
 import type { components } from "@/lib/api/schema";
-import type { CreatorProfile, CreatorProfileInput, CreatorProfileView, ProfileCompleteness, RateCard, RateCardInput } from "../types";
+import type { CreatorCard, CreatorProfile, CreatorProfileInput, CreatorProfileView, ProfileCompleteness, RateCard, RateCardInput } from "../types";
 import { toFileRef } from "./mappers";
 
 type Schemas = components["schemas"];
@@ -30,6 +30,28 @@ function toCreatorProfile(profile: Schemas["CreatorDetails"]): CreatorProfile {
     publicHandle: profile.publicHandle ?? "",
     publicProfileEnabled: profile.publicProfileEnabled ?? false,
     createdAt: profile.createdAt ?? "",
+  };
+}
+
+export function toCreatorCard(view: Schemas["CreatorCardView"]): CreatorCard {
+  const rate = view.startingRate;
+  return {
+    id: view.id ?? "",
+    displayName: view.displayName ?? "",
+    publicHandle: view.publicHandle ?? null,
+    photo: view.photo ? toFileRef(view.photo) : null,
+    nicheIds: view.nicheIds ?? [],
+    cityId: view.cityId ?? "",
+    country: view.country ?? "IQ",
+    languageIds: view.languageIds ?? [],
+    // Connected accounts and their stats are not built yet (THE-24): every creator is unverified.
+    verified: false,
+    accounts: [],
+    primary: null,
+    startingRate: rate ? { platform: rate.platform ?? "instagram", format: rate.format ?? "post", price: rate.price ?? 0 } : null,
+    saved: view.saved ?? false,
+    invitedCampaignIds: view.invitedCampaignIds ?? [],
+    joinedAt: view.joinedAt ?? "",
   };
 }
 

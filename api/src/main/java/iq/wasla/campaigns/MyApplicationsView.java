@@ -9,8 +9,7 @@ import iq.wasla.profiles.DeliverableFormat;
 import iq.wasla.profiles.Platform;
 
 /**
- * The creator's applications, newest first. {@code invitations} holds the invited ones (none until
- * THE-17); {@code rows} and {@code counts} leave out invited and declined. "waiting" is applied.
+ * The creator's applications, newest first. {@code invitations} holds the invited ones; {@code rows} and {@code counts} leave out invited and declined. "waiting" is applied.
  */
 public record MyApplicationsView(List<MyApplicationRow> invitations, List<MyApplicationRow> rows, Counts counts) {
 

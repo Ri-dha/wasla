@@ -414,7 +414,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
     if (gated) return gated;
     if (campaign.state !== "open") return "invalid_state";
     if (campaign.applicationDeadline && campaign.applicationDeadline < DEMO_TODAY) return "deadline_passed";
-    if (db().applications.some((a) => a.campaignId === campaign.id && a.creatorId === user.creatorId && a.state !== "withdrawn")) return "already_applied";
+    if (db().applications.some((a) => a.campaignId === campaign.id && a.creatorId === user.creatorId && a.state !== "withdrawn" && a.state !== "declined")) return "already_applied";
     return null;
   }
 
@@ -979,7 +979,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         const pitch = input.pitch.trim();
         if (!pitch || pitch.length > 1000) fail("validation", { field: "pitch" });
         if (!isWholeAmount(input.proposedPrice)) fail("validation", { field: "proposedPrice" });
-        // A withdrawn application is sent again in the same row: one per campaign and creator.
+        // A withdrawn application, or a declined invitation, is sent again in the same row: one per campaign and creator.
         const withdrawn = db().applications.find((a) => a.campaignId === campaignId && a.creatorId === user.creatorId);
         const application: Application = Object.assign(withdrawn ?? { id: newId("app"), campaignId, creatorId: user.creatorId!, origin: "application" as const, dealId: null }, {
           state: "applied" as const,

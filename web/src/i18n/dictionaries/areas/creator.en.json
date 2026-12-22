@@ -280,7 +280,8 @@
     "applyNote": "If the brand accepts, a deal opens with draft terms you can both edit before anything is final.",
     "done_sent": "Application sent.",
     "done_withdrawn": "Application withdrawn.",
-    "done_declined": "Invitation declined. The brand has been notified.",
+    "done_declined": "Invitation declined.",
+    "done_accepted": "Invitation accepted.",
     "blockedTitle": "You can't apply right now",
     "blockedEmailTitle": "Confirm your email to apply",
     "blockedEmailBody": "Open the link we emailed you when you signed up. If you can't find it, send a new one.",
@@ -299,12 +300,12 @@
     "blockedClosedTitle": "This campaign is not open",
     "blockedClosedBody": "The brand is no longer taking applications for it.",
     "invitedTitle": "You're invited",
-    "invitedBody": "{brand} invited you to this campaign. Accept with your price to open a deal, or decline.",
+    "invitedBody": "{brand} invited you to this campaign. Accept with your price, or decline.",
     "acceptInvitation": "Accept invitation",
-    "acceptNote": "Accepting opens a deal with draft terms. Nothing is final until you both accept the terms.",
+    "acceptNote": "Accepting records your price. Nothing is final until you both accept the terms of the deal.",
     "decline": "Decline",
     "declineTitle": "Decline this invitation?",
-    "declineBody": "{brand} will be told you declined. This can't be undone.",
+    "declineBody": "The invitation from {brand} can't be brought back. You can still apply while the campaign is open.",
     "applicationTitle": "Your application",
     "invitationTitle": "Your invitation",
     "yourPrice": "Your price",
@@ -314,12 +315,14 @@
     "state_applied": "Waiting for {brand} to reply.",
     "state_shortlisted": "{brand} shortlisted you.",
     "state_accepted": "Your deal with {brand} is open.",
+    "state_acceptedNoDeal": "Accepted. The deal will open here once deals are available.",
     "state_rejected": "{brand} chose other creators this time.",
     "state_declined": "You declined this invitation.",
     "state_withdrawn": "You withdrew this application.",
     "priceOutsideBudget": "This is outside the campaign's budget of {min} to {max}. You can still send it; the brand decides.",
     "applyAgain": "Apply again",
     "withdrawnCanReapply": "You can apply again while the campaign is open.",
+    "declinedCanApply": "You can still apply while the campaign is open.",
     "applyAgainTitle": "Apply again to this campaign"
   },
   "creatorApplications": {
@@ -344,6 +347,7 @@
     "colAction": "Action",
     "reviewTerms": "Review terms",
     "emptyTitle": "You haven't applied to a campaign yet",
-    "emptyBody": "Browse open campaigns and apply with a short pitch and your price."
+    "emptyBody": "Browse open campaigns and apply with a short pitch and your price.",
+    "dealSoon": "The deal will open here once deals are available."
   }
 }

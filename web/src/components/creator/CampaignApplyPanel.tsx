@@ -18,7 +18,7 @@ import { InvitationAccept } from "./InvitationAccept";
 
 const PITCH_MAX = 1000;
 const GATES: DataErrorCode[] = ["email_unverified", "review_pending", "review_rejected"];
-type Done = "sent" | "withdrawn" | "declined";
+type Done = "sent" | "withdrawn" | "declined" | "accepted";
 
 /** The side panel of a campaign: the apply form, or where the creator's application or invitation stands. */
 export function CampaignApplyPanel({ detail, reload }: { detail: CampaignDetail; reload: () => Promise<void> }) {
@@ -43,10 +43,12 @@ export function CampaignApplyPanel({ detail, reload }: { detail: CampaignDetail;
       <ApplyForm detail={detail} onSent={() => finish("sent")} />
     );
   }
-  if (application.state === "invited") return <InvitedPanel detail={detail} application={application} gate={gate} onDeclined={() => finish("declined")} />;
-  // A withdrawn application may be sent again while the campaign still takes applications.
-  const canApplyAgain = application.state === "withdrawn" && !applyAs.blockedBy;
-  if (canApplyAgain && applyingAgain) return <ApplyForm detail={detail} again onSent={() => finish("sent")} />;
+  if (application.state === "invited") {
+    return <InvitedPanel detail={detail} application={application} gate={gate} onDeclined={() => finish("declined")} onAccepted={() => finish("accepted")} />;
+  }
+  // A withdrawn application may be sent again, and a declined invitation applied over, while the campaign still takes applications.
+  const canApplyAgain = (application.state === "withdrawn" || application.state === "declined") && !applyAs.blockedBy;
+  if (canApplyAgain && applyingAgain) return <ApplyForm detail={detail} again={application.state === "withdrawn"} onSent={() => finish("sent")} />;
   return (
     <ApplicationPanel
       detail={detail}
@@ -296,7 +298,19 @@ function BlockedPanel({ detail, code, notice }: { detail: CampaignDetail; code: 
   );
 }
 
-function InvitedPanel({ detail, application, gate, onDeclined }: { detail: CampaignDetail; application: Application; gate: DataErrorCode | null; onDeclined: () => Promise<void> }) {
+function InvitedPanel({
+  detail,
+  application,
+  gate,
+  onDeclined,
+  onAccepted,
+}: {
+  detail: CampaignDetail;
+  application: Application;
+  gate: DataErrorCode | null;
+  onDeclined: () => Promise<void>;
+  onAccepted: () => Promise<void>;
+}) {
   const { t, tError, locale } = useI18n();
   const ds = getDataSource();
   const { campaign, brand } = detail;
@@ -327,6 +341,7 @@ function InvitedPanel({ detail, application, gate, onDeclined }: { detail: Campa
         budgetMax={campaign.budgetMax}
         suggestedPrice={detail.applyAs?.suggestedRate?.price ?? null}
         disabled={gate !== null}
+        onAccepted={onAccepted}
         extra={
           <Button variant="ghost" onClick={() => setConfirming(true)}>
             {t("creatorCampaign.decline")}
@@ -388,7 +403,9 @@ function ApplicationPanel({
       {notice}
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge kind="application" state={state} />
-        <span className="text-sm text-base-content/70">{t(`creatorCampaign.state_${state}`, { brand: textOf(detail.brand, "name", locale) })}</span>
+        <span className="text-sm text-base-content/70">
+          {t(state === "accepted" && !application.dealId ? "creatorCampaign.state_acceptedNoDeal" : `creatorCampaign.state_${state}`, { brand: textOf(detail.brand, "name", locale) })}
+        </span>
       </div>
       <dl className="grid grid-cols-2 gap-3 text-sm">
         {application.proposedPrice !== null && (
@@ -424,9 +441,9 @@ function ApplicationPanel({
       )}
       {onApplyAgain && (
         <>
-          <p className="text-sm text-base-content/70">{t("creatorCampaign.withdrawnCanReapply")}</p>
+          <p className="text-sm text-base-content/70">{t(state === "declined" ? "creatorCampaign.declinedCanApply" : "creatorCampaign.withdrawnCanReapply")}</p>
           <Button block onClick={onApplyAgain}>
-            {t("creatorCampaign.applyAgain")}
+            {t(state === "declined" ? "creatorCampaign.applyTitle" : "creatorCampaign.applyAgain")}
           </Button>
         </>
       )}

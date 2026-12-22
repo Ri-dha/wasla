@@ -53,6 +53,9 @@ wasla:
     campaign-close:
       # Shortly after midnight in Asia/Baghdad: closes campaigns whose application deadline has passed.
       cron: ${WASLA_CAMPAIGN_CLOSE_CRON:0 10 0 * * *}
+  invitations:
+    # FR-14, NFR-05: how many invitations one brand may send in 24 hours.
+    per-day: ${WASLA_INVITATIONS_PER_DAY:20}
   admin:
     # The first admin, created at start-up when no admin exists (see AdminBootstrap). Empty: none.
     email: ${WASLA_ADMIN_EMAIL:}

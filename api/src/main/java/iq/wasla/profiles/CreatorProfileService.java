@@ -23,6 +23,7 @@ import iq.wasla.files.FileService;
 import iq.wasla.files.FileView;
 import iq.wasla.files.StoredFile;
 import iq.wasla.files.StoredFileRepository;
+import iq.wasla.profiles.CreatorCampaignLinks.Links;
 import iq.wasla.profiles.CreatorCardView.StartingRate;
 import iq.wasla.profiles.CreatorProfileView.CreatorDetails;
 import iq.wasla.profiles.CreatorProfileView.CreatorViewer;
@@ -51,17 +52,21 @@ public class CreatorProfileService {
 
     private final CreatorProfileRepository profiles;
     private final CreatorRateCardRepository rates;
+    private final SavedCreators saved;
+    private final CreatorCampaignLinks campaignLinks;
     private final StoredFileRepository storedFiles;
     private final FileService files;
     private final ReferenceData reference;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
 
-    CreatorProfileService(CreatorProfileRepository profiles, CreatorRateCardRepository rates,
-            StoredFileRepository storedFiles, FileService files, ReferenceData reference, JdbcTemplate jdbc,
+    CreatorProfileService(CreatorProfileRepository profiles, CreatorRateCardRepository rates, SavedCreators saved,
+            CreatorCampaignLinks campaignLinks, StoredFileRepository storedFiles, FileService files, ReferenceData reference, JdbcTemplate jdbc,
             TransactionTemplate tx) {
         this.profiles = profiles;
         this.rates = rates;
+        this.saved = saved;
+        this.campaignLinks = campaignLinks;
         this.storedFiles = storedFiles;
         this.files = files;
         this.reference = reference;
@@ -91,23 +96,29 @@ public class CreatorProfileService {
 
     /**
      * Creators for list rows, by profile id. Read as the signed-in user, so a creator whose account
-     * is no longer active and approved is missing from the answer. Call it outside a transaction
-     * (the photos are read as system).
+     * is no longer active and approved is missing from the answer. For a brand each card says
+     * whether the brand saved the creator and which of its open campaigns the creator is on. Call it
+     * outside a transaction (the photos are read as system).
      */
     public Map<UUID, CreatorCardView> cards(Collection<UUID> profileIds) {
         if (profileIds.isEmpty()) {
             return Map.of();
         }
-        record Row(CreatorProfile profile, List<String> nicheIds, Set<String> languageIds, CreatorRateCard lowest) {
+        record Row(CreatorProfile profile, List<String> nicheIds, Set<String> languageIds, CreatorRateCard lowest,
+                boolean saved, Links links) {
         }
+        Optional<UUID> brandUserId = hasRole("BRAND") ? CurrentUser.find() : Optional.empty();
         List<Row> rows = tx.execute(s -> {
+            Set<UUID> savedIds = brandUserId.map(id -> saved.savedBy(id, profileIds)).orElse(Set.of());
+            Map<UUID, Links> links = brandUserId.map(id -> campaignLinks.ofBrand(id, profileIds)).orElse(Map.of());
             Map<UUID, CreatorRateCard> lowest = rates.findByCreatorProfileIdIn(profileIds).stream()
                     .collect(Collectors.toMap(CreatorRateCard::getCreatorProfileId, Function.identity(),
                             BinaryOperator.minBy(Comparator.comparingLong(CreatorRateCard::getPrice)
                                     .thenComparing(CreatorRateCard::getId))));
             return profiles.findAllById(profileIds).stream()
                     .map(profile -> new Row(profile, List.copyOf(profile.getNicheIds()),
-                            Set.copyOf(profile.getLanguageIds()), lowest.get(profile.getId())))
+                            Set.copyOf(profile.getLanguageIds()), lowest.get(profile.getId()),
+                            savedIds.contains(profile.getId()), links.getOrDefault(profile.getId(), Links.NONE)))
                     .toList();
         });
         List<UUID> photoIds = rows.stream().map(row -> row.profile().getPhotoFileId()).filter(Objects::nonNull).toList();
@@ -124,13 +135,24 @@ public class CreatorProfileService {
                     row.nicheIds(), profile.getCityId() == null ? "" : profile.getCityId(), profile.getCountry(),
                     inReferenceOrder(row.languageIds()), false, List.of(), null,
                     rate == null ? null : new StartingRate(rate.getPlatform(), rate.getFormat(), rate.getPrice()),
-                    profile.getCreatedAt());
+                    row.saved(), row.links().invitedCampaignIds(), profile.getCreatedAt());
         }));
     }
 
     CreatorProfileView get(UUID id) {
-        Loaded loaded = tx.execute(s -> profiles.findById(id).map(this::load).orElseThrow(CreatorProfileService::notFound));
-        return view(loaded, hasRole("BRAND") ? CreatorViewer.NOTHING_YET : null);
+        if (!hasRole("BRAND")) {
+            return view(tx.execute(s -> profiles.findById(id).map(this::load).orElseThrow(CreatorProfileService::notFound)), null);
+        }
+        UUID userId = CurrentUser.id();
+        record Seen(Loaded loaded, CreatorViewer viewer) {
+        }
+        Seen seen = tx.execute(s -> {
+            Loaded loaded = profiles.findById(id).map(this::load).orElseThrow(CreatorProfileService::notFound);
+            Links links = campaignLinks.ofBrand(userId, List.of(id)).getOrDefault(id, Links.NONE);
+            return new Seen(loaded, new CreatorViewer(saved.savedBy(userId, List.of(id)).contains(id),
+                    links.invitedCampaignIds(), links.unavailableCampaignIds()));
+        });
+        return view(seen.loaded(), seen.viewer());
     }
 
     CreatorProfileView update(CreatorProfileRequest request) {
@@ -232,7 +254,7 @@ public class CreatorProfileService {
         return languageIds.stream().sorted(Comparator.comparingInt(order::indexOf)).toList();
     }
 
-    static Optional<UUID> parseId(String id) {
+    public static Optional<UUID> parseId(String id) {
         try {
             return Optional.of(UUID.fromString(id));
         } catch (IllegalArgumentException e) {
@@ -240,7 +262,7 @@ public class CreatorProfileService {
         }
     }
 
-    static ApiException notFound() {
+    public static ApiException notFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "profile_not_found", "Profile not found");
     }
 

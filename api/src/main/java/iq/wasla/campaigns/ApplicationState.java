@@ -19,7 +19,12 @@ public enum ApplicationState {
         return this == APPLIED || this == SHORTLISTED;
     }
 
-    /** FR-13: what the campaign's brand may do; the database guard (V013) allows the same moves. */
+    /** A creator may apply over a withdrawn application or a declined invitation; the row is reused. */
+    public boolean canApplyAgain() {
+        return this == WITHDRAWN || this == DECLINED;
+    }
+
+    /** FR-13: what the campaign's brand may do; the database guard (V016) allows the same moves. */
     public boolean canBrandMoveTo(ApplicationState next) {
         return switch (this) {
             case APPLIED -> next == SHORTLISTED || next == ACCEPTED || next == REJECTED;

@@ -10,14 +10,17 @@ import iq.wasla.common.web.ApiException;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** PRD C5, FR-13: the signed-in brand reviews the applications on its own campaigns. */
+/** PRD C5, C6, FR-13, FR-14: the signed-in brand reviews the applications on its own campaigns and invites creators. */
 @RestController
 @PreAuthorize("hasRole('BRAND')")
 class ApplicationReviewController {
@@ -53,6 +56,12 @@ class ApplicationReviewController {
                     default -> throw ApiException.invalidField("sort", "Choose newest or price");
                 },
                 page, pageSize));
+    }
+
+    @PostMapping("/api/v1/me/campaigns/{id}/invitations")
+    @ResponseStatus(HttpStatus.CREATED)
+    ApplicationView invite(@PathVariable String id, @RequestBody(required = false) InviteRequest body) {
+        return service.invite(MyCampaignsController.campaignId(id), body);
     }
 
     @PostMapping("/api/v1/me/applications/{id}/shortlist")

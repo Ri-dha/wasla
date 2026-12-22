@@ -31,9 +31,11 @@ public record CreatorProfileView(
             Instant createdAt) {
     }
 
-    /** Only for a brand that is looking; saved creators and invitations come with THE-16 and THE-17. */
+    /**
+     * Only for a brand that is looking. {@code invitedCampaignIds}: the brand's open campaigns where
+     * this creator is invited or still in the running. {@code unavailableCampaignIds}: its open
+     * campaigns that cannot invite this creator, because an invitation or application exists.
+     */
     public record CreatorViewer(boolean saved, List<UUID> invitedCampaignIds, List<UUID> unavailableCampaignIds) {
-
-        static final CreatorViewer NOTHING_YET = new CreatorViewer(false, List.of(), List.of());
     }
 }

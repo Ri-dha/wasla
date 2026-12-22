@@ -251,6 +251,7 @@
     "pitchEmpty": "No pitch was written.",
     "pitchHint": "Click a row to read that creator's pitch.",
     "showing": "Showing {shown} of {total}. Verified creators are listed first.",
+    "showingNoStats": "Showing {shown} of {total}.",
     "emptyApplicants": "No applicants yet",
     "emptyApplicantsBody": "Applications show up here as creators apply. You can also invite creators yourself.",
     "emptyShortlist": "Nobody is shortlisted yet",
@@ -261,6 +262,7 @@
     "emptyRejectedBody": "Applications you reject are kept here.",
     "emptyFiltered": "No creator matches",
     "emptyFilteredBody": "Change the search or the platform filter.",
+    "emptyFilteredBodyNoStats": "Change the search.",
     "briefTitle": "The brief",
     "briefRequirements": "What creators deliver",
     "briefDetails": "Details",
@@ -280,6 +282,8 @@
   "brandSearch": {
     "subtitle": "Search everyone on Wasla with a connected account, then invite them to a campaign.",
     "subtitleAdmin": "Everyone on Wasla with a connected account, as a brand sees them.",
+    "subtitleNoStats": "Search approved creators on Wasla, then invite them to a campaign.",
+    "subtitleAdminNoStats": "Approved creators on Wasla, as a brand sees them.",
     "savedShortlist": "Saved shortlist ({count})",
     "backToSearch": "Back to search",
     "savedTitle": "Saved shortlist",
@@ -327,6 +331,7 @@
     "unsaveOf": "Remove {name} from saved",
     "emptyTitle": "No creator matches these filters",
     "emptyBody": "Widen the follower range, lower the engagement rate or clear the filters.",
+    "emptyBodyNoStats": "Change or clear the filters.",
     "footnote": "Creators whose account is disconnected are hidden from search until they reconnect. Engagement rate is likes plus comments on the last 12 posts, per post, divided by followers.",
     "inviteTitleFor": "Invite {name} to a campaign",
     "inviteChoose": "Choose one of your open campaigns.",
@@ -336,7 +341,7 @@
     "inviteNoCampaigns": "You have no open campaign to invite creators to. Publish one first.",
     "inviteSend": "Send invitation",
     "inviteSentTitle": "Invitation sent",
-    "inviteSentBody": "{name} was invited to {campaign}. You'll get a notice when they answer.",
+    "inviteSentBody": "{name} was invited to {campaign}. The invitation is on the campaign's Invited tab.",
     "inviteDone": "Done"
   }
 }

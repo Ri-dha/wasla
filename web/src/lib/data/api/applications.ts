@@ -11,8 +11,8 @@ async function decide(applicationId: string, move: Move): Promise<Application> {
   return toApplication(await unwrap(api.POST(`/api/v1/me/applications/{id}/${move}`, { params: { path: { id: applicationId } }, headers: authHeaders() })));
 }
 
-/** The creator's side of applications (THE-15) and the brand's (THE-16). Invitations come with THE-17. */
-export const applications: Partial<DataSource["applications"]> = {
+/** The creator's side of applications (THE-15), the brand's (THE-16) and invitations (THE-17). */
+export const applications: DataSource["applications"] = {
   async apply(campaignId, input) {
     return toApplication(
       await unwrap(api.POST("/api/v1/campaigns/{id}/applications", { params: { path: { id: campaignId } }, body: { pitch: input.pitch, proposedPrice: input.proposedPrice }, headers: authHeaders() })),
@@ -52,4 +52,17 @@ export const applications: Partial<DataSource["applications"]> = {
     return { application, dealId: application.dealId };
   },
   reject: (applicationId) => decide(applicationId, "reject"),
+  async invite(campaignId, creatorId) {
+    return toApplication(await unwrap(api.POST("/api/v1/me/campaigns/{id}/invitations", { params: { path: { id: campaignId } }, body: { creatorId }, headers: authHeaders() })));
+  },
+  async acceptInvitation(applicationId, input = {}) {
+    const application = toApplication(
+      await unwrap(api.POST("/api/v1/me/applications/{id}/accept-invitation", { params: { path: { id: applicationId } }, body: { proposedPrice: input.proposedPrice }, headers: authHeaders() })),
+    );
+    // Deals are not built yet (THE-18): accepting records the answer and there is no deal to open.
+    return { application, dealId: application.dealId };
+  },
+  async declineInvitation(applicationId) {
+    return toApplication(await unwrap(api.POST("/api/v1/me/applications/{id}/decline-invitation", { params: { path: { id: applicationId } }, headers: authHeaders() })));
+  },
 };

@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/I18nProvider";
-import type { Platform, ReferenceLists } from "@/lib/data";
+import { hasCreatorStats, type Platform, type ReferenceLists } from "@/lib/data";
 import { digitsOf, groupDigits, platformKey, PLATFORMS, useFormat } from "./shared";
 
 export interface Filters {
@@ -52,61 +52,65 @@ export function SearchFilters({
         </Button>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-platform`}>{t("brandSearch.platform")}</Label>
-        <select id={`${id}-platform`} className="select h-11 w-full" value={filters.platform} onChange={(event) => set("platform", event.target.value as Platform | "")}>
-          <option value="">{t("brandSearch.anyPlatform")}</option>
-          {PLATFORMS.map((platform) => (
-            <option key={platform} value={platform}>
-              {t(platformKey[platform])}
-            </option>
-          ))}
-        </select>
-      </div>
+      {hasCreatorStats && (
+        <>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-platform`}>{t("brandSearch.platform")}</Label>
+            <select id={`${id}-platform`} className="select h-11 w-full" value={filters.platform} onChange={(event) => set("platform", event.target.value as Platform | "")}>
+              <option value="">{t("brandSearch.anyPlatform")}</option>
+              {PLATFORMS.map((platform) => (
+                <option key={platform} value={platform}>
+                  {t(platformKey[platform])}
+                </option>
+              ))}
+            </select>
+          </div>
 
-      <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-sm font-medium">{t("brandSearch.followers")}</legend>
-        <div className="flex items-center gap-2">
-          <Input
-            dir="ltr"
-            inputMode="numeric"
-            autoComplete="off"
-            className="tabular-nums"
-            aria-label={t("brandSearch.followersFrom")}
-            placeholder="0"
-            value={filters.followersMin}
-            onChange={(event) => set("followersMin", groupDigits(digitsOf(event.target.value)))}
-          />
-          <span>{t("brandSearch.to")}</span>
-          <Input
-            dir="ltr"
-            inputMode="numeric"
-            autoComplete="off"
-            className="tabular-nums"
-            aria-label={t("brandSearch.followersTo")}
-            value={filters.followersMax}
-            onChange={(event) => set("followersMax", groupDigits(digitsOf(event.target.value)))}
-          />
-        </div>
-      </fieldset>
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-sm font-medium">{t("brandSearch.followers")}</legend>
+            <div className="flex items-center gap-2">
+              <Input
+                dir="ltr"
+                inputMode="numeric"
+                autoComplete="off"
+                className="tabular-nums"
+                aria-label={t("brandSearch.followersFrom")}
+                placeholder="0"
+                value={filters.followersMin}
+                onChange={(event) => set("followersMin", groupDigits(digitsOf(event.target.value)))}
+              />
+              <span>{t("brandSearch.to")}</span>
+              <Input
+                dir="ltr"
+                inputMode="numeric"
+                autoComplete="off"
+                className="tabular-nums"
+                aria-label={t("brandSearch.followersTo")}
+                value={filters.followersMax}
+                onChange={(event) => set("followersMax", groupDigits(digitsOf(event.target.value)))}
+              />
+            </div>
+          </fieldset>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-engagement`}>{t("brandSearch.engagementMin")}</Label>
-        <input
-          id={`${id}-engagement`}
-          type="range"
-          min={0}
-          max={15}
-          step={1}
-          className="range w-full range-primary range-sm"
-          value={filters.engagementMin}
-          aria-describedby={`${id}-engagement-value`}
-          onChange={(event) => set("engagementMin", Number(event.target.value))}
-        />
-        <p id={`${id}-engagement-value`} className="text-sm text-base-content/70">
-          {filters.engagementMin > 0 ? t("brandSearch.engagementOrMore", { rate: format.percent(filters.engagementMin) }) : t("brandSearch.engagementAny")}
-        </p>
-      </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-engagement`}>{t("brandSearch.engagementMin")}</Label>
+            <input
+              id={`${id}-engagement`}
+              type="range"
+              min={0}
+              max={15}
+              step={1}
+              className="range w-full range-primary range-sm"
+              value={filters.engagementMin}
+              aria-describedby={`${id}-engagement-value`}
+              onChange={(event) => set("engagementMin", Number(event.target.value))}
+            />
+            <p id={`${id}-engagement-value`} className="text-sm text-base-content/70">
+              {filters.engagementMin > 0 ? t("brandSearch.engagementOrMore", { rate: format.percent(filters.engagementMin) }) : t("brandSearch.engagementAny")}
+            </p>
+          </div>
+        </>
+      )}
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-niche`}>{t("brandSearch.niche")}</Label>

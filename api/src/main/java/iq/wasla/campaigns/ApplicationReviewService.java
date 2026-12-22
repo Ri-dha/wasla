@@ -1,6 +1,7 @@
 package iq.wasla.campaigns;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -11,8 +12,10 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import iq.wasla.accounts.AccountGate;
 import iq.wasla.campaigns.ApplicantListView.ApplicantRowView;
 import iq.wasla.common.audit.AuditLogService;
+import iq.wasla.common.ratelimit.RateLimiter;
 import iq.wasla.common.security.CurrentUser;
 import iq.wasla.common.web.ApiException;
 import iq.wasla.profiles.BrandProfile;
@@ -21,12 +24,14 @@ import iq.wasla.profiles.CreatorCardView;
 import iq.wasla.profiles.CreatorProfileRepository;
 import iq.wasla.profiles.CreatorProfileService;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** PRD C5, FR-03, FR-13: a brand reads the applicants on its campaign and shortlists, accepts or rejects them. */
+/** PRD C5, C6, FR-03, FR-13, FR-14: a brand reads the applicants on its campaign, shortlists, accepts or rejects them, and invites creators. */
 @Service
 class ApplicationReviewService {
 
@@ -69,20 +74,28 @@ class ApplicationReviewService {
     private final BrandProfileRepository brandProfiles;
     private final CreatorProfileRepository creatorProfiles;
     private final CreatorProfileService creators;
+    private final AccountGate gate;
     private final AuditLogService audit;
+    private final RateLimiter rateLimiter;
+    private final int invitationsPerDay;
     private final NamedParameterJdbcTemplate jdbc;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     ApplicationReviewService(ApplicationRepository applications, CampaignRepository campaigns,
             BrandProfileRepository brandProfiles, CreatorProfileRepository creatorProfiles, CreatorProfileService creators,
-            AuditLogService audit, NamedParameterJdbcTemplate jdbc, TransactionTemplate tx, Clock clock) {
+            AccountGate gate, AuditLogService audit, RateLimiter rateLimiter,
+            @Value("${wasla.invitations.per-day}") int invitationsPerDay, NamedParameterJdbcTemplate jdbc,
+            TransactionTemplate tx, Clock clock) {
         this.applications = applications;
         this.campaigns = campaigns;
         this.brandProfiles = brandProfiles;
         this.creatorProfiles = creatorProfiles;
         this.creators = creators;
+        this.gate = gate;
         this.audit = audit;
+        this.rateLimiter = rateLimiter;
+        this.invitationsPerDay = invitationsPerDay;
         this.jdbc = jdbc;
         this.tx = tx;
         this.clock = clock;
@@ -117,6 +130,42 @@ class ApplicationReviewService {
         return move(applicationId, ApplicationState.REJECTED, "rejected");
     }
 
+    /**
+     * FR-14: the brand invites a creator it can see to its own open campaign, once. Only an
+     * invitation that is sent counts toward the day's limit.
+     */
+    ApplicationView invite(UUID campaignId, InviteRequest request) {
+        UUID userId = CurrentUser.id();
+        UUID creatorId = CreatorProfileService.parseId(request == null || request.creatorId() == null ? "" : request.creatorId())
+                .orElseThrow(() -> ApiException.invalidField("creatorId", "Choose a creator"));
+        try {
+            return tx.execute(s -> {
+                gate.requireVerifiedAndApproved(userId);
+                Campaign campaign = myCampaign(campaignId, userId).orElseThrow(CampaignService::notFound);
+                if (campaign.getState() != CampaignState.OPEN) {
+                    throw invalidState("Creators are invited while the campaign is open");
+                }
+                if (!creatorProfiles.existsById(creatorId)) {
+                    throw CreatorProfileService.notFound();
+                }
+                if (applications.findOnCampaignForUpdate(campaignId, creatorId).isPresent()) {
+                    throw alreadyThere();
+                }
+                if (!rateLimiter.tryAcquire("invite:" + userId, invitationsPerDay, Duration.ofDays(1))) {
+                    throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "invitation_limit",
+                            "You can send " + invitationsPerDay + " invitations a day; try again tomorrow");
+                }
+                Application invitation = Application.invitation(campaignId, creatorId, clock.instant());
+                applications.saveAndFlush(invitation);
+                audit.record("application", invitation.getId(), "invited", null, ApplicationState.INVITED.name());
+                return ApplicationView.of(invitation);
+            });
+        } catch (DataIntegrityViolationException e) {
+            // Two requests at once: the second meets the one-row-per-campaign-and-creator key.
+            throw alreadyThere();
+        }
+    }
+
     /** Counts per campaign for the caller, who reads only the applications row-level security allows. Call inside a transaction. */
     Map<UUID, CampaignCountsView> counts(Collection<UUID> campaignIds) {
         if (campaignIds.isEmpty()) {
@@ -128,11 +177,13 @@ class ApplicationReviewService {
                        count(*) filter (where a.state in ('APPLIED', 'SHORTLISTED', 'ACCEPTED')) as applicants,
                        count(*) filter (where a.state in ('APPLIED', 'SHORTLISTED') and not a.seen_by_brand) as new_applicants,
                        count(*) filter (where a.state = 'SHORTLISTED') as shortlisted,
+                       count(*) filter (where a.state = 'INVITED') as invited,
                        count(*) filter (where a.state = 'REJECTED') as rejected
                 from applications a where a.campaign_id in (:ids) group by a.campaign_id
                 """, Map.of("ids", campaignIds), row -> {
                     counts.put(row.getObject("campaign_id", UUID.class), new CampaignCountsView(row.getLong("applicants"),
-                            row.getLong("new_applicants"), 0, row.getLong("shortlisted"), 0, row.getLong("rejected"), 0, 0));
+                            row.getLong("new_applicants"), 0, row.getLong("shortlisted"), row.getLong("invited"),
+                            row.getLong("rejected"), 0, 0));
                 });
         return counts;
     }
@@ -201,6 +252,11 @@ class ApplicationReviewService {
         return brandProfiles.findByUserId(userId).map(BrandProfile::getId)
                 .flatMap(profileId -> campaigns.findById(campaignId)
                         .filter(campaign -> campaign.getBrandProfileId().equals(profileId)));
+    }
+
+    private static ApiException alreadyThere() {
+        return new ApiException(HttpStatus.CONFLICT, "already_applied",
+                "This creator already has an invitation or an application on this campaign");
     }
 
     private static ApiException invalidState(String message) {

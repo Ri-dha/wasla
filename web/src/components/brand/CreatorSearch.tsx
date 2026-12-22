@@ -9,7 +9,7 @@ import { Pagination } from "@/components/shared/Pagination";
 import { Button } from "@/components/ui/button";
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { getDataSource, textOf, type CreatorCard, type CreatorSort } from "@/lib/data";
+import { getDataSource, hasCreatorStats, textOf, type CreatorCard, type CreatorSort } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
 import { CreatorResultCard } from "./CreatorResultCard";
 import { InviteToCampaignDialog } from "./InviteToCampaignDialog";
@@ -33,7 +33,7 @@ export function CreatorSearch() {
   const isBrand = user?.role === "BRAND";
 
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [sort, setSort] = useState<CreatorSort>("engagement");
+  const [sort, setSort] = useState<CreatorSort>(hasCreatorStats ? "engagement" : "newest");
   const [page, setPage] = useState(1);
   const [view, setView] = useState<"search" | "saved">("search");
   const [inviting, setInviting] = useState<string | null>(null);
@@ -100,7 +100,8 @@ export function CreatorSearch() {
     </div>
   );
 
-  const sortControl = (
+  // Without follower and engagement numbers there is one order, newest first, and nothing to choose.
+  const sortControl = hasCreatorStats && (
     <label className="flex items-center gap-2 text-sm">
       {t("brandCommon.sortBy")}
       <select
@@ -124,7 +125,13 @@ export function CreatorSearch() {
     <PageContainer>
       <PageHeader
         title={view === "saved" ? t("brandSearch.savedTitle") : t("pages.creatorSearch")}
-        description={view === "saved" ? t("brandSearch.savedSubtitle") : isBrand ? t("brandSearch.subtitle") : t("brandSearch.subtitleAdmin")}
+        description={
+          view === "saved"
+            ? t("brandSearch.savedSubtitle")
+            : hasCreatorStats
+              ? t(isBrand ? "brandSearch.subtitle" : "brandSearch.subtitleAdmin")
+              : t(isBrand ? "brandSearch.subtitleNoStats" : "brandSearch.subtitleAdminNoStats")
+        }
         actions={
           isBrand && (
             <Button variant="outline" aria-pressed={view === "saved"} onClick={() => setView(view === "saved" ? "search" : "saved")}>
@@ -180,7 +187,7 @@ export function CreatorSearch() {
             {search.data && cards.length === 0 && (
               <EmptyState
                 title={t("brandSearch.emptyTitle")}
-                description={t("brandSearch.emptyBody")}
+                description={t(hasCreatorStats ? "brandSearch.emptyBody" : "brandSearch.emptyBodyNoStats")}
                 action={
                   <Button variant="outline" onClick={() => setFilters(NO_FILTERS)}>
                     {t("brandSearch.clear")}
@@ -189,7 +196,7 @@ export function CreatorSearch() {
               />
             )}
             {cards.length > 0 && grid}
-            <p className="text-sm text-base-content/70">{t("brandSearch.footnote")}</p>
+            {hasCreatorStats && <p className="text-sm text-base-content/70">{t("brandSearch.footnote")}</p>}
             {search.data && <Pagination className="self-center" page={search.data.page} pageCount={search.data.pageCount} onPageChange={setPage} />}
           </section>
         </SplitLayout>
