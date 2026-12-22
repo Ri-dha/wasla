@@ -1,7 +1,7 @@
 ---
 title: "THE-18 Deals and contract terms"
 description: "An accepted application or invitation becomes a deal; both sides edit and accept the terms until they lock and the deal starts"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-18
 pr:
 ---
