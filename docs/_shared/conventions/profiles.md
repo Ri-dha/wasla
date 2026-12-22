@@ -22,3 +22,7 @@ description: Brand and creator profiles as built, who can see them, and the shar
 
 Source: `api/src/main/java/iq/wasla/{profiles,reference}/`, `V006` to `V009`,
 `web/src/lib/data/api/{profilesBrand,profilesCreator,reference}.ts`.
+- Creator search (`GET /api/v1/creators`) is for brands and admins, returns only visible creators
+  and is indexed in `V014__creator_search_indexes.sql` (needs `pg_trgm`). A brand in review may
+  search and save. `saved_creators` (`V015`) is readable only by the brand that saved; a creator
+  never learns who saved them.

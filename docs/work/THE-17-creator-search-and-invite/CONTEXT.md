@@ -1,9 +1,9 @@
 ---
 title: "THE-17 Creator search with filters, sort and invite"
 description: "A brand finds creators, saves the ones it likes and invites them to an open campaign; the creator accepts or declines"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-17
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/49
 ---
 # THE-17 Creator search with filters, sort and invite
 
@@ -53,3 +53,11 @@ None open. Answered by Ridha on 2026-12-21:
 - A brand may send 20 invitations a day; the next one answers 429 with a clear message.
 
 ## Built
+Merged into `dev` in pull request 49 (S-01 to S-06, AP-12, AP-13).
+
+- As briefed, with these differences: the migrations are `V014` search indexes, `V015` `saved_creators`, `V016` invitations; search takes a `pageSize` (the page asks for 6); accepting an invitation sits behind the same gate as applying; the daily limit is `wasla.invitations.per-day` and counts only invitations sent; the demo now also lets a declined creator apply.
+- Search at 10,000 seeded creators answered in 156 to 410 ms across runs (NFR-02 allows 1 second).
+- In API mode a `hasCreatorStats` flag from the data layer hides the stats filters, sorts and the "verified first" line on Find creators and the applicants page.
+- Copy changed in all three languages where it claimed a notice was sent or a deal had opened.
+- Checked end to end against the API in Compose on 2026-12-22: who may search, each filter, a pending and a suspended creator absent, save and unsave, the invitation gate, one row per campaign and creator, accept with a bad price and with none, decline then apply in the same row, no acceptance after the campaign closed, the daily limit, and the audit rows.
+- Left open: a declined-then-applied row keeps origin `invitation`, so the creator's panel still reads "Your invitation"; an invitation to a closed campaign stays on the creator's page with an Accept button that answers 409; a brand invited twice reads the creator-worded `already_applied` text; cards still show "Unverified" and empty follower figures until THE-24 to THE-28; `V014` needs the `pg_trgm` extension; the invitation limit is in memory and resets on restart; search cost is dominated by the per-row visibility check and needs another approach well before 100,000 creators.
