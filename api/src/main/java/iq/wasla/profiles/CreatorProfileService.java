@@ -51,17 +51,19 @@ public class CreatorProfileService {
 
     private final CreatorProfileRepository profiles;
     private final CreatorRateCardRepository rates;
+    private final SavedCreators saved;
     private final StoredFileRepository storedFiles;
     private final FileService files;
     private final ReferenceData reference;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
 
-    CreatorProfileService(CreatorProfileRepository profiles, CreatorRateCardRepository rates,
+    CreatorProfileService(CreatorProfileRepository profiles, CreatorRateCardRepository rates, SavedCreators saved,
             StoredFileRepository storedFiles, FileService files, ReferenceData reference, JdbcTemplate jdbc,
             TransactionTemplate tx) {
         this.profiles = profiles;
         this.rates = rates;
+        this.saved = saved;
         this.storedFiles = storedFiles;
         this.files = files;
         this.reference = reference;
@@ -91,23 +93,27 @@ public class CreatorProfileService {
 
     /**
      * Creators for list rows, by profile id. Read as the signed-in user, so a creator whose account
-     * is no longer active and approved is missing from the answer. Call it outside a transaction
-     * (the photos are read as system).
+     * is no longer active and approved is missing from the answer. For a brand each card says
+     * whether the brand saved the creator. Call it outside a transaction (the photos are read as system).
      */
     public Map<UUID, CreatorCardView> cards(Collection<UUID> profileIds) {
         if (profileIds.isEmpty()) {
             return Map.of();
         }
-        record Row(CreatorProfile profile, List<String> nicheIds, Set<String> languageIds, CreatorRateCard lowest) {
+        record Row(CreatorProfile profile, List<String> nicheIds, Set<String> languageIds, CreatorRateCard lowest,
+                boolean saved) {
         }
+        Optional<UUID> userId = CurrentUser.find();
         List<Row> rows = tx.execute(s -> {
+            Set<UUID> savedIds = userId.map(id -> saved.savedBy(id, profileIds)).orElse(Set.of());
             Map<UUID, CreatorRateCard> lowest = rates.findByCreatorProfileIdIn(profileIds).stream()
                     .collect(Collectors.toMap(CreatorRateCard::getCreatorProfileId, Function.identity(),
                             BinaryOperator.minBy(Comparator.comparingLong(CreatorRateCard::getPrice)
                                     .thenComparing(CreatorRateCard::getId))));
             return profiles.findAllById(profileIds).stream()
                     .map(profile -> new Row(profile, List.copyOf(profile.getNicheIds()),
-                            Set.copyOf(profile.getLanguageIds()), lowest.get(profile.getId())))
+                            Set.copyOf(profile.getLanguageIds()), lowest.get(profile.getId()),
+                            savedIds.contains(profile.getId())))
                     .toList();
         });
         List<UUID> photoIds = rows.stream().map(row -> row.profile().getPhotoFileId()).filter(Objects::nonNull).toList();
@@ -124,13 +130,22 @@ public class CreatorProfileService {
                     row.nicheIds(), profile.getCityId() == null ? "" : profile.getCityId(), profile.getCountry(),
                     inReferenceOrder(row.languageIds()), false, List.of(), null,
                     rate == null ? null : new StartingRate(rate.getPlatform(), rate.getFormat(), rate.getPrice()),
-                    false, List.of(), profile.getCreatedAt());
+                    row.saved(), List.of(), profile.getCreatedAt());
         }));
     }
 
     CreatorProfileView get(UUID id) {
-        Loaded loaded = tx.execute(s -> profiles.findById(id).map(this::load).orElseThrow(CreatorProfileService::notFound));
-        return view(loaded, hasRole("BRAND") ? CreatorViewer.NOTHING_YET : null);
+        if (!hasRole("BRAND")) {
+            return view(tx.execute(s -> profiles.findById(id).map(this::load).orElseThrow(CreatorProfileService::notFound)), null);
+        }
+        UUID userId = CurrentUser.id();
+        record Seen(Loaded loaded, CreatorViewer viewer) {
+        }
+        Seen seen = tx.execute(s -> {
+            Loaded loaded = profiles.findById(id).map(this::load).orElseThrow(CreatorProfileService::notFound);
+            return new Seen(loaded, new CreatorViewer(saved.savedBy(userId, List.of(id)).contains(id), List.of(), List.of()));
+        });
+        return view(seen.loaded(), seen.viewer());
     }
 
     CreatorProfileView update(CreatorProfileRequest request) {

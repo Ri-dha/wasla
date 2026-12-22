@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+import iq.wasla.common.security.CurrentUser;
+
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -41,14 +43,15 @@ class CreatorSearchService {
     }
 
     CreatorSearchView search(Query query, boolean asAdmin) {
-        Found found = tx.execute(s -> find(query, asAdmin));
+        UUID userId = CurrentUser.id();
+        Found found = tx.execute(s -> find(query, asAdmin, userId));
         Map<UUID, CreatorCardView> cards = creators.cards(found.ids());
         List<CreatorCardView> items = found.ids().stream().map(cards::get).filter(Objects::nonNull).toList();
         int pageCount = (int) Math.max(1, (found.total() + found.pageSize() - 1) / found.pageSize());
         return new CreatorSearchView(items, found.total(), found.page(), found.pageSize(), pageCount);
     }
 
-    private Found find(Query query, boolean asAdmin) {
+    private Found find(Query query, boolean asAdmin, UUID userId) {
         Map<String, Object> params = new HashMap<>();
         // Row-level security already keeps a brand to visible creators; it shows an admin every profile.
         StringBuilder where = new StringBuilder(" from creator_profiles p where "
@@ -74,6 +77,11 @@ class CreatorSearchService {
         if (query.priceMax() != null) {
             where.append(" and exists (select 1 from rate_cards r where r.creator_profile_id = p.id and r.price <= :priceMax)");
             params.put("priceMax", query.priceMax());
+        }
+        if (query.savedOnly()) {
+            where.append(" and exists (select 1 from saved_creators s join brand_profiles b on b.id = s.brand_profile_id"
+                    + " where s.creator_profile_id = p.id and b.user_id = :user)");
+            params.put("user", userId);
         }
 
         int size = query.pageSize() < 1 ? DEFAULT_PAGE_SIZE : Math.min(query.pageSize(), MAX_PAGE_SIZE);
