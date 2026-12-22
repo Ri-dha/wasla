@@ -158,7 +158,7 @@ class InvitationIT extends CampaignsIntegrationTest {
                 .andExpect(jsonPath("$.origin").value("invitation"))
                 .andExpect(jsonPath("$.proposedPrice").value(350_000))
                 .andExpect(jsonPath("$.decidedAt").isNotEmpty())
-                .andExpect(jsonPath("$.dealId").value(nullValue()));
+                .andExpect(jsonPath("$.dealId").isNotEmpty());
 
         refused(answer(creator, id, "accept-invitation", "{}"), 409, "invalid_state");
         refused(answer(creator, id, "decline-invitation", null), 409, "invalid_state");
@@ -172,8 +172,8 @@ class InvitationIT extends CampaignsIntegrationTest {
         mine(creator)
                 .andExpect(jsonPath("$.invitations", empty()))
                 .andExpect(jsonPath("$.rows[0].application.state").value("accepted"))
-                .andExpect(jsonPath("$.rows[0].application.dealId").value(nullValue()))
-                .andExpect(jsonPath("$.rows[0].dealState").value(nullValue()))
+                .andExpect(jsonPath("$.rows[0].application.dealId").isNotEmpty())
+                .andExpect(jsonPath("$.rows[0].dealState").value("negotiating"))
                 .andExpect(jsonPath("$.counts.accepted").value(1));
         assertThat(audit(id)).extracting(AuditLog::getAction, AuditLog::getFromState, AuditLog::getToState, AuditLog::getActorId)
                 .containsExactly(tuple("invited", null, "INVITED", UUID.fromString(brand.id())),

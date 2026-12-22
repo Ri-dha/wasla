@@ -32,7 +32,7 @@ class ApplicationDecisionIT extends CampaignsIntegrationTest {
     AuditLogRepository auditRows;
 
     @Test
-    @DisplayName("FR-13: shortlist, take off the shortlist, shortlist again and accept; each move writes an audit row with the brand as actor and no deal is made")
+    @DisplayName("FR-13: shortlist, take off the shortlist, shortlist again and accept; each move writes an audit row with the brand as actor")
     void shortlistThenAccept() throws Exception {
         Account brand = approved("BRAND", "Zain Cafe");
         Account creator = approved("CREATOR", "Ali Eats");
@@ -55,7 +55,7 @@ class ApplicationDecisionIT extends CampaignsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.state").value("accepted"))
                 .andExpect(jsonPath("$.decidedAt").isNotEmpty())
-                .andExpect(jsonPath("$.dealId").value(nullValue()));
+                .andExpect(jsonPath("$.dealId").isNotEmpty());
 
         UUID creatorId = UUID.fromString(creator.id());
         UUID brandId = UUID.fromString(brand.id());
@@ -67,8 +67,8 @@ class ApplicationDecisionIT extends CampaignsIntegrationTest {
                         tuple("accepted", "SHORTLISTED", "ACCEPTED", brandId));
         mvc.perform(get("/api/v1/me/applications").header(HttpHeaders.AUTHORIZATION, creator.auth()))
                 .andExpect(jsonPath("$.rows[0].application.state").value("accepted"))
-                .andExpect(jsonPath("$.rows[0].application.dealId").value(nullValue()))
-                .andExpect(jsonPath("$.rows[0].dealState").value(nullValue()))
+                .andExpect(jsonPath("$.rows[0].application.dealId").isNotEmpty())
+                .andExpect(jsonPath("$.rows[0].dealState").value("negotiating"))
                 .andExpect(jsonPath("$.counts.accepted").value(1));
     }
 
@@ -87,7 +87,12 @@ class ApplicationDecisionIT extends CampaignsIntegrationTest {
         for (var entry : allowed.entrySet()) {
             for (String move : MOVES) {
                 asSystem("update applications set state = ? where id = ?::uuid", entry.getKey(), id);
-                if (entry.getValue().contains(move)) {
+                if (entry.getValue().contains(move) && move.equals("accept")) {
+                    // Accepting opens a deal, once per application: each accept gets its own.
+                    String other = applied(approved("CREATOR", "Sara Travels"), campaign);
+                    asSystem("update applications set state = ? where id = ?::uuid", entry.getKey(), other);
+                    decide(brand, other, move).andExpect(status().isOk());
+                } else if (entry.getValue().contains(move)) {
                     decide(brand, id, move).andExpect(status().isOk());
                 } else {
                     refused(decide(brand, id, move), 409, "invalid_state");
@@ -95,7 +100,7 @@ class ApplicationDecisionIT extends CampaignsIntegrationTest {
                 }
             }
         }
-        assertThat(audit(id)).hasSize(7);
+        assertThat(audit(id)).hasSize(5);
     }
 
     @Test

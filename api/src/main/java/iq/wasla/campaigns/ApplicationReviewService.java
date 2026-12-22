@@ -75,6 +75,7 @@ class ApplicationReviewService {
     private final CreatorProfileRepository creatorProfiles;
     private final CreatorProfileService creators;
     private final AccountGate gate;
+    private final DealOpener deals;
     private final AuditLogService audit;
     private final RateLimiter rateLimiter;
     private final int invitationsPerDay;
@@ -84,7 +85,7 @@ class ApplicationReviewService {
 
     ApplicationReviewService(ApplicationRepository applications, CampaignRepository campaigns,
             BrandProfileRepository brandProfiles, CreatorProfileRepository creatorProfiles, CreatorProfileService creators,
-            AccountGate gate, AuditLogService audit, RateLimiter rateLimiter,
+            AccountGate gate, DealOpener deals, AuditLogService audit, RateLimiter rateLimiter,
             @Value("${wasla.invitations.per-day}") int invitationsPerDay, NamedParameterJdbcTemplate jdbc,
             TransactionTemplate tx, Clock clock) {
         this.applications = applications;
@@ -93,6 +94,7 @@ class ApplicationReviewService {
         this.creatorProfiles = creatorProfiles;
         this.creators = creators;
         this.gate = gate;
+        this.deals = deals;
         this.audit = audit;
         this.rateLimiter = rateLimiter;
         this.invitationsPerDay = invitationsPerDay;
@@ -121,7 +123,7 @@ class ApplicationReviewService {
         return move(applicationId, ApplicationState.APPLIED, "unshortlisted");
     }
 
-    /** Records the decision only; the deal it leads to arrives with THE-18. */
+    /** FR-17: the decision and the deal it opens, in one transaction. */
     ApplicationView accept(UUID applicationId) {
         return move(applicationId, ApplicationState.ACCEPTED, "accepted");
     }
@@ -178,12 +180,15 @@ class ApplicationReviewService {
                        count(*) filter (where a.state in ('APPLIED', 'SHORTLISTED') and not a.seen_by_brand) as new_applicants,
                        count(*) filter (where a.state = 'SHORTLISTED') as shortlisted,
                        count(*) filter (where a.state = 'INVITED') as invited,
-                       count(*) filter (where a.state = 'REJECTED') as rejected
-                from applications a where a.campaign_id in (:ids) group by a.campaign_id
+                       count(*) filter (where a.state = 'REJECTED') as rejected,
+                       count(d.id) as deals,
+                       count(d.id) filter (where d.state in ('NEGOTIATING', 'ACTIVE', 'IN_REVIEW')) as deals_in_progress
+                from applications a left join deals d on d.application_id = a.id
+                where a.campaign_id in (:ids) group by a.campaign_id
                 """, Map.of("ids", campaignIds), row -> {
                     counts.put(row.getObject("campaign_id", UUID.class), new CampaignCountsView(row.getLong("applicants"),
                             row.getLong("new_applicants"), 0, row.getLong("shortlisted"), row.getLong("invited"),
-                            row.getLong("rejected"), 0, 0));
+                            row.getLong("rejected"), row.getLong("deals"), row.getLong("deals_in_progress")));
                 });
         return counts;
     }
@@ -243,7 +248,8 @@ class ApplicationReviewService {
             application.review(next, clock.instant());
             applications.saveAndFlush(application);
             audit.record("application", application.getId(), action, from.name(), next.name());
-            return ApplicationView.of(application);
+            ApplicationView view = ApplicationView.of(application);
+            return next == ApplicationState.ACCEPTED ? view.withDeal(deals.open(application, campaign)) : view;
         });
     }
 
