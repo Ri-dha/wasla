@@ -1,7 +1,7 @@
 ---
 title: "THE-17 Creator search with filters, sort and invite"
 description: "A brand finds creators, saves the ones it likes and invites them to an open campaign; the creator accepts or declines"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-17
 pr:
 ---
