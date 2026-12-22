@@ -55,7 +55,7 @@ class CreatorSearchService {
         Map<String, Object> params = new HashMap<>();
         // Row-level security already keeps a brand to visible creators; it shows an admin every profile.
         StringBuilder where = new StringBuilder(" from creator_profiles p where "
-                + (asAdmin ? "app.is_visible_account(p.user_id)" : "true"));
+                + (asAdmin ? "p.account_visible" : "true"));
         if (!blank(query.text())) {
             where.append(" and ").append(SEARCH_TEXT).append(" ilike :text escape '!'");
             params.put("text", "%" + escapeLike(query.text().strip()) + "%");

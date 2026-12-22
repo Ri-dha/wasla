@@ -115,6 +115,17 @@ class CreatorProfileRlsIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("FR-03: the owner of a profile cannot make it visible by writing the visibility column")
+    void ownerCannotSetVisibility() {
+        signInAs(owner);
+        assertThat(update("update creator_profiles set account_visible = true where id = ?", profileId)).isOne();
+
+        signInAs(brand);
+        assertThat(profiles.findById(profileId)).isEmpty();
+        assertThat(count("creator_profile_niches")).isZero();
+    }
+
+    @Test
     @DisplayName("NFR-03: another user cannot change a profile or its lists, even a visible one")
     void othersCannotChangeAProfile() {
         setAccount(ReviewStatus.APPROVED, "ACTIVE");
