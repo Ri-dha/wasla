@@ -27,8 +27,8 @@ description: Campaign states, who can see and change a campaign, and how schedul
   `wasla.jobs.enabled` turns the timers off; it is off in the test profile.
 - Reviewing applicants: the campaign's brand moves an application applied ↔ shortlisted, and
   applied or shortlisted → accepted or rejected, while the campaign is open or closed. A rejection
-  is final and blocks applying again. Accepting records the decision only until deals exist
-  (THE-18). Withdrawn applications are hidden from the brand. Opening the list marks applications
+  is final and blocks applying again. Accepting opens a deal (see
+  [deals](deals.md)). Withdrawn applications are hidden from the brand. Opening the list marks applications
   seen. Admins read applications and never change them. The guard in
   `V013__brand_reviews_applications.sql` enforces the moves per actor.
 - Invitations: the brand of an open campaign, behind the publishing gate, invites a creator it can

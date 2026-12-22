@@ -1,9 +1,9 @@
 ---
 title: "THE-18 Deals and contract terms"
 description: "An accepted application or invitation becomes a deal; both sides edit and accept the terms until they lock and the deal starts"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-18
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/52
 ---
 # THE-18 Deals and contract terms
 
@@ -60,3 +60,10 @@ None open. Answered by Ridha on 2026-12-22:
 - An active deal cannot be cancelled by either side; ending it goes through a dispute.
 
 ## Built
+Merged into `dev` in pull request 52 (D-01 to D-12, plus the deliverables and payments tables).
+
+- Migrations: `V017` deals, `V018` contract terms, `V019` deliverables, `V020` payments. Deliverable and payment rows are written by triggers when a deal moves from negotiating to active.
+- As briefed, with these differences: the backfill of earlier acceptances is a start-up step (`DealBackfill`), not a migration; the state machine and the database guard allow only this slice's moves (negotiating to active or cancelled), and later slices add theirs; there is no `revisions_used` column yet (the API answers 0); a suspended counterpart is still shown by name on a deal; an admin reads deals through the API but the admin deal pages wait for THE-23.
+- In API mode three data-layer flags (`hasDisputes`, `hasDealWork`, `hasMessages`) hide the dispute button, make the Work tab read-only and leave Messages as "not available yet".
+- Checked end to end against the API in Compose on 2026-12-22: a deal per accepted application and per accepted invitation; who reads a deal; version 1's contents with an odd price; each refused edit; an edit clearing the other side's acceptance; a stale version refused; the lock creating deliverables and payments; no edit, acceptance or cancel after the lock; a locked row refusing a direct database update; cancel while negotiating; the lists for each party and the admin; campaign deal counts; the audit rows.
+- Left open: the deal pages compare dates with the browser's clock, not Baghdad time; the terms editor offers every type on every platform and shows only a generic message when the API refuses one; "Submit content" and "Mark payment" on the Deals list lead to the read-only Work tab until THE-19 and THE-20; a closed campaign never becomes completed (C-09); deleting a user deletes their deals by cascade, which needs a decision before account deletion (N-11) is built.
