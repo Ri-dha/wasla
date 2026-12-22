@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import iq.wasla.common.web.ApiException;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,12 +32,14 @@ class CreatorSearchController {
             @RequestParam(required = false) BigDecimal priceMax,
             @RequestParam(defaultValue = "false") boolean saved,
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "" + CreatorSearchService.DEFAULT_PAGE_SIZE) int pageSize) {
+            @RequestParam(defaultValue = "" + CreatorSearchService.DEFAULT_PAGE_SIZE) int pageSize,
+            Authentication authentication) {
         if (priceMax != null && (priceMax.signum() <= 0 || priceMax.stripTrailingZeros().scale() > 0
                 || priceMax.compareTo(MAX_PRICE) > 0)) {
             throw ApiException.invalidField("priceMax", "Enter a price in whole dinars");
         }
         return service.search(new CreatorSearchService.Query(text, niche, country, language,
-                priceMax == null ? null : priceMax.longValueExact(), saved, page, pageSize));
+                priceMax == null ? null : priceMax.longValueExact(), saved, page, pageSize),
+                authentication.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority())));
     }
 }

@@ -40,18 +40,19 @@ class CreatorSearchService {
         this.tx = tx;
     }
 
-    CreatorSearchView search(Query query) {
-        Found found = tx.execute(s -> find(query));
+    CreatorSearchView search(Query query, boolean asAdmin) {
+        Found found = tx.execute(s -> find(query, asAdmin));
         Map<UUID, CreatorCardView> cards = creators.cards(found.ids());
         List<CreatorCardView> items = found.ids().stream().map(cards::get).filter(Objects::nonNull).toList();
         int pageCount = (int) Math.max(1, (found.total() + found.pageSize() - 1) / found.pageSize());
         return new CreatorSearchView(items, found.total(), found.page(), found.pageSize(), pageCount);
     }
 
-    private Found find(Query query) {
+    private Found find(Query query, boolean asAdmin) {
         Map<String, Object> params = new HashMap<>();
-        // Row-level security shows an admin every profile, so the rule is stated here too.
-        StringBuilder where = new StringBuilder(" from creator_profiles p where app.is_visible_account(p.user_id)");
+        // Row-level security already keeps a brand to visible creators; it shows an admin every profile.
+        StringBuilder where = new StringBuilder(" from creator_profiles p where "
+                + (asAdmin ? "app.is_visible_account(p.user_id)" : "true"));
         if (!blank(query.text())) {
             where.append(" and ").append(SEARCH_TEXT).append(" ilike :text escape '!'");
             params.put("text", "%" + escapeLike(query.text().strip()) + "%");
