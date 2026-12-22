@@ -25,7 +25,7 @@ import iq.wasla.reference.ReferenceView;
 public final class CampaignRules {
 
     public static final ZoneId BAGHDAD = ZoneId.of("Asia/Baghdad");
-    static final long MAX_BUDGET = 1_000_000_000L;
+    public static final long MAX_BUDGET = 1_000_000_000L;
     static final long MAX_FOLLOWER_MIN = 100_000_000L;
     static final int MAX_NICHES = 3;
     static final int MAX_REQUIREMENTS = 10;
@@ -184,7 +184,7 @@ public final class CampaignRules {
         return ids.stream().allMatch(id -> items.stream().anyMatch(item -> item.id().equals(id)));
     }
 
-    static Optional<Long> amount(BigDecimal value, long min, long max) {
+    public static Optional<Long> amount(BigDecimal value, long min, long max) {
         if (value == null || value.stripTrailingZeros().scale() > 0
                 || value.compareTo(BigDecimal.valueOf(min)) < 0 || value.compareTo(BigDecimal.valueOf(max)) > 0) {
             return Optional.empty();

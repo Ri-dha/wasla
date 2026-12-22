@@ -1,0 +1,109 @@
+package iq.wasla.deals;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import iq.wasla.files.FileView;
+import iq.wasla.payments.Payment;
+import iq.wasla.payments.PaymentTrigger;
+import iq.wasla.profiles.BrandRefView;
+import iq.wasla.profiles.CreatorRefView;
+import iq.wasla.profiles.DeliverableFormat;
+import iq.wasla.profiles.Platform;
+
+/** What the deal endpoints answer with. Money is whole IQD. */
+public final class DealViews {
+
+    private DealViews() {
+    }
+
+    /**
+     * {@code brandId} and {@code creatorId} are profile ids. {@code totalPrice} is the price of the
+     * current terms. {@code revisionsUsed} stays 0 until change requests exist (THE-19).
+     */
+    public record DealView(UUID id, UUID campaignId, UUID brandId, UUID creatorId, UUID applicationId, DealState state,
+            int currentVersion, Integer lockedVersion, long totalPrice, int revisionsUsed, Instant createdAt,
+            Instant startedAt, Instant completedAt, Instant cancelledAt) {
+
+        static DealView of(Deal deal, long totalPrice) {
+            return new DealView(deal.getId(), deal.getCampaignId(), deal.getBrandProfileId(), deal.getCreatorProfileId(),
+                    deal.getApplicationId(), deal.getState(), deal.getCurrentVersion(), deal.getLockedVersion(), totalPrice,
+                    0, deal.getCreatedAt(), deal.getStartedAt(), deal.getCompletedAt(), deal.getCancelledAt());
+        }
+    }
+
+    public record CampaignRef(UUID id, String title) {
+    }
+
+    /** {@code screenshot} and the submission fields stay null until deliverables are submitted (THE-19). */
+    public record DeliverableView(UUID id, UUID dealId, String title, DeliverableFormat type, Platform platform,
+            LocalDate dueDate, DeliverableState state, String postUrl, FileView screenshot, Instant submittedAt,
+            Instant approvedAt, String changeNote) {
+
+        static DeliverableView of(Deliverable deliverable) {
+            return new DeliverableView(deliverable.getId(), deliverable.getDealId(), deliverable.getTitle(),
+                    deliverable.getType(), deliverable.getPlatform(), deliverable.getDueDate(), deliverable.getState(),
+                    deliverable.getPostUrl(), null, deliverable.getSubmittedAt(), deliverable.getApprovedAt(),
+                    deliverable.getChangeNote());
+        }
+    }
+
+    /**
+     * {@code state} is pending, marked_paid, confirmed or overdue; overdue is a pending payment past
+     * its due date in Asia/Baghdad. {@code receipt} stays null until payments are marked (THE-20).
+     */
+    public record PaymentView(UUID id, UUID dealId, int sequence, long amount, String currency, LocalDate dueDate,
+            String state, PaymentTrigger trigger, String reference, FileView receipt, Instant markedPaidAt,
+            Instant confirmedAt) {
+
+        static PaymentView of(Payment payment, LocalDate today) {
+            return new PaymentView(payment.getId(), payment.getDealId(), payment.getSequence(), payment.getAmount(),
+                    payment.getCurrency(), payment.getDueDate(),
+                    payment.isOverdue(today) ? "overdue" : payment.getState().json(), payment.getTrigger(),
+                    payment.getReference(), null, payment.getMarkedPaidAt(), payment.getConfirmedAt());
+        }
+    }
+
+    /**
+     * {@code agreed} is the deal's price. {@code owed} is not yet marked paid, {@code overdue} the
+     * part of it past its date, {@code outstanding} everything the creator has not confirmed.
+     */
+    public record PaymentTotalsView(long agreed, long owed, int owedCount, long markedPaid, int markedPaidCount,
+            long confirmed, int confirmedCount, long overdue, int overdueCount, long overdueMaxDays, long outstanding,
+            int outstandingCount) {
+    }
+
+    /**
+     * A deal as a list row. {@code nextStep} is what the viewer (for an admin, the brand) should do:
+     * review_terms, waiting_for_other_side, review_deliverable, submit_deliverable,
+     * waiting_for_creator, payment_overdue, mark_payment, confirm_payment, waiting_for_payment,
+     * paid_and_confirmed, with_admin or cancelled.
+     */
+    public record DealSummaryView(DealView deal, CampaignRef campaign, BrandRefView brand, CreatorRefView creator,
+            int deliverablesApproved, int deliverablesTotal, NextStep nextStep) {
+    }
+
+    public record DealTabCounts(long all, long negotiating, long active, long inReview, long completed,
+            long cancelledOrDisputed) {
+    }
+
+    /** Newest first. The counts cover every deal the viewer reads, whatever the tab. */
+    public record DealListView(List<DealSummaryView> rows, DealTabCounts counts) {
+    }
+
+    /** What the viewer may do right now; all false for an admin. */
+    public record DealPermissions(boolean editTerms, boolean acceptTerms, boolean cancel) {
+    }
+
+    /**
+     * The whole deal. {@code viewerParty} is null for an admin. {@code terms} is the newest version.
+     * {@code deliverables} and {@code payments} are empty until the terms lock.
+     */
+    public record DealDetailView(DealView deal, CampaignRef campaign, BrandRefView brand, CreatorRefView creator,
+            int deliverablesApproved, int deliverablesTotal, NextStep nextStep, Party viewerParty, TermsView terms,
+            List<DeliverableView> deliverables, List<PaymentView> payments, PaymentTotalsView totals, int revisionsLeft,
+            DealPermissions can) {
+    }
+}
