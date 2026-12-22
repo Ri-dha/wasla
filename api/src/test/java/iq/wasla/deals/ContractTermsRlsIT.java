@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 import iq.wasla.accounts.User;
+import iq.wasla.payments.PaymentTrigger;
 import iq.wasla.profiles.DeliverableFormat;
 import iq.wasla.profiles.Platform;
 

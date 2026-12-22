@@ -1,11 +1,11 @@
-package iq.wasla.deals;
+package iq.wasla.payments;
 
 import java.util.Locale;
 import java.util.Optional;
 
 import com.fasterxml.jackson.annotation.JsonValue;
 
-/** Must match the check constraint on payments.trigger. */
+/** Must match the check constraint on payments.due_trigger. */
 public enum PaymentTrigger {
     ON_START,
     AFTER_APPROVAL,
