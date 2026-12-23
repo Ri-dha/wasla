@@ -34,12 +34,14 @@ class DeliverableService {
     private final DealStateMachine machine;
     private final FileService files;
     private final AuditLogService audit;
+    private final DealCompletion completion;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     DeliverableService(DeliverableRepository deliverables, DealRepository deals, ContractTermsRepository terms,
             DealParties parties, DealStateMachine machine, FileService files, AuditLogService audit,
-            TransactionTemplate tx, Clock clock) {
+            DealCompletion completion, TransactionTemplate tx, Clock clock) {
+        this.completion = completion;
         this.deliverables = deliverables;
         this.deals = deals;
         this.terms = terms;
@@ -77,13 +79,15 @@ class DeliverableService {
         }, "submitted");
     }
 
-    /** FR-21: final; an approved deliverable never changes again. */
+    /** FR-21: final; an approved deliverable never changes again. FR-22: the last approval may complete the deal. */
     DeliverableView approve(UUID deliverableId) {
-        return act(deliverableId, Party.BRAND, (deal, deliverable) -> {
+        DeliverableView approved = act(deliverableId, Party.BRAND, (deal, deliverable) -> {
             requireSubmitted(deliverable);
             deliverable.approve(clock.instant());
             return DeliverableState.SUBMITTED.name();
         }, "approved");
+        completion.settle(approved.dealId());
+        return approved;
     }
 
     /** FR-21: each request uses one of the deal's agreed revisions; with none left nothing changes. */
