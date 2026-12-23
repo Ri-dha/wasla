@@ -1,6 +1,7 @@
 package iq.wasla.deals;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -18,6 +19,7 @@ import iq.wasla.common.rls.RlsContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** Real accounts, campaigns and accepted applications, for the deal endpoints. */
@@ -82,6 +84,63 @@ abstract class DealsIntegrationTest extends CampaignsIntegrationTest {
                  "price":%d,"revisions":%d,"usageRights":"%s",
                  "payments":[{"trigger":"on_start","amount":%d,"dueDate":"%s"},{"trigger":"after_approval","amount":%d,"dueDate":"%s"}]}
                 """.formatted(dueDate, price, revisions, usageRights, first, TODAY.plusDays(3), price - first, TODAY.plusDays(27));
+    }
+
+    /** A deal both sides have accepted: active, with one Instagram reel due in 20 days and one revision. */
+    String activeDeal(Account brand, Account creator) throws Exception {
+        String dealId = dealBetween(brand, creator);
+        lock(brand, creator, dealId);
+        return dealId;
+    }
+
+    /** The deal's deliverable at {@code position}, 1-based. */
+    String deliverable(String dealId, int position) {
+        return one("select id::text from deliverables where deal_id = ?::uuid and position = ?", String.class, dealId, position);
+    }
+
+    String deliverableState(String deliverableId) {
+        return one("select state from deliverables where id = ?::uuid", String.class, deliverableId);
+    }
+
+    static final String REEL_LINK = "https://www.instagram.com/reel/C8abc/";
+
+    ResultActions submit(Account account, String deliverableId, String postUrl, String screenshotFileId) throws Exception {
+        return act(account, deliverableId, "submit", "{\"postUrl\":%s,\"screenshotFileId\":%s}".formatted(
+                postUrl == null ? null : '"' + postUrl + '"', screenshotFileId == null ? null : '"' + screenshotFileId + '"'));
+    }
+
+    ResultActions submit(Account account, String deliverableId) throws Exception {
+        return submit(account, deliverableId, REEL_LINK, null);
+    }
+
+    ResultActions approve(Account account, String deliverableId) throws Exception {
+        return act(account, deliverableId, "approve", null);
+    }
+
+    ResultActions requestChanges(Account account, String deliverableId, String note) throws Exception {
+        return act(account, deliverableId, "request-changes", note == null ? "{}" : "{\"note\":\"" + note + "\"}");
+    }
+
+    private ResultActions act(Account account, String deliverableId, String move, String body) throws Exception {
+        var request = post("/api/v1/deliverables/" + deliverableId + "/" + move).header(HttpHeaders.AUTHORIZATION, account.auth());
+        return mvc.perform(body == null ? request : request.contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R'};
+
+    ResultActions upload(Account account, byte[] bytes, String purpose) throws Exception {
+        return mvc.perform(multipart("/api/v1/files").file(new MockMultipartFile("file", "shot.png", "image/png", bytes))
+                .param("purpose", purpose).header(HttpHeaders.AUTHORIZATION, account.auth()));
+    }
+
+    /** The id of a PNG the account uploaded for {@code purpose}. */
+    String uploaded(Account account, String purpose) throws Exception {
+        return JsonPath.read(upload(account, PNG, purpose).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+    }
+
+    ResultActions file(Account account, String fileId) throws Exception {
+        return mvc.perform(get("/api/v1/files/" + fileId).header(HttpHeaders.AUTHORIZATION, account.auth()));
     }
 
     static void refused(ResultActions result, int status, String code) throws Exception {

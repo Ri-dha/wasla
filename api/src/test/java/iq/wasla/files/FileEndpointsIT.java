@@ -334,7 +334,7 @@ class FileEndpointsIT extends IntegrationTest {
             public void delete(String key) {
             }
         };
-        FileService service = new FileService(fileRepository, broken, tx, Clock.systemUTC());
+        FileService service = new FileService(fileRepository, broken, tx, Clock.systemUTC(), java.util.List.of());
 
         assertThatThrownBy(() -> service.store(owner.getId(), FilePurpose.LOGO,
                 new MockMultipartFile("file", "l.png", "image/png", PNG)))

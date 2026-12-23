@@ -17,4 +17,9 @@ public enum FilePurpose {
     public boolean isPublic() {
         return PUBLIC.contains(this);
     }
+
+    /** A screenshot is a picture: no PDF. */
+    public boolean imagesOnly() {
+        return this == DELIVERABLE_SCREENSHOT;
+    }
 }

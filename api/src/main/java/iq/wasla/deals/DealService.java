@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -29,6 +30,8 @@ import iq.wasla.deals.DealViews.DealView;
 import iq.wasla.deals.DealViews.DeliverableView;
 import iq.wasla.deals.DealViews.PaymentTotalsView;
 import iq.wasla.deals.DealViews.PaymentView;
+import iq.wasla.files.FileService;
+import iq.wasla.files.FileView;
 import iq.wasla.payments.Payment;
 import iq.wasla.payments.PaymentRepository;
 import iq.wasla.payments.PaymentState;
@@ -76,7 +79,7 @@ class DealService {
 
     /** Deals and everything their rows show, read inside one transaction as the viewer. */
     private record Loaded(List<Deal> deals, Map<UUID, ContractTerms> current, ContractTerms previous,
-            Map<UUID, List<Deliverable>> deliverables,
+            Map<UUID, List<Deliverable>> deliverables, Map<UUID, FileView> screenshots,
             Map<UUID, List<Payment>> payments, Map<UUID, String> campaignTitles, UUID myBrandProfile,
             UUID myCreatorProfile, LocalDate today) {
 
@@ -98,6 +101,8 @@ class DealService {
     private final CreatorProfileRepository creatorProfiles;
     private final BrandProfileService brands;
     private final CreatorProfileService creators;
+    private final DealParties parties;
+    private final FileService files;
     private final DealStateMachine machine;
     private final AuditLogService audit;
     private final TransactionTemplate tx;
@@ -106,7 +111,10 @@ class DealService {
     DealService(DealRepository deals, ContractTermsRepository terms, DeliverableRepository deliverables,
             PaymentRepository payments, CampaignRepository campaigns, BrandProfileRepository brandProfiles,
             CreatorProfileRepository creatorProfiles, BrandProfileService brands, CreatorProfileService creators,
-            DealStateMachine machine, AuditLogService audit, TransactionTemplate tx, Clock clock) {
+            DealParties parties, FileService files, DealStateMachine machine, AuditLogService audit, TransactionTemplate tx,
+            Clock clock) {
+        this.parties = parties;
+        this.files = files;
         this.deals = deals;
         this.terms = terms;
         this.deliverables = deliverables;
@@ -211,13 +219,15 @@ class DealService {
     private Loaded load(List<Deal> found) {
         List<UUID> ids = found.stream().map(Deal::getId).toList();
         UUID userId = CurrentUser.id();
+        List<Deliverable> work = ids.isEmpty() ? List.of() : deliverables.findByDealIdInOrderByDealIdAscPositionAsc(ids);
         return new Loaded(found,
                 ids.isEmpty() ? Map.of() : terms.findCurrentOf(ids).stream()
                         .collect(Collectors.toMap(ContractTerms::getDealId, Function.identity())),
                 found.size() != 1 ? null : terms.findByDealIdAndVersion(ids.get(0), found.get(0).getCurrentVersion() - 1)
                         .orElse(null),
-                ids.isEmpty() ? Map.of() : deliverables.findByDealIdInOrderByDealIdAscPositionAsc(ids).stream()
-                        .collect(Collectors.groupingBy(Deliverable::getDealId)),
+                work.stream().collect(Collectors.groupingBy(Deliverable::getDealId)),
+                found.size() != 1 ? Map.of()
+                        : files.views(work.stream().map(Deliverable::getScreenshotFileId).filter(Objects::nonNull).toList()),
                 ids.isEmpty() ? Map.of() : payments.findByDealIdInOrderByDealIdAscSequenceAsc(ids).stream()
                         .collect(Collectors.groupingBy(Payment::getDealId)),
                 campaigns.findAllById(found.stream().map(Deal::getCampaignId).collect(Collectors.toSet())).stream()
@@ -254,12 +264,17 @@ class DealService {
         List<Payment> instalments = loaded.payments().getOrDefault(deal.getId(), List.of());
         Party viewer = loaded.party(deal);
         boolean open = viewer != null && deal.getState() == DealState.NEGOTIATING;
+        int revisionsLeft = Math.max(0, current.getRevisions() - deal.getRevisionsUsed());
         return new DealDetailView(summary.deal(), summary.campaign(), summary.brand(), summary.creator(),
                 summary.deliverablesApproved(), summary.deliverablesTotal(), summary.nextStep(), viewer,
                 TermsView.of(current, loaded.previous()),
-                loaded.deliverables().getOrDefault(deal.getId(), List.of()).stream().map(DeliverableView::of).toList(),
+                loaded.deliverables().getOrDefault(deal.getId(), List.of()).stream()
+                        .map(deliverable -> DeliverableView.of(deliverable, deal, viewer, revisionsLeft, loaded.today(),
+                                deliverable.getScreenshotFileId() == null ? null
+                                        : loaded.screenshots().get(deliverable.getScreenshotFileId())))
+                        .toList(),
                 instalments.stream().map(payment -> PaymentView.of(payment, loaded.today())).toList(),
-                totals(instalments, current.getPrice(), loaded.today()), current.getRevisions(),
+                totals(instalments, current.getPrice(), loaded.today()), revisionsLeft,
                 new DealPermissions(open, open && !current.acceptedBy(viewer), open));
     }
 
@@ -296,13 +311,8 @@ class DealService {
 
     /** The side the signed-in user is on. An admin reads the deal and is on neither: FR-03 lets them change nothing. */
     private Party partyOf(Deal deal, UUID userId) {
-        if (brandProfiles.findByUserId(userId).filter(profile -> profile.getId().equals(deal.getBrandProfileId())).isPresent()) {
-            return Party.BRAND;
-        }
-        if (creatorProfiles.findByUserId(userId).filter(profile -> profile.getId().equals(deal.getCreatorProfileId())).isPresent()) {
-            return Party.CREATOR;
-        }
-        throw new ApiException(HttpStatus.FORBIDDEN, "not_allowed", "Only the deal's brand or creator may change it");
+        return parties.of(deal, userId).orElseThrow(
+                () -> new ApiException(HttpStatus.FORBIDDEN, "not_allowed", "Only the deal's brand or creator may change it"));
     }
 
     private static long count(List<Deal> all, Tab tab) {

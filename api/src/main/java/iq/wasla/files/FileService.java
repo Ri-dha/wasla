@@ -4,9 +4,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.time.Clock;
 import java.time.Year;
+import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import iq.wasla.common.rls.RlsContext;
 import iq.wasla.common.security.CurrentUser;
@@ -37,8 +41,11 @@ public class FileService {
     private final ObjectStorage storage;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final List<FileReadRule> readRules;
 
-    FileService(StoredFileRepository files, ObjectStorage storage, TransactionTemplate tx, Clock clock) {
+    FileService(StoredFileRepository files, ObjectStorage storage, TransactionTemplate tx, Clock clock,
+            List<FileReadRule> readRules) {
+        this.readRules = readRules;
         this.files = files;
         this.storage = storage;
         this.tx = tx;
@@ -61,6 +68,10 @@ public class FileService {
             throw tooLarge();
         }
         FileType type = sniff(upload);
+        if (purpose.imagesOnly() && !type.isImage()) {
+            throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "file_type_not_allowed",
+                    "Only JPEG and PNG files are accepted here");
+        }
         String key = purpose.name().toLowerCase(Locale.ROOT) + "/" + Year.now(clock) + "/" + UUID.randomUUID();
         StoredFile file = new StoredFile(ownerId, purpose, key,
                 FileNames.sanitise(upload.getOriginalFilename(), type), type.contentType(), upload.getSize());
@@ -91,9 +102,18 @@ public class FileService {
         }
     }
 
-    /** The file and its bytes if the signed-in user owns it or is an admin; empty otherwise. */
+    /**
+     * The file and its bytes if the signed-in user owns it, is an admin, or a {@link FileReadRule}
+     * opens it to them; empty otherwise.
+     */
     public Optional<Download> open(UUID id) {
-        return files.findById(id).filter(FileService::mayRead).flatMap(this::download);
+        return files.findById(id).filter(this::mayRead).flatMap(this::download);
+    }
+
+    /** What the signed-in user reads of these files, by id; a file they may not read is left out. */
+    public Map<UUID, FileView> views(Collection<UUID> ids) {
+        return ids.isEmpty() ? Map.of() : files.findAllById(ids).stream().filter(this::mayRead)
+                .collect(Collectors.toMap(StoredFile::getId, FileView::of));
     }
 
     /** A logo or profile photo, for anyone. The table's policy stays owner-or-admin, so the row is read as system. */
@@ -130,11 +150,13 @@ public class FileService {
     }
 
     // Row-level security already hides other users' rows; this is the same rule checked again in code.
-    private static boolean mayRead(StoredFile file) {
+    private boolean mayRead(StoredFile file) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         boolean admin = auth != null
                 && auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
-        return admin || CurrentUser.find().filter(file.getOwnerId()::equals).isPresent();
+        Optional<UUID> user = CurrentUser.find();
+        return admin || user.filter(file.getOwnerId()::equals).isPresent()
+                || user.filter(id -> readRules.stream().anyMatch(rule -> rule.mayRead(file, id))).isPresent();
     }
 
     private static FileType sniff(MultipartFile upload) {
