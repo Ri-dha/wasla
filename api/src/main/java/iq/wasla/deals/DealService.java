@@ -13,8 +13,10 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import iq.wasla.campaigns.Campaign;
+import iq.wasla.campaigns.CampaignCompletion;
 import iq.wasla.campaigns.CampaignRepository;
 import iq.wasla.campaigns.CampaignRules;
 import iq.wasla.common.audit.AuditLogService;
@@ -44,6 +46,7 @@ import iq.wasla.profiles.CreatorProfileRepository;
 import iq.wasla.profiles.CreatorProfileService;
 import iq.wasla.profiles.CreatorRefView;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -79,7 +82,7 @@ class DealService {
 
     /** Deals and everything their rows show, read inside one transaction as the viewer. */
     private record Loaded(List<Deal> deals, Map<UUID, ContractTerms> current, ContractTerms previous,
-            Map<UUID, List<Deliverable>> deliverables, Map<UUID, FileView> screenshots,
+            Map<UUID, List<Deliverable>> deliverables, Map<UUID, FileView> files,
             Map<UUID, List<Payment>> payments, Map<UUID, String> campaignTitles, UUID myBrandProfile,
             UUID myCreatorProfile, LocalDate today) {
 
@@ -105,14 +108,19 @@ class DealService {
     private final FileService files;
     private final DealStateMachine machine;
     private final AuditLogService audit;
+    private final CampaignCompletion campaignCompletion;
+    private final int autoConfirmDays;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     DealService(DealRepository deals, ContractTermsRepository terms, DeliverableRepository deliverables,
             PaymentRepository payments, CampaignRepository campaigns, BrandProfileRepository brandProfiles,
             CreatorProfileRepository creatorProfiles, BrandProfileService brands, CreatorProfileService creators,
-            DealParties parties, FileService files, DealStateMachine machine, AuditLogService audit, TransactionTemplate tx,
-            Clock clock) {
+            DealParties parties, FileService files, DealStateMachine machine, AuditLogService audit,
+            CampaignCompletion campaignCompletion, @Value("${wasla.payments.auto-confirm-days}") int autoConfirmDays,
+            TransactionTemplate tx, Clock clock) {
+        this.campaignCompletion = campaignCompletion;
+        this.autoConfirmDays = autoConfirmDays;
         this.parties = parties;
         this.files = files;
         this.deals = deals;
@@ -203,16 +211,18 @@ class DealService {
         }));
     }
 
-    /** PRD D7: either side walks away while the terms are still open. */
+    /** PRD D7: either side walks away while the terms are still open. FR-09: that may end the deal's campaign. */
     DealDetailView cancel(UUID dealId) {
         UUID userId = CurrentUser.id();
-        return detail(tx.execute(s -> {
+        Loaded loaded = tx.execute(s -> {
             Deal deal = deals.findByIdForUpdate(dealId).orElseThrow(DealService::notFound);
             partyOf(deal, userId);
             machine.move(deal, DealState.CANCELLED, "cancelled");
             deals.saveAndFlush(deal);
             return load(List.of(deal));
-        }));
+        });
+        campaignCompletion.settle(loaded.deals().get(0).getCampaignId());
+        return detail(loaded);
     }
 
     /** Call inside a transaction, as the viewer. {@code previous} is read for a single deal only: its page shows what changed. */
@@ -220,6 +230,7 @@ class DealService {
         List<UUID> ids = found.stream().map(Deal::getId).toList();
         UUID userId = CurrentUser.id();
         List<Deliverable> work = ids.isEmpty() ? List.of() : deliverables.findByDealIdInOrderByDealIdAscPositionAsc(ids);
+        List<Payment> instalments = ids.isEmpty() ? List.of() : payments.findByDealIdInOrderByDealIdAscSequenceAsc(ids);
         return new Loaded(found,
                 ids.isEmpty() ? Map.of() : terms.findCurrentOf(ids).stream()
                         .collect(Collectors.toMap(ContractTerms::getDealId, Function.identity())),
@@ -227,9 +238,9 @@ class DealService {
                         .orElse(null),
                 work.stream().collect(Collectors.groupingBy(Deliverable::getDealId)),
                 found.size() != 1 ? Map.of()
-                        : files.views(work.stream().map(Deliverable::getScreenshotFileId).filter(Objects::nonNull).toList()),
-                ids.isEmpty() ? Map.of() : payments.findByDealIdInOrderByDealIdAscSequenceAsc(ids).stream()
-                        .collect(Collectors.groupingBy(Payment::getDealId)),
+                        : files.views(Stream.concat(work.stream().map(Deliverable::getScreenshotFileId),
+                                instalments.stream().map(Payment::getReceiptFileId)).filter(Objects::nonNull).toList()),
+                instalments.stream().collect(Collectors.groupingBy(Payment::getDealId)),
                 campaigns.findAllById(found.stream().map(Deal::getCampaignId).collect(Collectors.toSet())).stream()
                         .collect(Collectors.toMap(Campaign::getId, Campaign::getTitle)),
                 brandProfiles.findByUserId(userId).map(BrandProfile::getId).orElse(null),
@@ -271,9 +282,12 @@ class DealService {
                 loaded.deliverables().getOrDefault(deal.getId(), List.of()).stream()
                         .map(deliverable -> DeliverableView.of(deliverable, deal, viewer, revisionsLeft, loaded.today(),
                                 deliverable.getScreenshotFileId() == null ? null
-                                        : loaded.screenshots().get(deliverable.getScreenshotFileId())))
+                                        : loaded.files().get(deliverable.getScreenshotFileId())))
                         .toList(),
-                instalments.stream().map(payment -> PaymentView.of(payment, loaded.today())).toList(),
+                instalments.stream()
+                        .map(payment -> PaymentView.of(payment, deal, viewer, loaded.today(), autoConfirmDays,
+                                payment.getReceiptFileId() == null ? null : loaded.files().get(payment.getReceiptFileId())))
+                        .toList(),
                 totals(instalments, current.getPrice(), loaded.today()), revisionsLeft,
                 new DealPermissions(open, open && !current.acceptedBy(viewer), open));
     }

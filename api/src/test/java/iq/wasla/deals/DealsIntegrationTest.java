@@ -126,6 +126,70 @@ abstract class DealsIntegrationTest extends CampaignsIntegrationTest {
         return mvc.perform(body == null ? request : request.contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
+    /** The deal's payment at {@code sequence}, 1-based. */
+    String payment(String dealId, int sequence) {
+        return one("select id::text from payments where deal_id = ?::uuid and sequence = ?", String.class, dealId, sequence);
+    }
+
+    String paymentState(String paymentId) {
+        return one("select state from payments where id = ?::uuid", String.class, paymentId);
+    }
+
+    ResultActions markPaid(Account account, String paymentId, String reference, String receiptFileId) throws Exception {
+        return pay(account, paymentId, "mark-paid", "{\"reference\":%s,\"receiptFileId\":%s}".formatted(
+                reference == null ? null : '"' + reference + '"', receiptFileId == null ? null : '"' + receiptFileId + '"'));
+    }
+
+    ResultActions markPaid(Account account, String paymentId) throws Exception {
+        return pay(account, paymentId, "mark-paid", null);
+    }
+
+    ResultActions unmark(Account account, String paymentId) throws Exception {
+        return pay(account, paymentId, "unmark", null);
+    }
+
+    ResultActions confirm(Account account, String paymentId) throws Exception {
+        return pay(account, paymentId, "confirm", null);
+    }
+
+    ResultActions notReceived(Account account, String paymentId, String note) throws Exception {
+        return pay(account, paymentId, "not-received", note == null ? "{}" : "{\"note\":\"" + note + "\"}");
+    }
+
+    private ResultActions pay(Account account, String paymentId, String move, String body) throws Exception {
+        var request = post("/api/v1/payments/" + paymentId + "/" + move).header(HttpHeaders.AUTHORIZATION, account.auth());
+        return mvc.perform(body == null ? request : request.contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    ResultActions payments(Account account, String... state) throws Exception {
+        var request = get("/api/v1/me/payments").header(HttpHeaders.AUTHORIZATION, account.auth());
+        return mvc.perform(state.length == 0 ? request : request.param("state", state[0]));
+    }
+
+    /** The brand marks the payment paid and the creator confirms it. */
+    void pay(Account brand, Account creator, String paymentId) throws Exception {
+        markPaid(brand, paymentId).andExpect(status().isOk());
+        confirm(creator, paymentId).andExpect(status().isOk());
+    }
+
+    /** The creator submits the deal's only deliverable and the brand approves it. */
+    void deliver(Account brand, Account creator, String dealId) throws Exception {
+        String id = deliverable(dealId, 1);
+        submit(creator, id).andExpect(status().isOk());
+        approve(brand, id).andExpect(status().isOk());
+    }
+
+    /** Everything approved and confirmed: the deal completes. */
+    void finish(Account brand, Account creator, String dealId) throws Exception {
+        deliver(brand, creator, dealId);
+        pay(brand, creator, payment(dealId, 1));
+        pay(brand, creator, payment(dealId, 2));
+    }
+
+    String campaignState(String campaignId) {
+        return one("select state from campaigns where id = ?::uuid", String.class, campaignId);
+    }
+
     static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R'};
 
     ResultActions upload(Account account, byte[] bytes, String purpose) throws Exception {
