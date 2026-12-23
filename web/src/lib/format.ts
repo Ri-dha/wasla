@@ -12,6 +12,11 @@ const TIME_ZONE = "Asia/Baghdad";
 /** Baghdad is UTC+3 all year (no daylight saving since 2008). */
 const BAGHDAD_OFFSET_MS = 3 * 3_600_000;
 
+/** Today's calendar day (`YYYY-MM-DD`) in Baghdad, whatever zone the browser is in. */
+export function baghdadToday(now: Date = new Date()): string {
+  return new Date(now.getTime() + BAGHDAD_OFFSET_MS).toISOString().slice(0, 10);
+}
+
 const EN_DATE = "en-GB";
 const EN_NUMBER = "en-US";
 const AR = "ar-IQ";

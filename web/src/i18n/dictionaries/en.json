@@ -190,6 +190,7 @@
     "campaign_not_found": "We couldn't find this campaign. It may have been deleted.",
     "application_not_found": "We couldn't find this application.",
     "deal_not_found": "We couldn't find this deal.",
+    "deliverable_not_found": "We couldn't find this deliverable.",
     "creator_unavailable": "This creator's account is not active, so the application can't be accepted."
   },
   "landing": {

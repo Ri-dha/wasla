@@ -324,6 +324,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/deliverables/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliverables/{id}/request-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestChanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliverables/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/deals/{id}/terms": {
         parameters: {
             query?: never;
@@ -573,7 +621,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["approve"];
+        post: operations["approve_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1074,6 +1122,43 @@ export interface components {
         AcceptInvitationRequest: {
             proposedPrice?: number;
         };
+        SubmitRequest: {
+            postUrl?: string;
+            screenshotFileId?: string;
+        };
+        DeliverablePermissions: {
+            submit?: boolean;
+            approve?: boolean;
+            requestChanges?: boolean;
+        };
+        DeliverableView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            dealId?: string;
+            title?: string;
+            /** @enum {string} */
+            type?: "post" | "reel" | "story" | "video";
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            /** Format: date */
+            dueDate?: string;
+            /** @enum {string} */
+            state?: "todo" | "submitted" | "changes_requested" | "approved";
+            postUrl?: string;
+            screenshot?: components["schemas"]["FileView"];
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: date-time */
+            approvedAt?: string;
+            changeNote?: string;
+            /** Format: int64 */
+            daysLate?: number;
+            can?: components["schemas"]["DeliverablePermissions"];
+        };
+        ChangesRequest: {
+            note?: string;
+        };
         DeliverableInput: {
             title?: string;
             type?: string;
@@ -1227,28 +1312,6 @@ export interface components {
             completedAt?: string;
             /** Format: date-time */
             cancelledAt?: string;
-        };
-        DeliverableView: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            dealId?: string;
-            title?: string;
-            /** @enum {string} */
-            type?: "post" | "reel" | "story" | "video";
-            /** @enum {string} */
-            platform?: "instagram" | "tiktok" | "youtube";
-            /** Format: date */
-            dueDate?: string;
-            /** @enum {string} */
-            state?: "todo" | "submitted" | "changes_requested" | "approved";
-            postUrl?: string;
-            screenshot?: components["schemas"]["FileView"];
-            /** Format: date-time */
-            submittedAt?: string;
-            /** Format: date-time */
-            approvedAt?: string;
-            changeNote?: string;
         };
         PaymentTotalsView: {
             /** Format: int64 */
@@ -2269,6 +2332,80 @@ export interface operations {
             };
         };
     };
+    submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliverableView"];
+                };
+            };
+        };
+    };
+    requestChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ChangesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliverableView"];
+                };
+            };
+        };
+    };
+    approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliverableView"];
+                };
+            };
+        };
+    };
     versions: {
         parameters: {
             query?: never;
@@ -2638,7 +2775,7 @@ export interface operations {
             };
         };
     };
-    approve: {
+    approve_1: {
         parameters: {
             query?: never;
             header?: never;

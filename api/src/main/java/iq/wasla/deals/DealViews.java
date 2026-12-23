@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import iq.wasla.campaigns.CampaignRules;
 import iq.wasla.files.FileView;
 import iq.wasla.payments.Payment;
 import iq.wasla.payments.PaymentTrigger;
@@ -21,7 +22,7 @@ public final class DealViews {
 
     /**
      * {@code brandId} and {@code creatorId} are profile ids. {@code totalPrice} is the price of the
-     * current terms. {@code revisionsUsed} stays 0 until change requests exist (THE-19).
+     * current terms. {@code revisionsUsed} counts the brand's change requests.
      */
     public record DealView(UUID id, UUID campaignId, UUID brandId, UUID creatorId, UUID applicationId, DealState state,
             int currentVersion, Integer lockedVersion, long totalPrice, int revisionsUsed, Instant createdAt,
@@ -30,23 +31,39 @@ public final class DealViews {
         static DealView of(Deal deal, long totalPrice) {
             return new DealView(deal.getId(), deal.getCampaignId(), deal.getBrandProfileId(), deal.getCreatorProfileId(),
                     deal.getApplicationId(), deal.getState(), deal.getCurrentVersion(), deal.getLockedVersion(), totalPrice,
-                    0, deal.getCreatedAt(), deal.getStartedAt(), deal.getCompletedAt(), deal.getCancelledAt());
+                    deal.getRevisionsUsed(), deal.getCreatedAt(), deal.getStartedAt(), deal.getCompletedAt(), deal.getCancelledAt());
         }
     }
 
     public record CampaignRef(UUID id, String title) {
     }
 
-    /** {@code screenshot} and the submission fields stay null until deliverables are submitted (THE-19). */
+    /** What the viewer may do on one deliverable right now; all false for an admin. */
+    public record DeliverablePermissions(boolean submit, boolean approve, boolean requestChanges) {
+    }
+
+    /**
+     * {@code screenshot} is read at its {@code url} with the access token. {@code changeNote} is the
+     * brand's last request. {@code daysLate} is never stored: whole days past the due date in
+     * Asia/Baghdad, to today while the creator still has to submit and to the day it was submitted
+     * after that; 0 when on time.
+     */
     public record DeliverableView(UUID id, UUID dealId, String title, DeliverableFormat type, Platform platform,
             LocalDate dueDate, DeliverableState state, String postUrl, FileView screenshot, Instant submittedAt,
-            Instant approvedAt, String changeNote) {
+            Instant approvedAt, String changeNote, long daysLate, DeliverablePermissions can) {
 
-        static DeliverableView of(Deliverable deliverable) {
+        /** {@code viewer} is null for an admin. */
+        static DeliverableView of(Deliverable deliverable, Deal deal, Party viewer, int revisionsLeft, LocalDate today,
+                FileView screenshot) {
+            boolean live = deal.getState() == DealState.ACTIVE || deal.getState() == DealState.IN_REVIEW;
+            boolean review = live && viewer == Party.BRAND && deliverable.getState() == DeliverableState.SUBMITTED;
             return new DeliverableView(deliverable.getId(), deliverable.getDealId(), deliverable.getTitle(),
                     deliverable.getType(), deliverable.getPlatform(), deliverable.getDueDate(), deliverable.getState(),
-                    deliverable.getPostUrl(), null, deliverable.getSubmittedAt(), deliverable.getApprovedAt(),
-                    deliverable.getChangeNote());
+                    deliverable.getPostUrl(), screenshot, deliverable.getSubmittedAt(), deliverable.getApprovedAt(),
+                    deliverable.getChangeNote(), deliverable.daysLate(today, CampaignRules.BAGHDAD),
+                    new DeliverablePermissions(
+                            live && viewer == Party.CREATOR && deliverable.getState() != DeliverableState.APPROVED,
+                            review, review && revisionsLeft > 0));
         }
     }
 

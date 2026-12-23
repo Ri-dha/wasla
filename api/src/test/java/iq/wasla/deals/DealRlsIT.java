@@ -3,6 +3,8 @@ package iq.wasla.deals;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import iq.wasla.accounts.User;
@@ -113,7 +115,8 @@ class DealRlsIT extends DealRlsSupport {
             asSystem("update deals set state = ?, locked_version = 1, started_at = now() where id = ?", from, deal);
             signInAs(brand);
             for (String to : new String[] {"NEGOTIATING", "ACTIVE", "IN_REVIEW", "COMPLETED", "CANCELLED", "DISPUTED"}) {
-                if (!to.equals(from)) {
+                boolean running = Set.of("ACTIVE", "IN_REVIEW").containsAll(List.of(from, to));
+                if (!to.equals(from) && !running) {
                     assertThatThrownBy(() -> update("update deals set state = ?, cancelled_at = now() where id = ?", to, deal))
                             .rootCause().hasMessageContaining("a party cannot move a deal from " + from + " to " + to);
                 }

@@ -822,6 +822,114 @@
         }
       }
     },
+    "/api/v1/deliverables/{id}/submit": {
+      "post": {
+        "tags": [
+          "deliverable-controller"
+        ],
+        "operationId": "submit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliverableView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliverables/{id}/request-changes": {
+      "post": {
+        "tags": [
+          "deliverable-controller"
+        ],
+        "operationId": "requestChanges",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliverableView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliverables/{id}/approve": {
+      "post": {
+        "tags": [
+          "deliverable-controller"
+        ],
+        "operationId": "approve",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliverableView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/deals/{id}/terms": {
       "get": {
         "tags": [
@@ -1316,7 +1424,7 @@
         "tags": [
           "admin-users-controller"
         ],
-        "operationId": "approve",
+        "operationId": "approve_1",
         "parameters": [
           {
             "name": "id",
@@ -2707,6 +2815,109 @@
           }
         }
       },
+      "SubmitRequest": {
+        "type": "object",
+        "properties": {
+          "postUrl": {
+            "type": "string"
+          },
+          "screenshotFileId": {
+            "type": "string"
+          }
+        }
+      },
+      "DeliverablePermissions": {
+        "type": "object",
+        "properties": {
+          "submit": {
+            "type": "boolean"
+          },
+          "approve": {
+            "type": "boolean"
+          },
+          "requestChanges": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DeliverableView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dealId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "post",
+              "reel",
+              "story",
+              "video"
+            ]
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "submitted",
+              "changes_requested",
+              "approved"
+            ]
+          },
+          "postUrl": {
+            "type": "string"
+          },
+          "screenshot": {
+            "$ref": "#/components/schemas/FileView"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changeNote": {
+            "type": "string"
+          },
+          "daysLate": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "can": {
+            "$ref": "#/components/schemas/DeliverablePermissions"
+          }
+        }
+      },
+      "ChangesRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string"
+          }
+        }
+      },
       "DeliverableInput": {
         "type": "object",
         "properties": {
@@ -3135,69 +3346,6 @@
           "cancelledAt": {
             "type": "string",
             "format": "date-time"
-          }
-        }
-      },
-      "DeliverableView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "dealId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "post",
-              "reel",
-              "story",
-              "video"
-            ]
-          },
-          "platform": {
-            "type": "string",
-            "enum": [
-              "instagram",
-              "tiktok",
-              "youtube"
-            ]
-          },
-          "dueDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "todo",
-              "submitted",
-              "changes_requested",
-              "approved"
-            ]
-          },
-          "postUrl": {
-            "type": "string"
-          },
-          "screenshot": {
-            "$ref": "#/components/schemas/FileView"
-          },
-          "submittedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "approvedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "changeNote": {
-            "type": "string"
           }
         }
       },

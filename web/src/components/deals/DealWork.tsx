@@ -8,7 +8,7 @@ import { Money } from "@/components/shared/Money";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n/I18nProvider";
-import { hasDealWork, type DealDetail } from "@/lib/data";
+import { hasPaymentWork, type DealDetail } from "@/lib/data";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { DealShell, type DealContext } from "./DealShell";
@@ -41,10 +41,11 @@ function WorkBody({ deal, reload, notify }: DealContext) {
     );
   }
   // Work and payments only move while the deal is running; a dispute pauses them.
-  const live = hasDealWork && (deal.deal.state === "active" || deal.deal.state === "in_review");
+  const live = deal.deal.state === "active" || deal.deal.state === "in_review";
+  const anchor = deal.deliverables.find((d) => d.can.submit && d.state !== "submitted")?.id;
   return (
     <>
-      {!hasDealWork && (
+      {!hasPaymentWork && (
         <div role="note" className="alert alert-soft text-sm">
           <FileIcon className="flex-none" />
           <span>{t("dealsWork.readOnlyNote")}</span>
@@ -57,7 +58,7 @@ function WorkBody({ deal, reload, notify }: DealContext) {
           <>
             <h2 className="text-xl font-semibold">{t("dealsWork.payments")}</h2>
             {deal.payments.map((payment) => (
-              <PaymentCard key={payment.id} deal={deal} payment={payment} live={live} reload={reload} notify={notify} />
+              <PaymentCard key={payment.id} deal={deal} payment={payment} live={live && hasPaymentWork} reload={reload} notify={notify} />
             ))}
             <TotalsCard deal={deal} />
             <p className="text-sm text-base-content/70">{t("dealsWork.moneyNote")}</p>
@@ -66,7 +67,15 @@ function WorkBody({ deal, reload, notify }: DealContext) {
       >
         <h2 className="text-xl font-semibold">{t("dealsWork.deliverables")}</h2>
         {deal.deliverables.map((deliverable) => (
-          <DeliverableCard key={deliverable.id} deal={deal} deliverable={deliverable} live={live} reload={reload} notify={notify} />
+          <DeliverableCard
+            key={deliverable.id}
+            deal={deal}
+            deliverable={deliverable}
+            live={live}
+            anchor={deliverable.id === anchor}
+            reload={reload}
+            notify={notify}
+          />
         ))}
       </SplitLayout>
     </>

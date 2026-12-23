@@ -3,13 +3,13 @@
 import { useMemo } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DEMO_TODAY, isDemoMode } from "@/lib/data";
-import { formatDate, formatList, formatNumber, formatPercent, type DateStyle } from "@/lib/format";
+import { baghdadToday, formatDate, formatList, formatNumber, formatPercent, type DateStyle } from "@/lib/format";
 
 const DAY_MS = 86_400_000;
 
-/** Today's calendar day: the fixed demo day in demo mode, the real one otherwise. */
+/** Today's calendar day in Baghdad: the fixed demo day in demo mode, the real one otherwise. */
 export function todayIso(): string {
-  return isDemoMode ? DEMO_TODAY : new Date().toISOString().slice(0, 10);
+  return isDemoMode ? DEMO_TODAY : baghdadToday();
 }
 
 function dayNumber(iso: string): number {

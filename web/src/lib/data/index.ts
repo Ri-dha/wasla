@@ -15,10 +15,10 @@ export const hasCreatorStats = isDemoMode;
 export const hasDisputes = isDemoMode;
 
 /**
- * Whether deliverables can be submitted and reviewed and payments marked and confirmed. Only the
- * demo can until THE-19 and THE-20; without it the Work tab shows them with nothing to press.
+ * Whether payments can be marked paid and confirmed. Only the demo can until THE-20; without it
+ * the Work tab shows them with nothing to press.
  */
-export const hasDealWork = isDemoMode;
+export const hasPaymentWork = isDemoMode;
 
 /** Whether a deal has a message thread. Only the demo has one until THE-21. */
 export const hasMessages = isDemoMode;
