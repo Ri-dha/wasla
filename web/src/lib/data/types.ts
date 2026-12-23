@@ -697,6 +697,22 @@ export interface Payment {
   receipt: FileRef | null;
   markedPaidAt: string | null;
   confirmedAt: string | null;
+  /** What the creator wrote when reporting the last marking as not received; cleared when it is marked paid again. */
+  notReceivedNote: string | null;
+}
+
+/** A payment as its viewer sees it, with what is worked out for them. */
+export interface DealPayment extends Payment {
+  /** The day (in Baghdad) the system confirms a marked payment if the creator does nothing; null unless marked paid on a running deal. */
+  autoConfirmsOn: string | null;
+  /** What the viewer may do right now; all false for an admin. */
+  can: { markPaid: boolean; unmark: boolean; confirm: boolean; reportNotReceived: boolean };
+}
+
+/** A file the data layer hands the page to save. */
+export interface FileDownload {
+  name: string;
+  blob: Blob;
 }
 
 export interface PaymentTotals {
@@ -720,7 +736,7 @@ export interface PaymentTotals {
 }
 
 export interface PaymentRow {
-  payment: Payment;
+  payment: DealPayment;
   /** How many payments the deal has, for "Payment 1 of 2". */
   of: number;
   deal: { id: string; state: DealState };
@@ -776,7 +792,7 @@ export interface DealDetail extends DealSummary {
   /** Every version, newest first. */
   versions: ContractTerms[];
   deliverables: DealDeliverable[];
-  payments: Payment[];
+  payments: DealPayment[];
   totals: PaymentTotals;
   revisionsLeft: number;
   /** What the viewer may do right now. */
@@ -1266,6 +1282,7 @@ export type DataErrorCode =
   | "application_not_found"
   | "deal_not_found"
   | "deliverable_not_found"
+  | "payment_not_found"
   | "creator_unavailable"
   | "note_too_long"
   | "rate_limited"

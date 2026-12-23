@@ -16,7 +16,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * FR-09, FR-12: closes open campaigns once their application deadline has passed. Creators may
- * apply to the end of the deadline day in Baghdad, so a campaign closes after that midnight.
+ * apply to the end of the deadline day in Baghdad, so a campaign closes after that midnight. One
+ * whose deals have all ended already completes at once.
  */
 @Component
 public class CampaignCloseJob {
@@ -25,12 +26,15 @@ public class CampaignCloseJob {
 
     private final CampaignRepository campaigns;
     private final CampaignStateMachine states;
+    private final CampaignCompletion completion;
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    CampaignCloseJob(CampaignRepository campaigns, CampaignStateMachine states, TransactionTemplate tx, Clock clock) {
+    CampaignCloseJob(CampaignRepository campaigns, CampaignStateMachine states, CampaignCompletion completion,
+            TransactionTemplate tx, Clock clock) {
         this.campaigns = campaigns;
         this.states = states;
+        this.completion = completion;
         this.tx = tx;
         this.clock = clock;
     }
@@ -50,8 +54,9 @@ public class CampaignCloseJob {
             List<Campaign> expired = campaigns.findOpenWithDeadlineBefore(today);
             for (Campaign campaign : expired) {
                 states.move(campaign, CampaignState.CLOSED, "closed_after_deadline");
+                campaigns.saveAndFlush(campaign);
+                completion.completeIfEnded(campaign.getId());
             }
-            campaigns.flush();
             return expired.size();
         });
     }

@@ -59,9 +59,9 @@ class CampaignStateTest {
         assertThat(campaign.getClosedAt()).isEqualTo(NOW);
         verify(audit).record("campaign", campaign.getId(), "closed", "OPEN", "CLOSED");
 
-        machine.move(campaign, CampaignState.COMPLETED, "completed");
+        machine.moveAsSystem(campaign, CampaignState.COMPLETED, "completed");
         assertThat(campaign.getState()).isEqualTo(CampaignState.COMPLETED);
-        verify(audit).record("campaign", campaign.getId(), "completed", "CLOSED", "COMPLETED");
+        verify(audit).recordAsSystem("campaign", campaign.getId(), "completed", "CLOSED", "COMPLETED");
     }
 
     @Test

@@ -16,14 +16,14 @@ public enum DealState {
 
     /**
      * FR-17, FR-19, FR-20, FR-21: a negotiating deal starts when its terms lock, or is cancelled; a
-     * running deal is in review while a deliverable waits for the brand and active otherwise. The
-     * moves of payments and disputes arrive with THE-20 and THE-23; the database guard (V022)
-     * allows a party the same moves.
+     * running deal is in review while a deliverable waits for the brand and active otherwise.
+     * FR-22: an active deal completes, which only the system does. The moves of disputes arrive
+     * with THE-23; the database guard (V023) allows the same moves.
      */
     public boolean canMoveTo(DealState next) {
         return switch (this) {
             case NEGOTIATING -> next == ACTIVE || next == CANCELLED;
-            case ACTIVE -> next == IN_REVIEW;
+            case ACTIVE -> next == IN_REVIEW || next == COMPLETED;
             case IN_REVIEW -> next == ACTIVE;
             default -> false;
         };

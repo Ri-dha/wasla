@@ -177,7 +177,7 @@ class CampaignRlsIT extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("FR-09: the state moves only draft, open, closed, completed; nothing reopens or skips")
+    @DisplayName("FR-09: the state moves only draft, open, closed, completed; nothing reopens or skips, and only the system completes")
     void stateMovesOnlyForward() {
         signInAs(owner);
 
@@ -188,7 +188,13 @@ class CampaignRlsIT extends IntegrationTest {
         assertThat(update("update campaigns set state = 'CLOSED', closed_at = now() where id = ?", open)).isOne();
         refusedMove(open, "OPEN");
         refusedMove(open, "DRAFT");
-        assertThat(update("update campaigns set state = 'COMPLETED' where id = ?", open)).isOne();
+        assertThatThrownBy(() -> update("update campaigns set state = 'COMPLETED' where id = ?", open))
+                .rootCause().hasMessageContaining("only the system completes a campaign");
+        signInAs(admin);
+        assertThatThrownBy(() -> update("update campaigns set state = 'COMPLETED' where id = ?", open))
+                .rootCause().hasMessageContaining("only the system completes a campaign");
+        RlsContext.asSystem(tx, () -> jdbc.update("update campaigns set state = 'COMPLETED' where id = ?", open));
+        signInAs(owner);
         refusedMove(open, "CLOSED");
     }
 

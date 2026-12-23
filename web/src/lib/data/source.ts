@@ -52,7 +52,8 @@ import type {
   NotificationPrefs,
   Page,
   PageRequest,
-  Payment,
+  DealPayment,
+  FileDownload,
   PaymentList,
   PaymentState,
   Platform,
@@ -241,10 +242,16 @@ export interface DataSource {
   payments: {
     /** Every payment across the viewer's deals, optionally one state, with the totals. */
     list(state?: PaymentState): Promise<PaymentList>;
-    /** Only the brand: pending or overdue -> marked_paid, with an optional reference and receipt. */
-    markPaid(paymentId: string, input?: { reference?: string; receipt?: FileRef | null }): Promise<Payment>;
-    /** Only the creator: marked_paid -> confirmed. May complete the deal. */
-    confirm(paymentId: string): Promise<Payment>;
+    /** Only the brand: pending or overdue -> marked_paid, with an optional reference and receipt. Clears a "not received" note. */
+    markPaid(paymentId: string, input?: { reference?: string; receipt?: FileRef | null }): Promise<DealPayment>;
+    /** Only the brand, until the creator confirms: marked_paid -> pending; the reference and receipt are cleared. */
+    unmark(paymentId: string): Promise<DealPayment>;
+    /** Only the creator: marked_paid -> confirmed, for good. May complete the deal. */
+    confirm(paymentId: string): Promise<DealPayment>;
+    /** Only the creator: marked_paid -> pending, with a note (required, up to 500 characters) the brand reads. */
+    reportNotReceived(paymentId: string, note: string): Promise<DealPayment>;
+    /** The list as a CSV file: the same rows as `list`, UTF-8 with a byte order mark. */
+    exportCsv(state?: PaymentState): Promise<FileDownload>;
   };
 
   messages: {

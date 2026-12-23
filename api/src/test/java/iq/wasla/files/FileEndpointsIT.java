@@ -307,13 +307,15 @@ class FileEndpointsIT extends IntegrationTest {
     @Test
     void objectIsRemovedWhenItsRowCannotBeSaved() {
         UUID nobody = UUID.randomUUID();
+        // Other tests leave receipts behind: only this upload must be gone.
+        var before = s3.listObjectsV2(b -> b.bucket(storageProperties.bucket()).prefix("payment_receipt/")).contents();
 
         assertThatThrownBy(() -> fileService.store(nobody, FilePurpose.PAYMENT_RECEIPT,
                 new MockMultipartFile("file", "r.pdf", "application/pdf", PDF)))
                 .rootCause().hasMessageContaining("files_owner_id_fkey");
 
         assertThat(s3.listObjectsV2(b -> b.bucket(storageProperties.bucket()).prefix("payment_receipt/")).contents())
-                .isEmpty();
+                .isEqualTo(before);
     }
 
     @Test

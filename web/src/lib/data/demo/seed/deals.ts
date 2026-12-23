@@ -834,6 +834,7 @@ export function seedDeals(applications: Application[], brands: BrandProfile[], c
         receipt: p.receipt && p.ref ? receiptOf(p.ref) : null,
         markedPaidAt: p.marked ?? null,
         confirmedAt: p.confirmed ?? null,
+        notReceivedNote: null,
       });
       if (p.marked) {
         system(p.marked, "payment_marked_paid", { actor: names.brand, amount: spec.amount, sequence: i + 1 }, "brand");

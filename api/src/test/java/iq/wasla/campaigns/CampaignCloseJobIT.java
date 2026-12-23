@@ -105,7 +105,8 @@ class CampaignCloseJobIT extends IntegrationTest {
 
         job.run();
 
-        Map<String, Object> lock = jdbc.queryForMap("select name, locked_by, lock_until > now() as held from shedlock");
+        Map<String, Object> lock = jdbc.queryForMap(
+                "select name, locked_by, lock_until > now() as held from shedlock where name = 'campaign-close'");
         assertThat(lock).containsEntry("name", "campaign-close").containsEntry("held", true);
         assertThat(lock.get("locked_by")).asString().isNotBlank();
         assertThat(state(longAgo)).isEqualTo("CLOSED");
@@ -113,7 +114,7 @@ class CampaignCloseJobIT extends IntegrationTest {
         UUID alsoLongAgo = campaign("OPEN", "2020-01-01");
         job.run();
         assertThat(state(alsoLongAgo)).isEqualTo("OPEN");
-        assertThat(jdbc.queryForObject("select count(*) from shedlock", Integer.class)).isOne();
+        assertThat(jdbc.queryForObject("select count(*) from shedlock where name = 'campaign-close'", Integer.class)).isOne();
     }
 
     @Test

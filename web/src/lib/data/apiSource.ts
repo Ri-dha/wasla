@@ -5,6 +5,7 @@ import { creators } from "./api/creators";
 import { deals } from "./api/deals";
 import { deliverables } from "./api/deliverables";
 import { files } from "./api/files";
+import { payments } from "./api/payments";
 import { profiles } from "./api/profiles";
 import { reference } from "./api/reference";
 import { session } from "./api/session";
@@ -24,6 +25,7 @@ const implemented: { [Group in keyof DataSource]?: Partial<DataSource[Group]> } 
   creators,
   deals,
   deliverables,
+  payments,
   admin,
 };
 

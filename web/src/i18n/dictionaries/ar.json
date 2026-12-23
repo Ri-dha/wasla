@@ -191,6 +191,7 @@
     "application_not_found": "لم نعثر على هذا الطلب.",
     "deal_not_found": "لم نعثر على هذه الصفقة.",
     "deliverable_not_found": "لم نعثر على هذا التسليم.",
+    "payment_not_found": "لم نعثر على هذه الدفعة.",
     "creator_unavailable": "حساب صانع المحتوى هذا غير نشط، لذا لا يمكن قبول الطلب."
   },
   "landing": {

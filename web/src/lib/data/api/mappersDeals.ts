@@ -1,5 +1,5 @@
 import type { components } from "@/lib/api/schema";
-import type { ContractTerms, Deal, DealDetail, DealList, DealDeliverable, DealSummary, Payment, PaymentState, PaymentTotals, TermsChange, TermsInput } from "../types";
+import type { ContractTerms, Deal, DealDetail, DealList, DealDeliverable, DealPayment, DealSummary, PaymentList, PaymentState, PaymentTotals, TermsChange, TermsInput } from "../types";
 import { toFileRef } from "./mappers";
 import { toBrandRef } from "./mappersBrand";
 import { toCreatorRef } from "./mappersCampaigns";
@@ -88,7 +88,8 @@ export function toDeliverable(view: Schemas["DeliverableView"]): DealDeliverable
   };
 }
 
-function toPayment(view: Schemas["PaymentView"]): Payment {
+export function toPayment(view: Schemas["PaymentView"]): DealPayment {
+  const can = view.can ?? {};
   return {
     id: view.id ?? "",
     dealId: view.dealId ?? "",
@@ -102,6 +103,14 @@ function toPayment(view: Schemas["PaymentView"]): Payment {
     receipt: view.receipt ? toFileRef(view.receipt) : null,
     markedPaidAt: view.markedPaidAt ?? null,
     confirmedAt: view.confirmedAt ?? null,
+    notReceivedNote: view.notReceivedNote ?? null,
+    autoConfirmsOn: view.autoConfirmsOn ?? null,
+    can: {
+      markPaid: can.markPaid ?? false,
+      unmark: can.unmark ?? false,
+      confirm: can.confirm ?? false,
+      reportNotReceived: can.reportNotReceived ?? false,
+    },
   };
 }
 
@@ -131,6 +140,21 @@ function toDealSummary(view: Schemas["DealSummaryView"] | Schemas["DealDetailVie
     deliverablesApproved: view.deliverablesApproved ?? 0,
     deliverablesTotal: view.deliverablesTotal ?? 0,
     nextStep: view.nextStep ?? "waiting_for_other_side",
+  };
+}
+
+export function toPaymentList(view: Schemas["PaymentListView"]): PaymentList {
+  return {
+    rows: (view.rows ?? []).map((row) => ({
+      payment: toPayment(row.payment ?? {}),
+      of: row.of ?? 1,
+      deal: { id: row.deal?.id ?? "", state: row.deal?.state ?? "active" },
+      campaign: { id: row.campaign?.id ?? "", title: row.campaign?.title ?? "" },
+      brand: toBrandRef(row.brand ?? {}),
+      creator: toCreatorRef(row.creator ?? {}),
+      daysOverdue: row.daysOverdue ?? 0,
+    })),
+    totals: toTotals(view.totals),
   };
 }
 

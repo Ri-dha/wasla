@@ -36,12 +36,14 @@ class CampaignService {
     private final ApplicationService applications;
     private final ApplicationReviewService reviews;
     private final CreatorProfileService creators;
+    private final CampaignCompletion completion;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     CampaignService(CampaignRepository campaigns, BrandProfileRepository brandProfiles, BrandProfileService brands,
             ReferenceData reference, AccountGate gate, CampaignStateMachine states, ApplicationService applications,
-            ApplicationReviewService reviews, CreatorProfileService creators, TransactionTemplate tx, Clock clock) {
+            ApplicationReviewService reviews, CreatorProfileService creators, CampaignCompletion completion,
+            TransactionTemplate tx, Clock clock) {
         this.campaigns = campaigns;
         this.brandProfiles = brandProfiles;
         this.brands = brands;
@@ -51,6 +53,7 @@ class CampaignService {
         this.applications = applications;
         this.reviews = reviews;
         this.creators = creators;
+        this.completion = completion;
         this.tx = tx;
         this.clock = clock;
     }
@@ -105,20 +108,28 @@ class CampaignService {
     }
 
     CampaignView close(UUID id) {
-        return tx.execute(s -> {
+        tx.executeWithoutResult(s -> {
             Campaign campaign = mine(id);
             states.move(campaign, CampaignState.CLOSED, "closed");
-            return CampaignView.of(campaigns.saveAndFlush(campaign));
+            campaigns.saveAndFlush(campaign);
         });
+        return afterClosing(id);
     }
 
     /** FR-09: an admin can close any open campaign. */
     CampaignView closeAsAdmin(UUID id) {
-        return tx.execute(s -> {
+        tx.executeWithoutResult(s -> {
             Campaign campaign = campaigns.findByIdForUpdate(id).orElseThrow(CampaignService::notFound);
             states.move(campaign, CampaignState.CLOSED, "closed_by_admin");
-            return CampaignView.of(campaigns.saveAndFlush(campaign));
+            campaigns.saveAndFlush(campaign);
         });
+        return afterClosing(id);
+    }
+
+    /** FR-09: closing completes a campaign whose deals have all ended already. */
+    private CampaignView afterClosing(UUID id) {
+        completion.settle(id);
+        return tx.execute(s -> CampaignView.of(campaigns.findById(id).orElseThrow(CampaignService::notFound)));
     }
 
     BrandCampaignListView listMine(CampaignState state) {

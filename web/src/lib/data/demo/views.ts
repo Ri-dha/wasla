@@ -13,6 +13,7 @@ import type {
   Deal,
   DealDeliverable,
   DealNextStep,
+  DealPayment,
   DealSummary,
   Deliverable,
   FollowerPoint,
@@ -28,7 +29,7 @@ import type {
   TranslatedText,
   Translations,
 } from "../types";
-import { DEMO_TODAY, dayOf, daysBetween, monthOf } from "./clock";
+import { DEMO_TODAY, addDays, dayOf, daysBetween, monthOf } from "./clock";
 import type { DemoDb } from "./db";
 
 export const STALE_AFTER_DAYS = 7;
@@ -268,11 +269,31 @@ export function countedPayments(db: DemoDb, dealIds: Set<string>): Payment[] {
   return db.payments.filter((p) => dealIds.has(p.dealId) && !cancelled.has(p.dealId));
 }
 
-export function paymentRow(db: DemoDb, payment: Payment): PaymentRow {
+/** The API's `wasla.payments.auto-confirm-days`. */
+export const AUTO_CONFIRM_DAYS = 14;
+
+/** A payment with what its viewer may do, by the API's rules; `party` is null for an admin. */
+export function dealPayment(payment: Payment, deal: Deal, party: Party | null): DealPayment {
+  const live = deal.state === "active" || deal.state === "in_review";
+  const marked = live && payment.state === "marked_paid";
+  return {
+    ...paymentView(payment),
+    notReceivedNote: payment.notReceivedNote ?? null,
+    autoConfirmsOn: marked && payment.markedPaidAt ? addDays(dayOf(payment.markedPaidAt), AUTO_CONFIRM_DAYS) : null,
+    can: {
+      markPaid: live && party === "brand" && payment.state === "pending",
+      unmark: marked && party === "brand",
+      confirm: marked && party === "creator",
+      reportNotReceived: marked && party === "creator",
+    },
+  };
+}
+
+export function paymentRow(db: DemoDb, payment: Payment, party: (deal: Deal) => Party | null): PaymentRow {
   const deal = db.deals.find((d) => d.id === payment.dealId)!;
   const campaign = db.campaigns.find((c) => c.id === deal.campaignId)!;
   return {
-    payment: paymentView(payment),
+    payment: dealPayment(payment, deal, party(deal)),
     of: db.payments.filter((p) => p.dealId === deal.id).length,
     deal: { id: deal.id, state: deal.state },
     campaign: { id: campaign.id, title: campaign.title, ...(campaign.i18n ? { i18n: campaign.i18n } : {}) },
@@ -280,6 +301,24 @@ export function paymentRow(db: DemoDb, payment: Payment): PaymentRow {
     creator: creatorRef(db, db.creators.find((c) => c.id === deal.creatorId)!),
     daysOverdue: daysOverdue(payment),
   };
+}
+
+export const PAYMENTS_CSV_HEADER =
+  "campaign,brand,creator,payment,of,amount,currency,due_date,state,days_overdue,reference,marked_paid_at,confirmed_at,deal_id,payment_id";
+
+/** The payments list as the API's CSV: a byte order mark, the same header and columns, text kept from running as a formula. */
+export function paymentsCsv(rows: PaymentRow[]): string {
+  const cell = (value: string | number | null) => {
+    const text = String(value ?? "");
+    const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+    return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  const lines = rows.map(({ payment: p, ...row }) =>
+    [row.campaign.title, row.brand.name, row.creator.displayName, p.sequence, row.of, p.amount, p.currency, p.dueDate, p.state, row.daysOverdue, p.reference, p.markedPaidAt, p.confirmedAt, row.deal.id, p.id]
+      .map(cell)
+      .join(","),
+  );
+  return "\uFEFF" + [PAYMENTS_CSV_HEADER, ...lines].map((line) => line + "\r\n").join("");
 }
 
 // ---------------------------------------------------------------- deals

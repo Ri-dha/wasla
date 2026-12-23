@@ -191,6 +191,7 @@
     "application_not_found": "We couldn't find this application.",
     "deal_not_found": "We couldn't find this deal.",
     "deliverable_not_found": "We couldn't find this deliverable.",
+    "payment_not_found": "We couldn't find this payment.",
     "creator_unavailable": "This creator's account is not active, so the application can't be accepted."
   },
   "landing": {

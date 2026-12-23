@@ -9,6 +9,8 @@ const DAY_MS = 86_400_000;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 /** The fragment that opens the Work tab at the creator's submit form. */
 export const SUBMIT_ANCHOR = "submit";
+/** The fragment that opens the Work tab at the payment the viewer has to act on. */
+export const PAYMENT_ANCHOR = "payment";
 
 /** Today's calendar day in Baghdad: the fixed demo day in demo mode, the real one otherwise. */
 export function todayIso(): string {

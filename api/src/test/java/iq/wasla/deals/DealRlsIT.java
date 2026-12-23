@@ -95,16 +95,18 @@ class DealRlsIT extends DealRlsSupport {
         for (User party : new User[] {brand, creator}) {
             UUID deal = freshDeal();
             signInAs(party);
-            for (String state : new String[] {"IN_REVIEW", "COMPLETED", "DISPUTED"}) {
+            for (String state : new String[] {"IN_REVIEW", "DISPUTED"}) {
                 assertThatThrownBy(() -> update("update deals set state = ? where id = ?", state, deal))
                         .rootCause().hasMessageContaining("a party cannot move a deal from NEGOTIATING to " + state);
             }
+            assertThatThrownBy(() -> update("update deals set state = 'COMPLETED', completed_at = now() where id = ?", deal))
+                    .rootCause().hasMessageContaining("only the system completes a deal");
             assertThatThrownBy(() -> update("update deals set state = 'CANCELLED' where id = ?", deal))
                     .rootCause().hasMessageContaining("cancelling changes nothing but the state and its time");
             assertThatThrownBy(() -> update("update deals set state = 'ACTIVE', started_at = now() where id = ?", deal))
                     .rootCause().hasMessageContaining("a deal starts with its locked terms version");
             assertThat(update("update deals set state = 'CANCELLED', cancelled_at = now() where id = ?", deal)).isOne();
-            for (String state : new String[] {"NEGOTIATING", "ACTIVE", "IN_REVIEW", "COMPLETED", "DISPUTED"}) {
+            for (String state : new String[] {"NEGOTIATING", "ACTIVE", "IN_REVIEW", "DISPUTED"}) {
                 assertThatThrownBy(() -> update("update deals set state = ? where id = ?", state, deal))
                         .rootCause().hasMessageContaining("a party cannot move a deal from CANCELLED to " + state);
             }
@@ -112,13 +114,15 @@ class DealRlsIT extends DealRlsSupport {
 
         for (String from : new String[] {"ACTIVE", "IN_REVIEW", "COMPLETED", "DISPUTED"}) {
             UUID deal = freshDeal();
-            asSystem("update deals set state = ?, locked_version = 1, started_at = now() where id = ?", from, deal);
+            asSystem("update deals set state = 'ACTIVE', locked_version = 1, started_at = now() where id = ?", deal);
+            asSystem("update deals set state = ?, completed_at = case when ? = 'COMPLETED' then now() end where id = ?", from, from, deal);
             signInAs(brand);
             for (String to : new String[] {"NEGOTIATING", "ACTIVE", "IN_REVIEW", "COMPLETED", "CANCELLED", "DISPUTED"}) {
                 boolean running = Set.of("ACTIVE", "IN_REVIEW").containsAll(List.of(from, to));
                 if (!to.equals(from) && !running) {
                     assertThatThrownBy(() -> update("update deals set state = ?, cancelled_at = now() where id = ?", to, deal))
-                            .rootCause().hasMessageContaining("a party cannot move a deal from " + from + " to " + to);
+                            .rootCause().hasMessageContaining(to.equals("COMPLETED") ? "only the system completes a deal"
+                                    : "a party cannot move a deal from " + from + " to " + to);
                 }
             }
         }

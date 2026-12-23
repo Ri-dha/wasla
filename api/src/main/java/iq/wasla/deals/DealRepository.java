@@ -1,5 +1,6 @@
 package iq.wasla.deals;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +19,20 @@ public interface DealRepository extends JpaRepository<Deal, UUID> {
     List<Deal> findAllByOrderByCreatedAtDescIdDesc();
 
     Optional<Deal> findByApplicationId(UUID applicationId);
+
+    long countByCampaignId(UUID campaignId);
+
+    long countByCampaignIdAndStateNotIn(UUID campaignId, Collection<DealState> states);
+
+    /** FR-22: active deals with every deliverable approved and every payment confirmed, which should be completed. */
+    @Query("""
+            select d.id from Deal d where d.state = iq.wasla.deals.DealState.ACTIVE
+              and exists (select 1 from Deliverable x where x.dealId = d.id)
+              and not exists (select 1 from Deliverable x where x.dealId = d.id and x.state <> iq.wasla.deals.DeliverableState.APPROVED)
+              and exists (select 1 from Payment p where p.dealId = d.id)
+              and not exists (select 1 from Payment p where p.dealId = d.id and p.state <> iq.wasla.payments.PaymentState.CONFIRMED)
+            """)
+    List<UUID> findReadyToComplete();
 
     @Transactional
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -42,4 +42,13 @@ public class AuditLogService {
         UUID actorId = CurrentUser.find().orElse(null);
         return auditLog.saveAndFlush(new AuditLog(actorId, entityType, entityId, action, fromState, toState));
     }
+
+    /**
+     * As {@link #record}, for a change the system makes on its own account while a user's request
+     * is being served: nobody is the actor. The database accepts it only in a system transaction.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public AuditLog recordAsSystem(String entityType, UUID entityId, String action, String fromState, String toState) {
+        return auditLog.saveAndFlush(new AuditLog(null, entityType, entityId, action, fromState, toState));
+    }
 }

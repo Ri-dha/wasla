@@ -21,13 +21,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/** FR-17, FR-19, FR-20, FR-21, PRD D7: a negotiating deal becomes active or cancelled; a running one moves between active and in review. */
+/** FR-17, FR-19, FR-20, FR-21, FR-22, PRD D7: a negotiating deal becomes active or cancelled; a running one moves between active and in review; an active one completes. */
 class DealStateMachineTest {
 
     private static final Instant NOW = Instant.parse("2027-03-12T09:00:00Z");
     private static final Map<DealState, Set<DealState>> ALLOWED = Map.of(
             DealState.NEGOTIATING, Set.of(DealState.ACTIVE, DealState.CANCELLED),
-            DealState.ACTIVE, Set.of(DealState.IN_REVIEW),
+            DealState.ACTIVE, Set.of(DealState.IN_REVIEW, DealState.COMPLETED),
             DealState.IN_REVIEW, Set.of(DealState.ACTIVE),
             DealState.COMPLETED, Set.of(),
             DealState.CANCELLED, Set.of(),
@@ -37,7 +37,7 @@ class DealStateMachineTest {
     private final DealStateMachine machine = new DealStateMachine(audit, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
-    @DisplayName("FR-19, PRD D7: every pair of states is allowed or refused: negotiating to active or cancelled, and active to in review and back")
+    @DisplayName("FR-19, PRD D7: every pair of states is allowed or refused: negotiating to active or cancelled, active to in review and back, and active to completed")
     void everyPairOfStates() {
         for (DealState from : DealState.values()) {
             for (DealState to : DealState.values()) {
@@ -95,6 +95,23 @@ class DealStateMachineTest {
     }
 
     @Test
+    @DisplayName("FR-22: the system completes an active deal: the completion time is stamped and the audit row has no actor")
+    void completingIsAuditedAsSystem() {
+        Deal deal = in(DealState.ACTIVE);
+
+        machine.moveAsSystem(deal, DealState.COMPLETED, "completed");
+
+        assertThat(deal.getState()).isEqualTo(DealState.COMPLETED);
+        assertThat(deal.getCompletedAt()).isEqualTo(NOW);
+        verify(audit).recordAsSystem("deal", deal.getId(), "completed", "ACTIVE", "COMPLETED");
+
+        Deal inReview = in(DealState.IN_REVIEW);
+        assertThatThrownBy(() -> machine.moveAsSystem(inReview, DealState.COMPLETED, "completed"))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("invalid_state"));
+        assertThat(inReview.getCompletedAt()).isNull();
+    }
+
+    @Test
     @DisplayName("FR-19, PRD D7: a refused move answers 409 invalid_state, changes nothing and writes no audit row")
     void refusedMovesChangeNothing() {
         for (DealState from : DealState.values()) {
@@ -111,6 +128,7 @@ class DealStateMachineTest {
                 assertThat(deal.getState()).isEqualTo(from);
                 assertThat(deal.getStartedAt()).isNull();
                 assertThat(deal.getCancelledAt()).isNull();
+                assertThat(deal.getCompletedAt()).isNull();
             }
         }
         verifyNoInteractions(audit);

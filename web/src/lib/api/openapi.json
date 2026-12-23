@@ -352,6 +352,144 @@
         }
       }
     },
+    "/api/v1/payments/{id}/unmark": {
+      "post": {
+        "tags": [
+          "payment-controller"
+        ],
+        "operationId": "unmark",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{id}/not-received": {
+      "post": {
+        "tags": [
+          "payment-controller"
+        ],
+        "operationId": "notReceived",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotReceivedRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{id}/mark-paid": {
+      "post": {
+        "tags": [
+          "payment-controller"
+        ],
+        "operationId": "markPaid",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkPaidRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{id}/confirm": {
+      "post": {
+        "tags": [
+          "payment-controller"
+        ],
+        "operationId": "confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/rate-cards": {
       "get": {
         "tags": [
@@ -1603,12 +1741,85 @@
         }
       }
     },
+    "/api/v1/me/payments": {
+      "get": {
+        "tags": [
+          "payment-controller"
+        ],
+        "operationId": "list_3",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "marked_paid",
+                "confirmed",
+                "overdue"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentListView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/payments.csv": {
+      "get": {
+        "tags": [
+          "payment-controller"
+        ],
+        "operationId": "csv",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "marked_paid",
+                "confirmed",
+                "overdue"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/deals": {
       "get": {
         "tags": [
           "deal-controller"
         ],
-        "operationId": "list_3",
+        "operationId": "list_4",
         "parameters": [
           {
             "name": "tab",
@@ -1646,7 +1857,7 @@
         "tags": [
           "application-review-controller"
         ],
-        "operationId": "list_4",
+        "operationId": "list_5",
         "parameters": [
           {
             "name": "id",
@@ -1730,7 +1941,7 @@
         "tags": [
           "my-applications-controller"
         ],
-        "operationId": "list_5",
+        "operationId": "list_6",
         "responses": {
           "200": {
             "description": "OK",
@@ -2097,7 +2308,7 @@
         "tags": [
           "admin-users-controller"
         ],
-        "operationId": "list_6",
+        "operationId": "list_7",
         "parameters": [
           {
             "name": "text",
@@ -2738,6 +2949,105 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PaymentPermissions": {
+        "type": "object",
+        "properties": {
+          "markPaid": {
+            "type": "boolean"
+          },
+          "unmark": {
+            "type": "boolean"
+          },
+          "confirm": {
+            "type": "boolean"
+          },
+          "reportNotReceived": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PaymentView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dealId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "on_start",
+              "after_approval",
+              "on_date"
+            ]
+          },
+          "reference": {
+            "type": "string"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/FileView"
+          },
+          "markedPaidAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notReceivedNote": {
+            "type": "string"
+          },
+          "autoConfirmsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "can": {
+            "$ref": "#/components/schemas/PaymentPermissions"
+          }
+        }
+      },
+      "NotReceivedRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "MarkPaidRequest": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "receiptFileId": {
+            "type": "string"
           }
         }
       },
@@ -3402,59 +3712,6 @@
           }
         }
       },
-      "PaymentView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "dealId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "sequence": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "amount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "dueDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "state": {
-            "type": "string"
-          },
-          "trigger": {
-            "type": "string",
-            "enum": [
-              "on_start",
-              "after_approval",
-              "on_date"
-            ]
-          },
-          "reference": {
-            "type": "string"
-          },
-          "receipt": {
-            "$ref": "#/components/schemas/FileView"
-          },
-          "markedPaidAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "confirmedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
       "ApplyRequest": {
         "type": "object",
         "properties": {
@@ -3855,6 +4112,68 @@
             ]
           },
           "price": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DealRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "negotiating",
+              "active",
+              "in_review",
+              "completed",
+              "cancelled",
+              "disputed"
+            ]
+          }
+        }
+      },
+      "PaymentListView": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentRowView"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PaymentTotalsView"
+          }
+        }
+      },
+      "PaymentRowView": {
+        "type": "object",
+        "properties": {
+          "payment": {
+            "$ref": "#/components/schemas/PaymentView"
+          },
+          "of": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deal": {
+            "$ref": "#/components/schemas/DealRef"
+          },
+          "campaign": {
+            "$ref": "#/components/schemas/CampaignRef"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/BrandRefView"
+          },
+          "creator": {
+            "$ref": "#/components/schemas/CreatorRefView"
+          },
+          "daysOverdue": {
             "type": "integer",
             "format": "int64"
           }

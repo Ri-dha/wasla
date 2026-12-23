@@ -53,6 +53,12 @@ wasla:
     campaign-close:
       # Shortly after midnight in Asia/Baghdad: closes campaigns whose application deadline has passed.
       cron: ${WASLA_CAMPAIGN_CLOSE_CRON:0 10 0 * * *}
+    payment-auto-confirm:
+      # Shortly after midnight in Asia/Baghdad: confirms payments left at marked paid for too long.
+      cron: ${WASLA_PAYMENT_AUTO_CONFIRM_CRON:0 20 0 * * *}
+  payments:
+    # FR-26: a payment marked paid on day D is confirmed by the system on day D + this many days (Asia/Baghdad).
+    auto-confirm-days: ${WASLA_PAYMENTS_AUTO_CONFIRM_DAYS:14}
   invitations:
     # FR-14, NFR-05: how many invitations one brand may send in 24 hours.
     per-day: ${WASLA_INVITATIONS_PER_DAY:20}

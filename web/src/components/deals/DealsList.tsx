@@ -17,7 +17,7 @@ import { getDataSource, textOf, type DealNextStep, type DealSummary, type DealTa
 import { useData } from "@/lib/data/hooks";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { SUBMIT_ANCHOR, partyNames, useDealFormat } from "./format";
+import { PAYMENT_ANCHOR, SUBMIT_ANCHOR, partyNames, useDealFormat } from "./format";
 import { ErrorNote } from "./parts";
 
 const TABS: DealTab[] = ["all", "negotiating", "active", "in_review", "completed", "cancelled_or_disputed"];
@@ -27,9 +27,9 @@ const ACTIONS: Partial<Record<DealNextStep, { tab: "terms" | "work"; style: "pri
   review_terms: { tab: "terms", style: "outline" },
   review_deliverable: { tab: "work", style: "primary" },
   submit_deliverable: { tab: "work", style: "primary", anchor: SUBMIT_ANCHOR },
-  mark_payment: { tab: "work", style: "outline" },
-  confirm_payment: { tab: "work", style: "primary" },
-  payment_overdue: { tab: "work", style: "overdue" },
+  mark_payment: { tab: "work", style: "outline", anchor: PAYMENT_ANCHOR },
+  confirm_payment: { tab: "work", style: "primary", anchor: PAYMENT_ANCHOR },
+  payment_overdue: { tab: "work", style: "overdue", anchor: PAYMENT_ANCHOR },
 };
 
 /** The signed-in brand's or creator's deals (/deals). */

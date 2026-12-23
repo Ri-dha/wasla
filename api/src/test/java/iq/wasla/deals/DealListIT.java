@@ -117,7 +117,11 @@ class DealListIT extends DealsIntegrationTest {
     }
 
     private String stateOf(String dealId, String state) {
-        asSystem("update deals set state = ? where id = ?::uuid", state, dealId);
+        if (state.equals("COMPLETED")) {
+            asSystem("update deals set state = 'ACTIVE' where id = ?::uuid", dealId);
+        }
+        asSystem("update deals set state = ?, completed_at = case when ? = 'COMPLETED' then now() end where id = ?::uuid",
+                state, state, dealId);
         return dealId;
     }
 }

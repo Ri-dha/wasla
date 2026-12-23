@@ -8,6 +8,7 @@ import java.util.UUID;
 import iq.wasla.campaigns.CampaignRules;
 import iq.wasla.files.FileView;
 import iq.wasla.payments.Payment;
+import iq.wasla.payments.PaymentState;
 import iq.wasla.payments.PaymentTrigger;
 import iq.wasla.profiles.BrandRefView;
 import iq.wasla.profiles.CreatorRefView;
@@ -67,19 +68,34 @@ public final class DealViews {
         }
     }
 
+    /** What the viewer may do on one payment right now; all false for an admin. */
+    public record PaymentPermissions(boolean markPaid, boolean unmark, boolean confirm, boolean reportNotReceived) {
+    }
+
     /**
      * {@code state} is pending, marked_paid, confirmed or overdue; overdue is a pending payment past
-     * its due date in Asia/Baghdad. {@code receipt} stays null until payments are marked (THE-20).
+     * its due date in Asia/Baghdad. {@code receipt} is read at its {@code url} with the access token.
+     * {@code notReceivedNote} is what the creator wrote when reporting the last marking as not
+     * received; it goes when the payment is marked paid again. {@code autoConfirmsOn} is the day a
+     * marked payment is confirmed by the system if the creator does nothing.
      */
     public record PaymentView(UUID id, UUID dealId, int sequence, long amount, String currency, LocalDate dueDate,
             String state, PaymentTrigger trigger, String reference, FileView receipt, Instant markedPaidAt,
-            Instant confirmedAt) {
+            Instant confirmedAt, String notReceivedNote, LocalDate autoConfirmsOn, PaymentPermissions can) {
 
-        static PaymentView of(Payment payment, LocalDate today) {
+        /** {@code viewer} is null for an admin. */
+        static PaymentView of(Payment payment, Deal deal, Party viewer, LocalDate today, int autoConfirmDays, FileView receipt) {
+            boolean live = deal.getState() == DealState.ACTIVE || deal.getState() == DealState.IN_REVIEW;
+            boolean marked = live && payment.getState() == PaymentState.MARKED_PAID;
             return new PaymentView(payment.getId(), payment.getDealId(), payment.getSequence(), payment.getAmount(),
                     payment.getCurrency(), payment.getDueDate(),
                     payment.isOverdue(today) ? "overdue" : payment.getState().json(), payment.getTrigger(),
-                    payment.getReference(), null, payment.getMarkedPaidAt(), payment.getConfirmedAt());
+                    payment.getReference(), receipt, payment.getMarkedPaidAt(), payment.getConfirmedAt(),
+                    payment.getNotReceivedNote(),
+                    live ? payment.autoConfirmsOn(autoConfirmDays, CampaignRules.BAGHDAD) : null,
+                    new PaymentPermissions(live && viewer == Party.BRAND && payment.getState() == PaymentState.PENDING,
+                            marked && viewer == Party.BRAND, marked && viewer == Party.CREATOR,
+                            marked && viewer == Party.CREATOR));
         }
     }
 
@@ -108,6 +124,18 @@ public final class DealViews {
 
     /** Newest first. The counts cover every deal the viewer reads, whatever the tab. */
     public record DealListView(List<DealSummaryView> rows, DealTabCounts counts) {
+    }
+
+    public record DealRef(UUID id, DealState state) {
+    }
+
+    /** A payment as a row of the payments list. {@code of} is how many payments its deal has. */
+    public record PaymentRowView(PaymentView payment, int of, DealRef deal, CampaignRef campaign, BrandRefView brand,
+            CreatorRefView creator, long daysOverdue) {
+    }
+
+    /** The totals cover every payment the viewer reads on deals that were not cancelled, whatever the state asked for. */
+    public record PaymentListView(List<PaymentRowView> rows, PaymentTotalsView totals) {
     }
 
     /** What the viewer may do right now; all false for an admin. */
