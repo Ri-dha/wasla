@@ -9,5 +9,5 @@
 - [THE-17 Creator search with filters, sort and invite](THE-17-creator-search-and-invite/CONTEXT.md) - A brand finds creators, saves the ones it likes and invites them to an open campaign; the creator accepts or declines (done)
 - [THE-18 Deals and contract terms](THE-18-deals-and-terms/CONTEXT.md) - An accepted application or invitation becomes a deal; both sides edit and accept the terms until they lock and the deal starts (done)
 - [THE-19 Deliverables: submit, approve, request changes](THE-19-deliverables/CONTEXT.md) - The creator submits each piece of content with its post link; the brand approves it or asks for changes within the agreed revisions (done)
-- [THE-20 Payment status tracking](THE-20-payments/CONTEXT.md) - The brand marks each payment paid, the creator confirms it, and a deal completes once everything is approved and confirmed (approved)
+- [THE-20 Payment status tracking](THE-20-payments/CONTEXT.md) - The brand marks each payment paid, the creator confirms it, and a deal completes once everything is approved and confirmed (done)
 - [THE-37 Sign-up documents and account review](THE-37-signup-documents/CONTEXT.md) - A new brand or creator attaches one document at sign-up and an admin approves it before they can publish or apply (done)

@@ -1,9 +1,9 @@
 ---
 title: "THE-20 Payment status tracking"
 description: "The brand marks each payment paid, the creator confirms it, and a deal completes once everything is approved and confirmed"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-20
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/59
 ---
 # THE-20 Payment status tracking
 
@@ -56,3 +56,12 @@ None open. Answered by Ridha on 2026-12-23:
 These two moves and the automatic confirmation are not in the approved designs. The payments column gains a "Take back" action for the brand, a "Not received" action with a note for the creator, the note shown to the brand, and a line saying when a marked payment will confirm itself. The demo gets the same behaviour.
 
 ## Built
+Merged into `dev` in pull request 59 (PY-02, DL-04, C-09, PY-04 to PY-07).
+
+- `V023__payment_moves.sql`: the guard and update policy on `payments`, `not_received_note`, a deal's readers reading its receipts, and completing a deal or a campaign as a system-only move (a brand could complete its own campaign by SQL before).
+- As briefed, with these differences: the receipt purpose `PAYMENT_RECEIPT` already existed; the wrong side of the same deal and admins get 403, a stranger 404; "not received" also clears the reference and receipt, as taking back does; the 14 days are Baghdad calendar days, so a payment marked on day D confirms at 00:20 on D+14; the service, controller and job live in `iq.wasla.deals`, the entity in `iq.wasla.payments`; payments of cancelled deals are left out of the list; Take back and Not received are on the Work tab only.
+- Completion runs in a second, system transaction right after the user's move commits, because the row-level-security context is fixed when a transaction begins. If the process stopped in between, the daily job completes the deal; a campaign has no such sweep.
+- Settings: `wasla.payments.auto-confirm-days` (14), `wasla.jobs.payment-auto-confirm.cron` (00:20 Asia/Baghdad).
+- The CSV has a fixed English header, UTF-8 with a byte-order mark, and guards cells that start with a formula character.
+- Checked end to end against the API in Compose on 2026-12-23, from sign-up to a completed deal and campaign: who may make each move; a long reference and someone else's receipt refused; who reads the receipt; not received with its note; a confirmed payment refusing every move and a direct database update; take back; the lists and totals for each party and the admin; the CSV's header and rows; the deal staying active with work approved and a payment pending; the job confirming a payment nobody confirmed (with the wait set to 0 days and the job run every other minute for the test); the campaign completing when closed; the audit rows with the system as actor.
+- Left open: the brand's next step stays "waiting for creator" while work is outstanding even if an on-start payment is pending; a closed campaign with undecided applicants completes when its deals end and those applicants can no longer be decided; the applicants page in API mode still shows empty follower columns; Compose passes none of the job settings through, so only the defaults apply there; the CSV was not opened in Excel; overdue was not seen on screen in API mode; the daily job was not seen on its real timer.
