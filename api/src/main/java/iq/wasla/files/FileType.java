@@ -29,6 +29,10 @@ enum FileType {
         return extension;
     }
 
+    boolean isImage() {
+        return this != PDF;
+    }
+
     static Optional<FileType> sniff(byte[] head) {
         return Arrays.stream(values())
                 .filter(type -> head.length >= type.magic.length

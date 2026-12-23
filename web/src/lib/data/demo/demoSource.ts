@@ -51,6 +51,7 @@ import {
   creatorRef,
   currentTerms,
   dealSummary,
+  deliverableView,
   paginate,
   paymentRow,
   paymentTotals,
@@ -287,15 +288,18 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
     const locked = deal.lockedVersion !== null;
     const payments = db().payments.filter((p) => p.dealId === deal.id).sort((a, b) => a.sequence - b.sequence);
     const iAccepted = party === "brand" ? !!terms.acceptedByBrandAt : party === "creator" ? !!terms.acceptedByCreatorAt : false;
+    const revisionsLeft = Math.max(terms.revisions - deal.revisionsUsed, 0);
     return {
       ...dealSummary(db(), deal, party ?? "brand"),
       viewerParty: party,
       terms,
       versions: termsOf(db(), deal.id),
-      deliverables: db().deliverables.filter((d) => d.dealId === deal.id),
+      deliverables: db()
+        .deliverables.filter((d) => d.dealId === deal.id)
+        .map((d) => deliverableView(d, deal, party, revisionsLeft)),
       payments: payments.map(paymentView),
       totals: locked ? paymentTotals(payments) : { ...paymentTotals([]), agreed: deal.totalPrice },
-      revisionsLeft: Math.max(terms.revisions - deal.revisionsUsed, 0),
+      revisionsLeft,
       can: {
         editTerms: !!party && deal.state === "negotiating",
         acceptTerms: !!party && deal.state === "negotiating" && !iAccepted,
@@ -1348,7 +1352,8 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         const { deal, user, party } = actOnDeal(deliverable.dealId);
         if (party !== "creator") fail("not_allowed");
         if (deal.state !== "active" && deal.state !== "in_review") fail("invalid_state", { state: deal.state });
-        if (deliverable.state !== "todo" && deliverable.state !== "changes_requested") fail("invalid_state", { state: deliverable.state });
+        // A submission the brand has not decided on can be replaced; an approval is final.
+        if (deliverable.state === "approved") fail("invalid_state", { state: deliverable.state });
         if (!/^https?:\/\/\S+\.\S+/.test(input.postUrl.trim())) fail("validation", { field: "postUrl" });
         audit(deal, "deliverable", deliverable.id, deliverable.state, "submitted", user);
         deliverable.state = "submitted";

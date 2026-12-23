@@ -42,7 +42,6 @@ afterEach(() => {
 describe("apiSource structure", () => {
   it("answers not_implemented for a group or a method that is not wired yet", async () => {
     expect(await codeOf(apiSource.deals.raiseDispute("d-1", "Late"))).toBe("not_implemented");
-    expect(await codeOf(apiSource.deliverables.approve("dl-1"))).toBe("not_implemented");
     expect(await codeOf(apiSource.payments.confirm("p-1"))).toBe("not_implemented");
     expect(await codeOf(apiSource.messages.list("d-1"))).toBe("not_implemented");
     expect(await codeOf(apiSource.admin.overview())).toBe("not_implemented");

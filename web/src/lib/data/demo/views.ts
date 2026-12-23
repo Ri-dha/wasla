@@ -11,8 +11,10 @@ import type {
   CreatorProfileView,
   CreatorRef,
   Deal,
+  DealDeliverable,
   DealNextStep,
   DealSummary,
+  Deliverable,
   FollowerPoint,
   Party,
   Payment,
@@ -314,6 +316,19 @@ export function nextStep(db: DemoDb, deal: Deal, viewer: Party): DealNextStep {
   if (toSubmit) return "submit_deliverable";
   if (submitted) return "waiting_for_other_side";
   return "waiting_for_payment";
+}
+
+/** Days late and what the viewer may do, by the API's rules (THE-19). */
+export function deliverableView(deliverable: Deliverable, deal: Deal, viewer: Party | null, revisionsLeft: number): DealDeliverable {
+  const live = deal.state === "active" || deal.state === "in_review";
+  const open = deliverable.state === "todo" || deliverable.state === "changes_requested";
+  const reached = open || !deliverable.submittedAt ? DEMO_TODAY : dayOf(deliverable.submittedAt);
+  const review = live && viewer === "brand" && deliverable.state === "submitted";
+  return {
+    ...deliverable,
+    daysLate: Math.max(daysBetween(deliverable.dueDate, reached), 0),
+    can: { submit: live && viewer === "creator" && deliverable.state !== "approved", approve: review, requestChanges: review && revisionsLeft > 0 },
+  };
 }
 
 export function dealSummary(db: DemoDb, deal: Deal, viewer: Party): DealSummary {

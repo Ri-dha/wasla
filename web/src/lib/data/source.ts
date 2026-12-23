@@ -226,7 +226,11 @@ export interface DataSource {
   };
 
   deliverables: {
-    /** The creator submits a post link and an optional screenshot; the deal moves to `in_review`. */
+    /**
+     * The creator submits a post link (https, on the deliverable's platform) and an optional
+     * screenshot; the deal moves to `in_review`. Submitting again before the brand decides replaces
+     * the submission and uses no revision.
+     */
     submit(deliverableId: string, input: { postUrl: string; screenshot?: FileRef | null }): Promise<Deliverable>;
     /** The brand approves a submitted deliverable. May complete the deal. */
     approve(deliverableId: string): Promise<Deliverable>;

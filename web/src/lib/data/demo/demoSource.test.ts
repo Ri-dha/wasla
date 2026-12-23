@@ -461,6 +461,24 @@ describe("deliverables", () => {
     expect(await codeOf(ds.deliverables.submit("deal-ramadan-ali-d2", { postUrl: "not a link" }))).toBe("validation");
   });
 
+  it("THE-19: a waiting submission can be replaced without using a revision, and the deal page says what each side may do", async () => {
+    const { ds, as } = setup();
+    await as("ali");
+    const before = await ds.deals.get("deal-ramadan-ali");
+    const waiting = before.deliverables.find((d) => d.id === "deal-ramadan-ali-d1")!;
+    expect(waiting.state).toBe("submitted");
+    expect(waiting.can).toEqual({ submit: true, approve: false, requestChanges: false });
+    expect((await ds.deliverables.submit(waiting.id, { postUrl: "https://instagram.com/reel/replaced" })).postUrl).toBe("https://instagram.com/reel/replaced");
+    expect((await ds.deals.get("deal-ramadan-ali")).revisionsLeft).toBe(before.revisionsLeft);
+    await as("sara");
+    const forBrand = (await ds.deals.get("deal-ramadan-ali")).deliverables.find((d) => d.id === waiting.id)!;
+    expect(forBrand.can).toEqual({ submit: false, approve: true, requestChanges: true });
+    expect(forBrand.daysLate).toBeGreaterThanOrEqual(0);
+    await ds.deliverables.approve(waiting.id);
+    await as("ali");
+    expect(await codeOf(ds.deliverables.submit(waiting.id, { postUrl: "https://instagram.com/reel/again" }))).toBe("invalid_state");
+  });
+
   it("change requests stop at the agreed revision count", async () => {
     const { ds, as } = setup();
     const resubmit = async () => {

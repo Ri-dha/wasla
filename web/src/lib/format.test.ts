@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatDate, formatIqd, formatIqdRange, formatList, formatNumber, formatPercent, formatRelative, formatRelativeDays } from "./format";
+import { baghdadToday, formatDate, formatIqd, formatIqdRange, formatList, formatNumber, formatPercent, formatRelative, formatRelativeDays } from "./format";
 
 const DAY = "2027-03-12";
 const MOMENT = "2027-03-12T14:20:00+03:00";
@@ -38,6 +38,16 @@ describe("formatDate", () => {
     // 22:30 UTC on the 11th is 01:30 on the 12th in Baghdad.
     expect(formatDate("2027-03-11T22:30:00Z", "en")).toBe("12 Mar");
     expect(formatDate("2027-03-11T22:30:00Z", "ckb", "dayTime")).toBe("١٢ی ئازار، ٠١:٣٠");
+  });
+
+  it("THE-19: today is the Baghdad day, not the browser's or UTC's", () => {
+    // 21:30 UTC on the 11th is already the 12th in Baghdad; 20:59 UTC is still the 11th.
+    expect(baghdadToday(new Date("2027-03-11T21:30:00Z"))).toBe("2027-03-12");
+    expect(baghdadToday(new Date("2027-03-11T20:59:59Z"))).toBe("2027-03-11");
+    // The same moment written in a zone that is already on the 12th, or still on the 10th.
+    expect(baghdadToday(new Date("2027-03-12T04:00:00+10:00"))).toBe("2027-03-11");
+    expect(baghdadToday(new Date("2027-03-10T23:00:00-08:00"))).toBe("2027-03-11");
+    expect(baghdadToday(new Date("2026-12-31T21:00:00Z"))).toBe("2027-01-01");
   });
 
   it("gives back what is not a date", () => {

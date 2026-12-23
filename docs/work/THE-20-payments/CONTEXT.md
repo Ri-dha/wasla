@@ -1,7 +1,7 @@
 ---
 title: "THE-20 Payment status tracking"
 description: "The brand marks each payment paid, the creator confirms it, and a deal completes once everything is approved and confirmed"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-20
 pr:
 ---

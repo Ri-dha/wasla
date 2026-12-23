@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/I18nProvider";
 import { getDataSource, type DataError, type FilePurpose, type FileRef } from "@/lib/data";
 import { useAction } from "@/lib/data/hooks";
+import { useFileUrl } from "@/lib/data/useFileUrl";
 import { cn } from "@/lib/utils";
 import { MAX_FILE_BYTES, useDealFormat } from "./format";
 
@@ -83,9 +84,10 @@ export function useToast() {
 /** A stored file as a link: icon, name, size. */
 export function FileChip({ file, className }: { file: FileRef; className?: string }) {
   const { fileSize } = useDealFormat();
+  const { url } = useFileUrl(file);
   return (
     <a
-      href={file.url}
+      href={url ?? undefined}
       target="_blank"
       rel="noreferrer"
       className={cn(

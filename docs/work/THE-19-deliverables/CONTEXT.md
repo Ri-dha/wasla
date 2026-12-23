@@ -1,9 +1,9 @@
 ---
 title: "THE-19 Deliverables: submit, approve, request changes"
 description: "The creator submits each piece of content with its post link; the brand approves it or asks for changes within the agreed revisions"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-19
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/57
 ---
 # THE-19 Deliverables: submit, approve, request changes
 
@@ -52,3 +52,11 @@ None open. Answered by Ridha on 2026-12-23:
 - A creator may submit after the due date. Both sides see the deliverable marked late with the number of days, worked out in Baghdad time and never stored.
 
 ## Built
+Merged into `dev` in pull request 57 (DL-02, DL-03, DL-05 and the three fixes).
+
+- `V022__deliverable_moves.sql`: the guard and update policy on `deliverables`, `deals.revisions_used`, the deal moving between active and in review, and a deal's readers reading its screenshots.
+- As briefed, with these differences: the file purpose `DELIVERABLE_SCREENSHOT` already existed, so none was added; the wrong side of the same deal gets 403 while a stranger gets 404; the database also ties "in review" to a deliverable being submitted and caps `revisions_used` at the agreed count; the last change note stays readable after the creator submits again; link hosts are exact, so `vm.tiktok.com` and `music.youtube.com` are refused; the creator's waiting card gained a "Replace the link or screenshot" button, in the demo too.
+- Submitting again without a screenshot clears it, and the brand then no longer reads the old file.
+- Fixes: `baghdadToday()` in `web/src/lib/format.ts` now serves the deal, report and brand pages; the terms editor lists only the chosen platform's types; "Submit content" opens the Work tab at the form.
+- Checked end to end against the API in Compose on 2026-12-23: a PDF refused as a screenshot; each refused link; who may submit and review; who reads the screenshot; replacing a submission without using a revision; a required note; the revision count and `revisions_exhausted`; the deal moving in and out of review with two deliverables; approval being final; the lists' next steps; the audit rows.
+- Left open: the toast after requesting changes says the creator has been told, and the `revisions_exhausted` text offers a dispute, neither true until THE-22 and THE-23; after a refused review action the page stays stale until reloaded; short links such as `vm.tiktok.com` are refused; only the screenshot purpose restricts file type, so a PDF still uploads as a logo or avatar; `files.owner_id` has no cascade, which belongs to the account deletion decision (N-11); a late deliverable was not seen on screen.
