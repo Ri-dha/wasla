@@ -1,7 +1,7 @@
 ---
 title: "THE-19 Deliverables: submit, approve, request changes"
 description: "The creator submits each piece of content with its post link; the brand approves it or asks for changes within the agreed revisions"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-19
 pr:
 ---
