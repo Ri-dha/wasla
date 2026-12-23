@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { FileIcon } from "@/components/shared/icons";
 import { Money } from "@/components/shared/Money";
+import { FORMATS, PLATFORMS } from "@/components/creator/common";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,8 +27,6 @@ import { digitsOnly, groupDigits, partyNames, useDealFormat } from "./format";
 import { Dialog, ErrorNote } from "./parts";
 import { useChangeText, useEditorName } from "./TermsSide";
 
-const TYPES: DeliverableType[] = ["post", "reel", "story", "video"];
-const PLATFORMS: Platform[] = ["instagram", "tiktok", "youtube"];
 const RIGHTS: UsageRights[] = ["organic_repost_3m", "paid_ads_3m", "creator_only"];
 const REVISIONS = [0, 1, 2, 3, 4, 5];
 
@@ -155,10 +154,11 @@ export function TermsEditor({
     update({ payments: draft.payments.map((p) => (p.key === key ? { ...p, ...patch } : p)) });
   const addDeliverable = () => {
     const last = draft.deliverables[draft.deliverables.length - 1];
+    const platform = last?.platform ?? "instagram";
     update({
       deliverables: [
         ...draft.deliverables,
-        { key: nextKey.current++, title: "", type: "post", platform: last?.platform ?? "instagram", dueDate: last?.dueDate ?? format.today },
+        { key: nextKey.current++, title: "", type: FORMATS[platform].includes("post") ? "post" : FORMATS[platform][0], platform, dueDate: last?.dueDate ?? format.today },
       ],
     });
   };
@@ -260,7 +260,7 @@ export function TermsEditor({
                     aria-label={t("dealsTerms.deliverableTypeLabel", { n })}
                     onChange={(event) => updateDeliverable(deliverable.key, { type: event.target.value as DeliverableType })}
                   >
-                    {TYPES.map((type) => (
+                    {FORMATS[deliverable.platform].map((type) => (
                       <option key={type} value={type}>
                         {t(`dealsCommon.type_${type}`)}
                       </option>
@@ -270,7 +270,11 @@ export function TermsEditor({
                     className="select h-11 w-full"
                     value={deliverable.platform}
                     aria-label={t("dealsTerms.deliverablePlatformLabel", { n })}
-                    onChange={(event) => updateDeliverable(deliverable.key, { platform: event.target.value as Platform })}
+                    onChange={(event) => {
+                      const platform = event.target.value as Platform;
+                      const type = FORMATS[platform].includes(deliverable.type) ? deliverable.type : FORMATS[platform][0];
+                      updateDeliverable(deliverable.key, { platform, type });
+                    }}
                   >
                     {PLATFORMS.map((platform) => (
                       <option key={platform} value={platform}>

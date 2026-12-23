@@ -17,12 +17,12 @@ import {
   type ReferenceLists,
 } from "@/lib/data";
 import { useData } from "@/lib/data/hooks";
-import { formatDate, formatIqd, formatIqdRange, formatList, formatNumber, formatPercent } from "@/lib/format";
+import { baghdadToday, formatDate, formatIqd, formatIqdRange, formatList, formatNumber, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** Today's calendar day (`YYYY-MM-DD`): the fixed demo day in demo mode. */
+/** Today's calendar day (`YYYY-MM-DD`) in Baghdad: the fixed demo day in demo mode. */
 export function today(): string {
-  return isDemoMode ? DEMO_TODAY : new Date().toISOString().slice(0, 10);
+  return isDemoMode ? DEMO_TODAY : baghdadToday();
 }
 
 const DAY_MS = 86_400_000;

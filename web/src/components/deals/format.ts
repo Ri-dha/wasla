@@ -2,18 +2,17 @@
 
 import { useMemo } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
-import { formatDate, formatNumber } from "@/lib/format";
+import { baghdadToday, formatDate, formatNumber } from "@/lib/format";
 import { DEMO_TODAY, isDemoMode, textOf, type DealSummary, type Locale } from "@/lib/data";
 
 const DAY_MS = 86_400_000;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+/** The fragment that opens the Work tab at the creator's submit form. */
+export const SUBMIT_ANCHOR = "submit";
 
-/** Today's calendar day: the fixed demo day in demo mode, the real one otherwise. */
+/** Today's calendar day in Baghdad: the fixed demo day in demo mode, the real one otherwise. */
 export function todayIso(): string {
-  if (isDemoMode) return DEMO_TODAY;
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return isDemoMode ? DEMO_TODAY : baghdadToday();
 }
 
 function dayNumber(day: string): number {
@@ -61,16 +60,17 @@ export function useDealFormat() {
       if (days === 0) return t("dealsCommon.dueToday");
       if (days === 1) return t("dealsCommon.dueTomorrow");
       if (days > 1) return t("dealsCommon.dueInDays", { days: number(days) });
-      if (days === -1) return t("dealsCommon.lateOneDay");
-      return t("dealsCommon.lateDays", { days: number(-days) });
+      return late(-days);
     };
+    /** "1 day late", "3 days late". */
+    const late = (days: number) => (days === 1 ? t("dealsCommon.lateOneDay") : t("dealsCommon.lateDays", { days: number(days) }));
     const isLate = (dueDate: string) => daysBetween(today, dueDate) < 0;
     const fileSize = (bytes: number) =>
       bytes >= 1024 * 1024
         ? t("dealsCommon.sizeMb", { size: number(bytes / (1024 * 1024)) })
         : t("dealsCommon.sizeKb", { size: number(Math.max(1, Math.round(bytes / 1024))) });
     const count = (n: number) => number(n);
-    return { today, day, dayLong, time, dayTime, relative, isLate, fileSize, count };
+    return { today, day, dayLong, time, dayTime, relative, late, isLate, fileSize, count };
   }, [locale, t]);
 }
 
