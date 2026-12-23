@@ -28,9 +28,9 @@ Eighth backend slice behind the demo pages: the deliverables column of a deal's 
 - Out: marking and confirming payments, and completing the deal once everything is approved and paid (THE-20, which finishes FR-22); messages (THE-21); notices (THE-22); disputes (THE-23); reading the post's numbers from the platform (THE-24 to THE-28, THE-39).
 
 ## Changes
-- Data: one migration, the next free number. Opens the moves on `deliverables` in a database guard: its creator moves `TODO` or `CHANGES_REQUESTED` to `SUBMITTED`; its brand moves `SUBMITTED` to `APPROVED` or `CHANGES_REQUESTED`. Adds `deals.revisions_used`, and the deal moves active ↔ in review. A new file purpose for deliverable screenshots. No new table.
+- Data: one migration, the next free number. Opens the moves on `deliverables` in a database guard: its creator moves `TODO`, `CHANGES_REQUESTED` or `SUBMITTED` to `SUBMITTED`; its brand moves `SUBMITTED` to `APPROVED` or `CHANGES_REQUESTED`. Adds `deals.revisions_used`, and the deal moves active ↔ in review. A new file purpose for deliverable screenshots. No new table.
 - API:
-  - `POST /api/v1/deliverables/{id}/submit` `{ postUrl, screenshotFileId? }` → the deliverable; 409 `invalid_state` unless the deal is active or in review and the deliverable is to do or has changes requested.
+  - `POST /api/v1/deliverables/{id}/submit` `{ postUrl, screenshotFileId? }` → the deliverable; 409 `invalid_state` unless the deal is active or in review and the deliverable is not yet approved.
   - `POST /api/v1/deliverables/{id}/approve`.
   - `POST /api/v1/deliverables/{id}/request-changes` `{ note }` → 409 `revisions_exhausted` when the agreed revisions are used up; the note is required, up to 1,000 characters.
   - 404 `deliverable_not_found` to anyone who is not the right party; admins read and never act.
@@ -45,9 +45,10 @@ Eighth backend slice behind the demo pages: the deliverables column of a deal's 
 - Web: mocked-fetch tests per method; a unit test for the Baghdad date; by hand in API mode: the creator submits with a screenshot, the brand requests changes, the creator submits again, the brand approves, and both sides see each state.
 
 ## Open questions
-- Must a post link belong to the deliverable's platform?
-- May a creator replace a submission while it is still waiting for the brand?
-- Is an approval final?
-- May a creator submit after the deliverable's due date?
+None open. Answered by Ridha on 2026-12-23:
+- A post link is https and on the deliverable's platform: instagram.com for Instagram, tiktok.com for TikTok, youtube.com or youtu.be for YouTube, with or without `www.` or `m.`. Anything else is refused with `validation_failed` on `postUrl`.
+- While a submission waits for the brand, its creator may submit again to replace the link or screenshot. It uses no revision and the brand reviews the latest.
+- An approval is final: an approved deliverable never changes state again.
+- A creator may submit after the due date. Both sides see the deliverable marked late with the number of days, worked out in Baghdad time and never stored.
 
 ## Built
