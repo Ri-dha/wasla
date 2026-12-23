@@ -17,16 +17,16 @@ import { getDataSource, textOf, type DealNextStep, type DealSummary, type DealTa
 import { useData } from "@/lib/data/hooks";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { partyNames, useDealFormat } from "./format";
+import { SUBMIT_ANCHOR, partyNames, useDealFormat } from "./format";
 import { ErrorNote } from "./parts";
 
 const TABS: DealTab[] = ["all", "negotiating", "active", "in_review", "completed", "cancelled_or_disputed"];
 
 /** Steps the viewer has to take themselves, with the deal tab where they take them. */
-const ACTIONS: Partial<Record<DealNextStep, { tab: "terms" | "work"; style: "primary" | "outline" | "overdue" }>> = {
+const ACTIONS: Partial<Record<DealNextStep, { tab: "terms" | "work"; style: "primary" | "outline" | "overdue"; anchor?: string }>> = {
   review_terms: { tab: "terms", style: "outline" },
   review_deliverable: { tab: "work", style: "primary" },
-  submit_deliverable: { tab: "work", style: "primary" },
+  submit_deliverable: { tab: "work", style: "primary", anchor: SUBMIT_ANCHOR },
   mark_payment: { tab: "work", style: "outline" },
   confirm_payment: { tab: "work", style: "primary" },
   payment_overdue: { tab: "work", style: "overdue" },
@@ -89,7 +89,7 @@ export function DealsList() {
         if (!action) return <span className="text-base-content/70">{label}</span>;
         return (
           <Link
-            href={hrefFor(row, action.tab)}
+            href={hrefFor(row, action.tab) + (action.anchor ? `#${action.anchor}` : "")}
             className={cn(
               buttonVariants({ size: "sm", variant: action.style === "primary" ? "default" : "outline" }),
               "whitespace-nowrap",

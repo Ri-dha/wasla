@@ -668,6 +668,17 @@ export interface Deliverable {
   metrics: PostMetrics | null;
 }
 
+/** A deliverable on its deal's page, with what is worked out for the viewer. */
+export interface DealDeliverable extends Deliverable {
+  /**
+   * Whole days past the due date in Baghdad, 0 when on time: counted to today while the creator
+   * still has to submit, and to the day it was submitted after that. Never stored.
+   */
+  daysLate: number;
+  /** What the viewer may do right now. `requestChanges` is false once the revisions are used up. */
+  can: { submit: boolean; approve: boolean; requestChanges: boolean };
+}
+
 export type PaymentState = "pending" | "marked_paid" | "confirmed" | "overdue";
 
 export interface Payment {
@@ -764,7 +775,7 @@ export interface DealDetail extends DealSummary {
   terms: ContractTerms;
   /** Every version, newest first. */
   versions: ContractTerms[];
-  deliverables: Deliverable[];
+  deliverables: DealDeliverable[];
   payments: Payment[];
   totals: PaymentTotals;
   revisionsLeft: number;
@@ -1254,6 +1265,7 @@ export type DataErrorCode =
   | "campaign_not_found"
   | "application_not_found"
   | "deal_not_found"
+  | "deliverable_not_found"
   | "creator_unavailable"
   | "note_too_long"
   | "rate_limited"

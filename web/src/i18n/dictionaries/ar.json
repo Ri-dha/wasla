@@ -190,6 +190,7 @@
     "campaign_not_found": "لم نعثر على هذه الحملة. ربما تم حذفها.",
     "application_not_found": "لم نعثر على هذا الطلب.",
     "deal_not_found": "لم نعثر على هذه الصفقة.",
+    "deliverable_not_found": "لم نعثر على هذا التسليم.",
     "creator_unavailable": "حساب صانع المحتوى هذا غير نشط، لذا لا يمكن قبول الطلب."
   },
   "landing": {

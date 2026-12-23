@@ -1,5 +1,5 @@
 import type { components } from "@/lib/api/schema";
-import type { ContractTerms, Deal, DealDetail, DealList, DealSummary, Deliverable, Payment, PaymentState, PaymentTotals, TermsChange, TermsInput } from "../types";
+import type { ContractTerms, Deal, DealDetail, DealList, DealDeliverable, DealSummary, Payment, PaymentState, PaymentTotals, TermsChange, TermsInput } from "../types";
 import { toFileRef } from "./mappers";
 import { toBrandRef } from "./mappersBrand";
 import { toCreatorRef } from "./mappersCampaigns";
@@ -66,7 +66,8 @@ export function toTermsRequest(input: TermsInput): Schemas["TermsRequest"] {
   };
 }
 
-function toDeliverable(view: Schemas["DeliverableView"]): Deliverable {
+export function toDeliverable(view: Schemas["DeliverableView"]): DealDeliverable {
+  const can = view.can ?? {};
   return {
     id: view.id ?? "",
     dealId: view.dealId ?? "",
@@ -82,6 +83,8 @@ function toDeliverable(view: Schemas["DeliverableView"]): Deliverable {
     changeNote: view.changeNote ?? null,
     // Post numbers are read from the platforms, which are not connected yet (THE-24).
     metrics: null,
+    daysLate: view.daysLate ?? 0,
+    can: { submit: can.submit ?? false, approve: can.approve ?? false, requestChanges: can.requestChanges ?? false },
   };
 }
 
