@@ -22,6 +22,8 @@ description: Campaign states, who can see and change a campaign, and how schedul
   A creator keeps reading a campaign they applied to after it closes (`app.has_application_on`).
 - A campaign's follower minimum is shown but not enforced until follower counts exist; the seam is
   `ApplicationService.ELIGIBLE`. Any whole positive price is accepted.
+- A campaign becomes completed only through `CampaignCompletion` (see [deals](deals.md)); the
+  database refuses the move from anyone but the system.
 - Scheduled jobs: annotate with `@Scheduled` and `@SchedulerLock` (ShedLock), do the work inside
   `RlsContext.asSystem`, and keep the logic in a method that takes a `Clock` so a test can call it.
   `wasla.jobs.enabled` turns the timers off; it is off in the test profile.

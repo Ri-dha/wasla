@@ -10,13 +10,22 @@ description: "How a deal is opened, negotiated, locked and read; what later slic
   next version, accepted by its editor; nothing in a version changes afterwards except each side
   setting its own acceptance once. A locked version never changes, for system code too.
 - When both sides have accepted the newest version it locks and the deal becomes active; triggers
-  then write the `deliverables` and `payments` rows from the locked terms. Only the system writes
-  `payments` until THE-20 adds its moves.
+  then write the `deliverables` and `payments` rows from the locked terms.
 - Deliverables: the deal's creator submits (a post link on the deliverable's own platform, an
   optional screenshot) and may submit again until the brand decides; the brand approves, which is
   final, or requests changes with a note, which uses one of the agreed revisions. The deal is in
   review exactly while a deliverable is submitted; the database enforces that and the revision
   count. Lateness is worked out in Asia/Baghdad and never stored. `V022__deliverable_moves.sql`.
+- Payments record what the two sides say; no money moves through Wasla. The deal's brand marks a
+  payment paid (optional reference and receipt) and may take it back; its creator confirms, or
+  reports it not received with a note, which returns it to pending. A confirmed payment never
+  changes, for system code too. A payment left at marked paid for
+  `wasla.payments.auto-confirm-days` is confirmed by `PaymentAutoConfirmJob`. Overdue is worked out
+  from the due date in Asia/Baghdad and never stored. `V023__payment_moves.sql`.
+- A deal completes when every deliverable is approved and every payment is confirmed; a closed
+  campaign with at least one deal completes when all its deals are completed or cancelled. Only
+  the system makes either move (`DealCompletion`, `CampaignCompletion`), in its own transaction
+  after the user's move commits.
 - Rules for terms: at least one deliverable, a type its platform offers, whole dinars, 0 to 5
   revisions, payments that add up to the price, no past dates (Asia/Baghdad).
 - Either side cancels while negotiating. An active deal is not cancelled; it ends through a
@@ -26,5 +35,5 @@ description: "How a deal is opened, negotiated, locked and read; what later slic
 - Every move writes an audit row: entity `deal` or `contract_terms`.
 - Admins read deals and never act on them outside dispute settlement.
 
-Source: `api/src/main/java/iq/wasla/{deals,payments}/`, `V017` to `V020`, `V022`,
-`web/src/lib/data/api/{deals,deliverables}.ts`.
+Source: `api/src/main/java/iq/wasla/{deals,payments}/`, `V017` to `V020`, `V022`, `V023`,
+`web/src/lib/data/api/{deals,deliverables,payments}.ts`.

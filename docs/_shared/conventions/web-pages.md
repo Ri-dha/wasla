@@ -33,7 +33,7 @@ means implementing its `DataSource` methods in `apiSource.ts`; the page does not
   `unwrap(...)` from `api/errors.ts` (it turns a problem detail into a `DataError`), send
   `authHeaders()`, map the response in `api/mappers.ts`, and add the group in `apiSource.ts`.
 - Built so far: `session`, `files`, `reference`, all of `profiles`, the `admin` user methods,
-  all of `campaigns`, and `applications.apply`, `withdraw`, `listMine`, `listForCampaign`, `shortlist`, `removeFromShortlist`, `accept`, `reject`, `invite`, `acceptInvitation` and `declineInvitation`, all of `creators`, and `deals.list`, `get`, `listTermsVersions`, `editTerms`, `acceptTerms` and `cancel`, and all of `deliverables`. Sign-in itself goes through `AuthProvider`, which also hands the access token to the
+  all of `campaigns`, and `applications.apply`, `withdraw`, `listMine`, `listForCampaign`, `shortlist`, `removeFromShortlist`, `accept`, `reject`, `invite`, `acceptInvitation` and `declineInvitation`, all of `creators`, and `deals.list`, `get`, `listTermsVersions`, `editTerms`, `acceptTerms` and `cancel`, all of `deliverables` and all of `payments`. Sign-in itself goes through `AuthProvider`, which also hands the access token to the
   data layer.
 - Private files (`/api/v1/files/{id}`) need the access token: show them with `useFileUrl(file)`.
 
