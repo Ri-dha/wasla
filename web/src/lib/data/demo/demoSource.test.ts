@@ -8,6 +8,7 @@ import { createDemoSource } from "./demoSource";
 import { buildSeed, personas } from "./seed";
 import roster from "./seed/roster.json";
 import { createDemoStore, reviveUploads } from "./store";
+import { paymentsCsv } from "./views";
 
 function setup() {
   const store = createDemoStore({ persist: false });
@@ -533,6 +534,65 @@ describe("payments", () => {
     expect((await row()).daysOverdue).toBe(1);
     // An overdue payment can still be marked paid.
     expect((await ds.payments.markPaid(stored.id)).state).toBe("marked_paid");
+  });
+
+  it("THE-20: the brand takes a marked payment back until the creator confirms; the reference and receipt go with it", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    expect(await codeOf(ds.payments.unmark("deal-ramadan-ali-p2"))).toBe("invalid_state");
+    const marked = await ds.payments.markPaid("deal-ramadan-ali-p2", { reference: "ZC-49001" });
+    expect(marked.can).toEqual({ markPaid: false, unmark: true, confirm: false, reportNotReceived: false });
+    await as("ali");
+    expect(await codeOf(ds.payments.unmark("deal-ramadan-ali-p2"))).toBe("not_allowed");
+    await as("sara");
+    expect(await ds.payments.unmark("deal-ramadan-ali-p2")).toMatchObject({ state: "pending", reference: null, receipt: null, markedPaidAt: null, autoConfirmsOn: null });
+    expect(await codeOf(ds.payments.unmark("deal-ramadan-ali-p1"))).toBe("invalid_state");
+  });
+
+  it("THE-20: the creator reports a marked payment as not received with a note, which the brand reads until it marks the payment paid again", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    await ds.payments.markPaid("deal-ramadan-ali-p2", { reference: "ZC-49001" });
+    expect(await codeOf(ds.payments.reportNotReceived("deal-ramadan-ali-p2", "Nothing"))).toBe("not_allowed");
+    await as("ali");
+    expect(await codeOf(ds.payments.reportNotReceived("deal-ramadan-ali-p2", "  "))).toBe("validation");
+    expect(await codeOf(ds.payments.reportNotReceived("deal-ramadan-ali-p2", "x".repeat(501)))).toBe("validation");
+    const reported = await ds.payments.reportNotReceived("deal-ramadan-ali-p2", " Nothing arrived ");
+    expect(reported).toMatchObject({ state: "pending", notReceivedNote: "Nothing arrived", reference: null, markedPaidAt: null });
+    expect(await codeOf(ds.payments.reportNotReceived("deal-ramadan-ali-p2", "Again"))).toBe("invalid_state");
+    await as("sara");
+    const seen = (await ds.deals.get("deal-ramadan-ali")).payments[1];
+    expect(seen).toMatchObject({ notReceivedNote: "Nothing arrived", can: { markPaid: true } });
+    expect((await ds.payments.markPaid("deal-ramadan-ali-p2")).notReceivedNote).toBeNull();
+  });
+
+  it("THE-20: a marked payment says when it confirms itself, 14 days after the day it was marked, and what each side may do", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    const marked = await ds.payments.markPaid("deal-ramadan-ali-p2");
+    expect(marked.autoConfirmsOn).toBe(addDays(DEMO_TODAY, 14));
+    await as("ali");
+    const mine = (await ds.deals.get("deal-ramadan-ali")).payments;
+    expect(mine[1]).toMatchObject({ autoConfirmsOn: addDays(DEMO_TODAY, 14), can: { markPaid: false, unmark: false, confirm: true, reportNotReceived: true } });
+    expect(mine[0]).toMatchObject({ state: "confirmed", autoConfirmsOn: null, can: { markPaid: false, unmark: false, confirm: false, reportNotReceived: false } });
+    await as("admin");
+    const row = (await ds.payments.list("marked_paid")).rows.find((r) => r.payment.id === "deal-ramadan-ali-p2")!;
+    expect(row.payment.can).toEqual({ markPaid: false, unmark: false, confirm: false, reportNotReceived: false });
+  });
+
+  it("THE-20 PY-07: the CSV holds the listed rows under the API's header, with a byte order mark", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    const { rows } = await ds.payments.list("confirmed");
+    const file = await ds.payments.exportCsv("confirmed");
+    expect(file.name).toBe(`wasla-payments-${DEMO_TODAY}.csv`);
+    const bytes = new Uint8Array(await file.blob.arrayBuffer());
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const lines = new TextDecoder().decode(bytes.slice(3)).trimEnd().split("\r\n");
+    expect(lines[0]).toBe("campaign,brand,creator,payment,of,amount,currency,due_date,state,days_overdue,reference,marked_paid_at,confirmed_at,deal_id,payment_id");
+    expect(lines).toHaveLength(rows.length + 1);
+    expect(lines[1].endsWith(`,${rows[0].deal.id},${rows[0].payment.id}`)).toBe(true);
+    expect(paymentsCsv([{ ...rows[0], payment: { ...rows[0].payment, reference: '=1+1, "x"' } }])).toContain(`,"'=1+1, ""x""",`);
   });
 
   it("all four states are in the seed as a brand sees them", async () => {

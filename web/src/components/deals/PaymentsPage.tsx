@@ -35,6 +35,7 @@ export function PaymentsPage() {
   const { data, loading, error, reload } = useData("payments", () => ds.payments.list(tab === "all" ? undefined : tab), [tab]);
   const [paying, setPaying] = useState<PaymentRow | null>(null);
   const confirm = useAction((paymentId: string) => ds.payments.confirm(paymentId));
+  const download = useAction(() => ds.payments.exportCsv(tab === "all" ? undefined : tab));
   const isCreator = user?.role === "CREATOR";
 
   const otherName = (row: PaymentRow) => {
@@ -47,6 +48,7 @@ export function PaymentsPage() {
 
   const action = (row: PaymentRow) => {
     const { payment } = row;
+    const names = partyNames(row, locale);
     if (payment.state === "confirmed") {
       return payment.reference ? (
         <span className="text-sm text-base-content/70">
@@ -55,8 +57,7 @@ export function PaymentsPage() {
       ) : null;
     }
     if (!isLive(row)) return muted(row.deal.state === "disputed" ? t("dealsPayments.pausedDispute") : t("dealsPayments.dealClosed"));
-    if (isCreator) {
-      if (payment.state !== "marked_paid") return muted(t("dealsWork.waitingToPay", { name: otherName(row) }));
+    if (payment.can.confirm) {
       return (
         <Button
           size="sm"
@@ -73,11 +74,15 @@ export function PaymentsPage() {
         </Button>
       );
     }
-    if (payment.state === "marked_paid") return muted(t("dealsWork.waitingToConfirm", { name: otherName(row) }));
-    return (
-      <Button size="sm" className="whitespace-nowrap" variant={payment.state === "overdue" ? "default" : "outline"} onClick={() => setPaying(row)}>
-        {t("dealsWork.markAsPaid")}
-      </Button>
+    if (payment.can.markPaid) {
+      return (
+        <Button size="sm" className="whitespace-nowrap" variant={payment.state === "overdue" ? "default" : "outline"} onClick={() => setPaying(row)}>
+          {t("dealsWork.markAsPaid")}
+        </Button>
+      );
+    }
+    return muted(
+      payment.state === "marked_paid" ? t("dealsWork.waitingToConfirm", { name: names.creator }) : t("dealsWork.waitingToPay", { name: names.brand }),
     );
   };
 
@@ -119,33 +124,13 @@ export function PaymentsPage() {
     { id: "action", header: <span className="sr-only">{t("dealsPayments.colAction")}</span>, cell: action },
   ];
 
-  const exportCsv = () => {
-    if (!data) return;
-    const header = [
-      isCreator ? t("dealsList.colBrand") : t("dealsList.colCreator"),
-      t("dealsPayments.colDeal"),
-      t("dealsPayments.csvPayment"),
-      t("dealsPayments.csvAmount"),
-      t("dealsPayments.colDue"),
-      t("dealsPayments.colState"),
-      t("dealsPayments.csvReference"),
-    ];
-    const lines = data.rows.map((row) => [
-      otherName(row),
-      textOf(row.campaign, "title", locale),
-      `${row.payment.sequence}/${row.of}`,
-      String(row.payment.amount),
-      row.payment.dueDate,
-      t(`status.payment_${row.payment.state}`),
-      row.payment.reference ?? "",
-    ]);
-    const cell = (value: string) => `"${value.replace(/"/g, '""')}"`;
-    // The byte-order mark makes spreadsheet apps read Arabic and Kurdish text correctly.
-    const csv = "﻿" + [header, ...lines].map((line) => line.map(cell).join(",")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const exportCsv = async () => {
+    const file = await download.run();
+    if (!file) return;
+    const url = URL.createObjectURL(file.blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `wasla-payments-${format.today}.csv`;
+    link.download = file.name;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -159,7 +144,7 @@ export function PaymentsPage() {
         title={t("pages.payments")}
         description={t("dealsPayments.description")}
         actions={
-          <Button variant="outline" disabled={!data || data.rows.length === 0} onClick={exportCsv}>
+          <Button variant="outline" disabled={!data || data.rows.length === 0 || download.pending} onClick={exportCsv}>
             {t("dealsPayments.exportCsv")}
           </Button>
         }
@@ -201,7 +186,7 @@ export function PaymentsPage() {
           </button>
         ))}
       </div>
-      <ErrorNote error={error ?? confirm.error} />
+      <ErrorNote error={error ?? confirm.error ?? download.error} />
       {!data && loading && (
         <div role="status" aria-label={t("common.loading")} className="flex flex-col gap-3">
           <div className="skeleton h-24 w-full" />

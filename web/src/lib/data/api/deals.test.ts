@@ -137,7 +137,7 @@ describe("deals.get (THE-18 D-10, D-11, FR-03, FR-18)", () => {
   it("reads an admin's view with no party, and the deliverables and payments of a started deal", async () => {
     const locked = { ...second, acceptedByCreatorAt: "2026-12-22T09:00:00Z", lockedAt: "2026-12-22T09:00:00Z" };
     const deliverable = { id: "dl-1", dealId: "d-1", title: "Unboxing reel", type: "reel", platform: "instagram", dueDate: "2027-01-10", state: "todo", postUrl: null, screenshot: null, submittedAt: null, approvedAt: null, changeNote: null, daysLate: 4, can: { submit: false, approve: false, requestChanges: false } };
-    const payment = { id: "p-1", dealId: "d-1", sequence: 1, amount: 150_000, currency: "IQD", dueDate: "2026-12-29", state: "overdue", trigger: "on_start", reference: null, receipt: null, markedPaidAt: null, confirmedAt: null };
+    const payment = { id: "p-1", dealId: "d-1", sequence: 1, amount: 150_000, currency: "IQD", dueDate: "2026-12-29", state: "overdue", trigger: "on_start", reference: null, receipt: null, markedPaidAt: null, confirmedAt: null, notReceivedNote: null, autoConfirmsOn: null, can: { markPaid: false, unmark: false, confirm: false, reportNotReceived: false } };
     const started = {
       ...detail,
       deal: { ...deal, state: "active", lockedVersion: 2, startedAt: "2026-12-22T09:00:00Z" },

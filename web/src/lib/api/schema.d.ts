@@ -116,6 +116,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/{id}/unmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unmark"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/not-received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["notReceived"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/mark-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/rate-cards": {
         parameters: {
             query?: never;
@@ -724,7 +788,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/deals": {
+    "/api/v1/me/payments": {
         parameters: {
             query?: never;
             header?: never;
@@ -740,7 +804,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/campaigns/{id}/applications": {
+    "/api/v1/me/payments.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/deals": {
         parameters: {
             query?: never;
             header?: never;
@@ -756,7 +836,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/applications": {
+    "/api/v1/me/campaigns/{id}/applications": {
         parameters: {
             query?: never;
             header?: never;
@@ -764,6 +844,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -891,7 +987,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1093,6 +1189,45 @@ export interface components {
             description?: string;
             /** Format: date-time */
             createdAt?: string;
+        };
+        PaymentPermissions: {
+            markPaid?: boolean;
+            unmark?: boolean;
+            confirm?: boolean;
+            reportNotReceived?: boolean;
+        };
+        PaymentView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            dealId?: string;
+            /** Format: int32 */
+            sequence?: number;
+            /** Format: int64 */
+            amount?: number;
+            currency?: string;
+            /** Format: date */
+            dueDate?: string;
+            state?: string;
+            /** @enum {string} */
+            trigger?: "on_start" | "after_approval" | "on_date";
+            reference?: string;
+            receipt?: components["schemas"]["FileView"];
+            /** Format: date-time */
+            markedPaidAt?: string;
+            /** Format: date-time */
+            confirmedAt?: string;
+            notReceivedNote?: string;
+            /** Format: date */
+            autoConfirmsOn?: string;
+            can?: components["schemas"]["PaymentPermissions"];
+        };
+        NotReceivedRequest: {
+            note?: string;
+        };
+        MarkPaidRequest: {
+            reference?: string;
+            receiptFileId?: string;
         };
         InviteRequest: {
             creatorId?: string;
@@ -1339,28 +1474,6 @@ export interface components {
             /** Format: int32 */
             outstandingCount?: number;
         };
-        PaymentView: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            dealId?: string;
-            /** Format: int32 */
-            sequence?: number;
-            /** Format: int64 */
-            amount?: number;
-            currency?: string;
-            /** Format: date */
-            dueDate?: string;
-            state?: string;
-            /** @enum {string} */
-            trigger?: "on_start" | "after_approval" | "on_date";
-            reference?: string;
-            receipt?: components["schemas"]["FileView"];
-            /** Format: date-time */
-            markedPaidAt?: string;
-            /** Format: date-time */
-            confirmedAt?: string;
-        };
         ApplyRequest: {
             pitch?: string;
             proposedPrice?: number;
@@ -1479,6 +1592,27 @@ export interface components {
             format?: "post" | "reel" | "story" | "video";
             /** Format: int64 */
             price?: number;
+        };
+        DealRef: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            state?: "negotiating" | "active" | "in_review" | "completed" | "cancelled" | "disputed";
+        };
+        PaymentListView: {
+            rows?: components["schemas"]["PaymentRowView"][];
+            totals?: components["schemas"]["PaymentTotalsView"];
+        };
+        PaymentRowView: {
+            payment?: components["schemas"]["PaymentView"];
+            /** Format: int32 */
+            of?: number;
+            deal?: components["schemas"]["DealRef"];
+            campaign?: components["schemas"]["CampaignRef"];
+            brand?: components["schemas"]["BrandRefView"];
+            creator?: components["schemas"]["CreatorRefView"];
+            /** Format: int64 */
+            daysOverdue?: number;
         };
         DealListView: {
             rows?: components["schemas"]["DealSummaryView"][];
@@ -1981,6 +2115,102 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BrandProfileView"];
+                };
+            };
+        };
+    };
+    unmark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentView"];
+                };
+            };
+        };
+    };
+    notReceived: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NotReceivedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentView"];
+                };
+            };
+        };
+    };
+    markPaid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MarkPaidRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentView"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentView"];
                 };
             };
         };
@@ -2926,6 +3156,50 @@ export interface operations {
     list_3: {
         parameters: {
             query?: {
+                state?: "pending" | "marked_paid" | "confirmed" | "overdue";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentListView"];
+                };
+            };
+        };
+    };
+    csv: {
+        parameters: {
+            query?: {
+                state?: "pending" | "marked_paid" | "confirmed" | "overdue";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    list_4: {
+        parameters: {
+            query?: {
                 tab?: "all" | "negotiating" | "active" | "in_review" | "completed" | "cancelled_or_disputed";
             };
             header?: never;
@@ -2945,7 +3219,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 tab?: "applicants" | "shortlist" | "invited" | "rejected";
@@ -2973,7 +3247,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -3161,7 +3435,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: {
                 text?: string;

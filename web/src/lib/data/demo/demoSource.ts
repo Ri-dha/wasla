@@ -53,7 +53,9 @@ import {
   dealSummary,
   deliverableView,
   paginate,
+  dealPayment,
   paymentRow,
+  paymentsCsv,
   paymentTotals,
   paymentView,
   termsOf,
@@ -297,7 +299,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
       deliverables: db()
         .deliverables.filter((d) => d.dealId === deal.id)
         .map((d) => deliverableView(d, deal, party, revisionsLeft)),
-      payments: payments.map(paymentView),
+      payments: payments.map((p) => dealPayment(p, deal, party)),
       totals: locked ? paymentTotals(payments) : { ...paymentTotals([]), agreed: deal.totalPrice },
       revisionsLeft,
       can: {
@@ -1294,6 +1296,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
               receipt: null,
               markedPaidAt: null,
               confirmedAt: null,
+              notReceivedNote: null,
             }),
           );
           systemLine(deal, "terms_locked", { version }, null);
@@ -1432,7 +1435,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         const counted = countedPayments(db(), dealIds);
         const order = { overdue: 0, marked_paid: 1, pending: 2, confirmed: 3 };
         const rows = counted
-          .map((p) => paymentRow(db(), p))
+          .map((p) => paymentRow(db(), p, (deal) => partyOf(deal, user)))
           .filter((row) => !state || row.payment.state === state)
           .sort((a, b) => {
             const byState = order[a.payment.state] - order[b.payment.state];
@@ -1454,13 +1457,40 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         payment.markedPaidAt = now();
         payment.reference = input.reference?.trim() || null;
         payment.receipt = input.receipt ?? null;
+        payment.notReceivedNote = null;
         systemLine(deal, "payment_marked_paid", { actor: nameOf(user), amount: payment.amount, sequence: payment.sequence }, user);
         notify(userOfCreator(deal.creatorId).id, "payment_marked_paid", "payments", { type: "deal", id: deal.id, tab: "work" }, {
           actorName: shortNameOf(user),
           ...dealContext(deal),
           amount: payment.amount,
         });
-        return paymentView(payment);
+        return dealPayment(payment, deal, party);
+      },
+      unmark(paymentId) {
+        const payment = find(db().payments, paymentId);
+        const { deal, user, party } = actOnDeal(payment.dealId);
+        if (party !== "brand") fail("not_allowed");
+        if (deal.state !== "active" && deal.state !== "in_review") fail("invalid_state", { state: deal.state });
+        if (payment.state !== "marked_paid") fail("invalid_state", { state: paymentView(payment).state });
+        audit(deal, "payment", payment.id, "marked_paid", "pending", user);
+        Object.assign(payment, { state: "pending", reference: null, receipt: null, markedPaidAt: null });
+        return dealPayment(payment, deal, party);
+      },
+      reportNotReceived(paymentId, note) {
+        const payment = find(db().payments, paymentId);
+        const { deal, user, party } = actOnDeal(payment.dealId);
+        if (party !== "creator") fail("not_allowed");
+        if (deal.state !== "active" && deal.state !== "in_review") fail("invalid_state", { state: deal.state });
+        if (payment.state !== "marked_paid") fail("invalid_state", { state: paymentView(payment).state });
+        const text = note.trim();
+        if (!text || text.length > 500) fail("validation", { field: "note" });
+        audit(deal, "payment", payment.id, "marked_paid", "pending", user);
+        Object.assign(payment, { state: "pending", reference: null, receipt: null, markedPaidAt: null, notReceivedNote: text });
+        return dealPayment(payment, deal, party);
+      },
+      exportCsv(state) {
+        const { rows } = impl.payments.list(state);
+        return { name: `wasla-payments-${DEMO_TODAY}.csv`, blob: new Blob([paymentsCsv(rows)], { type: "text/csv;charset=utf-8" }) };
       },
       confirm(paymentId) {
         const payment = find(db().payments, paymentId);
@@ -1479,7 +1509,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
           amount: payment.amount,
         });
         settleDeal(deal, user);
-        return paymentView(payment);
+        return dealPayment(payment, deal, party);
       },
     },
 

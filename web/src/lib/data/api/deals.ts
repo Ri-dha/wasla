@@ -16,7 +16,7 @@ async function withVersions(dealId: string, view: components["schemas"]["DealDet
 
 /**
  * Deals and their terms (THE-18). Deliverables come with the deal and move through
- * `deliverables.ts` (THE-19); payments come read-only (THE-20, see `hasPaymentWork`); raising a
+ * `deliverables.ts` (THE-19) and payments through `payments.ts` (THE-20); raising a
  * dispute is not built (THE-23) and answers `not_implemented` (see `hasDisputes`).
  */
 export const deals: Partial<DataSource["deals"]> = {
