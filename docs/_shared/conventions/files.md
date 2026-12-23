@@ -18,5 +18,8 @@ description: How uploaded files are stored, checked and served
   `FileService.requireOwnedFile(fileId, ownerId, purpose)`.
 - The object is written before its row; if the row or the surrounding transaction fails, the
   object is deleted.
+- A private file may be readable by more than its owner through a `FileReadRule`: a deliverable
+  screenshot is read by whoever reads its deal, for as long as a deliverable holds it. A purpose
+  may also narrow the allowed types (`DELIVERABLE_SCREENSHOT` takes JPG and PNG only).
 
 Source: `api/src/main/java/iq/wasla/{files,common/storage}/`, `V004__files.sql`.

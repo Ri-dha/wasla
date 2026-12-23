@@ -23,6 +23,8 @@ description: Brand and creator profiles as built, who can see them, and the shar
   and is indexed in `V014__creator_search_indexes.sql` (needs `pg_trgm`). A brand in review may
   search and save. `saved_creators` (`V015`) is readable only by the brand that saved; a creator
   never learns who saved them.
+- `creator_profiles.account_visible` (`V021`) holds whether the account is active and approved.
+  Triggers keep it; the select policy reads it. Never write it from code.
 
 Source: `api/src/main/java/iq/wasla/{profiles,reference}/`, `V006` to `V009`, `V014`, `V015`,
 `web/src/lib/data/api/{profilesBrand,profilesCreator,reference}.ts`.
