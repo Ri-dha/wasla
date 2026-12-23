@@ -84,6 +84,8 @@ public class Deal extends BaseEntity {
             startedAt = now;
         } else if (next == DealState.CANCELLED) {
             cancelledAt = now;
+        } else if (next == DealState.COMPLETED) {
+            completedAt = now;
         }
         state = next;
     }

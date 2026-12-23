@@ -179,10 +179,11 @@ class DeliverableSubmitIT extends DealsIntegrationTest {
 
         asSystem("update deals set state = 'DISPUTED' where id = ?::uuid", dealId);
         refused(submit(creator, id), 409, "invalid_state");
-        asSystem("update deals set state = 'COMPLETED' where id = ?::uuid", dealId);
+        asSystem("update deals set state = 'ACTIVE' where id = ?::uuid", dealId);
+        asSystem("update deals set state = 'COMPLETED', completed_at = now() where id = ?::uuid", dealId);
         refused(submit(creator, id), 409, "invalid_state");
         deal(creator, dealId).andExpect(jsonPath("$.deliverables[0].can.submit").value(false));
-        asSystem("update deals set state = 'ACTIVE' where id = ?::uuid", dealId);
+        asSystem("update deals set state = 'ACTIVE', completed_at = null where id = ?::uuid", dealId);
 
         submit(creator, id).andExpect(status().isOk());
         approve(brand, id).andExpect(status().isOk());

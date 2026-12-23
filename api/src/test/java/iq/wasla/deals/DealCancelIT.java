@@ -61,8 +61,9 @@ class DealCancelIT extends DealsIntegrationTest {
         String dealId = dealBetween(brand, creator);
         lock(brand, creator, dealId);
 
-        for (String state : new String[] {"ACTIVE", "IN_REVIEW", "COMPLETED", "DISPUTED"}) {
-            asSystem("update deals set state = ? where id = ?::uuid", state, dealId);
+        for (String state : new String[] {"IN_REVIEW", "DISPUTED", "ACTIVE", "COMPLETED"}) {
+            asSystem("update deals set state = ?, completed_at = case when ? = 'COMPLETED' then now() end where id = ?::uuid",
+                    state, state, dealId);
             for (Account party : new Account[] {brand, creator}) {
                 refused(cancel(party, dealId), 409, "invalid_state");
             }
