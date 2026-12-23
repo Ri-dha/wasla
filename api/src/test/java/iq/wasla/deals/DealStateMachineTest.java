@@ -21,14 +21,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/** FR-17, FR-19, PRD D7: a negotiating deal becomes active or cancelled; nothing else moves yet (THE-18 D-04). */
+/** FR-17, FR-19, FR-20, FR-21, PRD D7: a negotiating deal becomes active or cancelled; a running one moves between active and in review. */
 class DealStateMachineTest {
 
     private static final Instant NOW = Instant.parse("2027-03-12T09:00:00Z");
     private static final Map<DealState, Set<DealState>> ALLOWED = Map.of(
             DealState.NEGOTIATING, Set.of(DealState.ACTIVE, DealState.CANCELLED),
-            DealState.ACTIVE, Set.of(),
-            DealState.IN_REVIEW, Set.of(),
+            DealState.ACTIVE, Set.of(DealState.IN_REVIEW),
+            DealState.IN_REVIEW, Set.of(DealState.ACTIVE),
             DealState.COMPLETED, Set.of(),
             DealState.CANCELLED, Set.of(),
             DealState.DISPUTED, Set.of());
@@ -37,7 +37,7 @@ class DealStateMachineTest {
     private final DealStateMachine machine = new DealStateMachine(audit, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
-    @DisplayName("FR-19, PRD D7: every pair of states is allowed or refused: only negotiating to active and negotiating to cancelled pass")
+    @DisplayName("FR-19, PRD D7: every pair of states is allowed or refused: negotiating to active or cancelled, and active to in review and back")
     void everyPairOfStates() {
         for (DealState from : DealState.values()) {
             for (DealState to : DealState.values()) {
@@ -73,6 +73,25 @@ class DealStateMachineTest {
         assertThat(deal.getLockedVersion()).isNull();
         assertThat(deal.getStartedAt()).isNull();
         verify(audit).record("deal", deal.getId(), "cancelled", "NEGOTIATING", "CANCELLED");
+    }
+
+    @Test
+    @DisplayName("FR-20, FR-21: a running deal goes in review and back to active, keeping its locked version and start, with an audit row each way")
+    void reviewMovesKeepTheStart() {
+        Deal deal = in(DealState.NEGOTIATING);
+        machine.move(deal, DealState.ACTIVE, "started");
+        Instant started = deal.getStartedAt();
+        deal.newVersion(2);
+
+        machine.move(deal, DealState.IN_REVIEW, "review_started");
+        assertThat(deal.getState()).isEqualTo(DealState.IN_REVIEW);
+        machine.move(deal, DealState.ACTIVE, "review_finished");
+
+        assertThat(deal.getState()).isEqualTo(DealState.ACTIVE);
+        assertThat(deal.getLockedVersion()).isEqualTo(1);
+        assertThat(deal.getStartedAt()).isEqualTo(started);
+        verify(audit).record("deal", deal.getId(), "review_started", "ACTIVE", "IN_REVIEW");
+        verify(audit).record("deal", deal.getId(), "review_finished", "IN_REVIEW", "ACTIVE");
     }
 
     @Test

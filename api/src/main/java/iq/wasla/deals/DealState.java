@@ -15,12 +15,18 @@ public enum DealState {
     DISPUTED;
 
     /**
-     * FR-17, FR-19: a negotiating deal starts when its terms lock, or is cancelled. The moves of
-     * deliverables, payments and disputes arrive with THE-19, THE-20 and THE-23; the database
-     * guard (V017) allows a party the same two moves.
+     * FR-17, FR-19, FR-20, FR-21: a negotiating deal starts when its terms lock, or is cancelled; a
+     * running deal is in review while a deliverable waits for the brand and active otherwise. The
+     * moves of payments and disputes arrive with THE-20 and THE-23; the database guard (V022)
+     * allows a party the same moves.
      */
     public boolean canMoveTo(DealState next) {
-        return this == NEGOTIATING && (next == ACTIVE || next == CANCELLED);
+        return switch (this) {
+            case NEGOTIATING -> next == ACTIVE || next == CANCELLED;
+            case ACTIVE -> next == IN_REVIEW;
+            case IN_REVIEW -> next == ACTIVE;
+            default -> false;
+        };
     }
 
     @JsonValue

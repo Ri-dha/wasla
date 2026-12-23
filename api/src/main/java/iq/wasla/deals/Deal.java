@@ -38,6 +38,9 @@ public class Deal extends BaseEntity {
     @Column(name = "locked_version")
     private Integer lockedVersion;
 
+    @Column(name = "revisions_used", nullable = false)
+    private int revisionsUsed;
+
     @Column(name = "started_at")
     private Instant startedAt;
 
@@ -76,13 +79,17 @@ public class Deal extends BaseEntity {
 
     /** Only {@link DealStateMachine} calls this. */
     void enter(DealState next, Instant now) {
-        state = next;
-        if (next == DealState.ACTIVE) {
+        if (state == DealState.NEGOTIATING && next == DealState.ACTIVE) {
             lockedVersion = currentVersion;
             startedAt = now;
         } else if (next == DealState.CANCELLED) {
             cancelledAt = now;
         }
+        state = next;
+    }
+
+    void useRevision() {
+        revisionsUsed++;
     }
 
     public UUID getCampaignId() {
@@ -107,6 +114,10 @@ public class Deal extends BaseEntity {
 
     public int getCurrentVersion() {
         return currentVersion;
+    }
+
+    public int getRevisionsUsed() {
+        return revisionsUsed;
     }
 
     public Integer getLockedVersion() {
