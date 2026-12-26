@@ -47,6 +47,7 @@ import type {
   FileRef,
   Locale,
   Message,
+  MessagePage,
   MyApplications,
   Notification,
   NotificationPrefs,
@@ -255,10 +256,16 @@ export interface DataSource {
   };
 
   messages: {
-    /** The deal's thread, oldest first, system lines included. */
-    list(dealId: string): Promise<Message[]>;
-    /** Sends a message; attachments up to 10 MB each. */
+    /**
+     * A page of the deal's thread, oldest first, system lines included: the newest messages, or
+     * those before the message `before`; 50 unless `limit` says otherwise (100 at most). Reading
+     * marks the thread read for the viewer.
+     */
+    list(dealId: string, query?: { before?: string; limit?: number }): Promise<MessagePage>;
+    /** Sends a message of up to 2,000 characters with up to 5 attachments (JPG, PNG or PDF, 10 MB each); it needs text or a file. */
     send(dealId: string, input: { body: string; attachments?: FileRef[] }): Promise<Message>;
+    /** Messages the signed-in user has not read, across their deals. */
+    unreadTotal(): Promise<number>;
   };
 
   notifications: {

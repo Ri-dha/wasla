@@ -126,6 +126,7 @@
     "findCreators": "Find creators",
     "applications": "Applications",
     "deals": "Deals",
+    "dealsUnread": "Deals ({count} unread messages)",
     "payments": "Payments",
     "reports": "Reports",
     "profile": "Profile",

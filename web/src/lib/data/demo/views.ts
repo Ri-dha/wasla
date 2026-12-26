@@ -29,7 +29,7 @@ import type {
   TranslatedText,
   Translations,
 } from "../types";
-import { DEMO_TODAY, addDays, dayOf, daysBetween, monthOf } from "./clock";
+import { DEMO_NOW, DEMO_TODAY, addDays, dayOf, daysBetween, monthOf } from "./clock";
 import type { DemoDb } from "./db";
 
 export const STALE_AFTER_DAYS = 7;
@@ -370,7 +370,14 @@ export function deliverableView(deliverable: Deliverable, deal: Deal, viewer: Pa
   };
 }
 
-export function dealSummary(db: DemoDb, deal: Deal, viewer: Party): DealSummary {
+/** What `userId` has not read of the deal's thread: everything after their mark that they did not write. */
+export function unreadMessages(db: DemoDb, dealId: string, userId: string): number {
+  const mark = db.messageReads.find((r) => r.dealId === dealId && r.userId === userId)?.at ?? DEMO_NOW;
+  return db.messages.filter((m) => m.dealId === dealId && m.createdAt > mark && (m.kind === "system" || m.authorUserId !== userId)).length;
+}
+
+/** `readerId` is the party whose unread count the row carries; without one (an admin) it is 0. */
+export function dealSummary(db: DemoDb, deal: Deal, viewer: Party, readerId?: string): DealSummary {
   const campaign = db.campaigns.find((c) => c.id === deal.campaignId)!;
   const deliverables = db.deliverables.filter((d) => d.dealId === deal.id);
   return {
@@ -381,6 +388,7 @@ export function dealSummary(db: DemoDb, deal: Deal, viewer: Party): DealSummary 
     deliverablesApproved: deliverables.filter((d) => d.state === "approved").length,
     deliverablesTotal: deliverables.length,
     nextStep: nextStep(db, deal, viewer),
+    unreadMessages: readerId ? unreadMessages(db, deal.id, readerId) : 0,
   };
 }
 

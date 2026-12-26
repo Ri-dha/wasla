@@ -468,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/deals/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/deals/{id}/cancel": {
         parameters: {
             query?: never;
@@ -772,6 +788,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/unread-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["unread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/saved-creators": {
         parameters: {
             query?: never;
@@ -779,7 +811,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -795,7 +827,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -827,7 +859,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -843,7 +875,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -859,7 +891,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -987,7 +1019,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1403,6 +1435,8 @@ export interface components {
             deliverablesTotal?: number;
             /** @enum {string} */
             nextStep?: "review_terms" | "waiting_for_other_side" | "review_deliverable" | "submit_deliverable" | "waiting_for_creator" | "payment_overdue" | "mark_payment" | "confirm_payment" | "waiting_for_payment" | "paid_and_confirmed" | "with_admin" | "cancelled";
+            /** Format: int32 */
+            unreadMessages?: number;
             /** @enum {string} */
             viewerParty?: "brand" | "creator";
             terms?: components["schemas"]["TermsView"];
@@ -1417,6 +1451,7 @@ export interface components {
             editTerms?: boolean;
             acceptTerms?: boolean;
             cancel?: boolean;
+            sendMessage?: boolean;
         };
         DealView: {
             /** Format: uuid */
@@ -1473,6 +1508,34 @@ export interface components {
             outstanding?: number;
             /** Format: int32 */
             outstandingCount?: number;
+        };
+        SendRequest: {
+            body?: string;
+            attachmentFileIds?: string[];
+        };
+        MessageView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            dealId?: string;
+            /** @enum {string} */
+            kind?: "user" | "system";
+            /** Format: uuid */
+            authorUserId?: string;
+            /** @enum {string} */
+            authorParty?: "brand" | "creator";
+            authorName?: string;
+            body?: string;
+            attachments?: components["schemas"]["FileView"][];
+            /** Format: date-time */
+            createdAt?: string;
+            system?: components["schemas"]["SystemLineView"];
+        };
+        SystemLineView: {
+            event?: string;
+            params?: {
+                [key: string]: unknown;
+            };
         };
         ApplyRequest: {
             pitch?: string;
@@ -1566,6 +1629,10 @@ export interface components {
             languages?: components["schemas"]["ReferenceItem"][];
             countries?: components["schemas"]["ReferenceItem"][];
         };
+        UnreadView: {
+            /** Format: int64 */
+            total?: number;
+        };
         CreatorCardView: {
             /** Format: uuid */
             id?: string;
@@ -1629,6 +1696,8 @@ export interface components {
             deliverablesTotal?: number;
             /** @enum {string} */
             nextStep?: "review_terms" | "waiting_for_other_side" | "review_deliverable" | "submit_deliverable" | "waiting_for_creator" | "payment_overdue" | "mark_payment" | "confirm_payment" | "waiting_for_payment" | "paid_and_confirmed" | "with_admin" | "cancelled";
+            /** Format: int32 */
+            unreadMessages?: number;
         };
         DealTabCounts: {
             /** Format: int64 */
@@ -1737,6 +1806,10 @@ export interface components {
             invitations?: components["schemas"]["MyApplicationRow"][];
             rows?: components["schemas"]["MyApplicationRow"][];
             counts?: components["schemas"]["Counts"];
+        };
+        MessagePageView: {
+            messages?: components["schemas"]["MessageView"][];
+            hasMore?: boolean;
         };
         CreatorSearchView: {
             items?: components["schemas"]["CreatorCardView"][];
@@ -2707,6 +2780,57 @@ export interface operations {
             };
         };
     };
+    list_2: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MessagePageView"];
+                };
+            };
+        };
+    };
+    send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SendRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MessageView"];
+                };
+            };
+        };
+    };
     cancel: {
         parameters: {
             query?: never;
@@ -3133,7 +3257,27 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    unread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UnreadView"];
+                };
+            };
+        };
+    };
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3153,7 +3297,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: {
                 state?: "pending" | "marked_paid" | "confirmed" | "overdue";
@@ -3197,7 +3341,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 tab?: "all" | "negotiating" | "active" | "in_review" | "completed" | "cancelled_or_disputed";
@@ -3219,7 +3363,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: {
                 tab?: "applicants" | "shortlist" | "invited" | "rejected";
@@ -3247,7 +3391,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3435,7 +3579,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: {
                 text?: string;

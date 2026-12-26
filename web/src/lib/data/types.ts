@@ -775,6 +775,8 @@ export interface DealSummary {
   deliverablesTotal: number;
   /** What the viewer (or, for an admin, the brand) should do next. */
   nextStep: DealNextStep;
+  /** Messages and system lines of the deal's thread the viewer has not read, their own left out; 0 for an admin. */
+  unreadMessages: number;
 }
 
 export type DealTab = "all" | "negotiating" | "active" | "in_review" | "completed" | "cancelled_or_disputed";
@@ -830,7 +832,10 @@ export type SystemEvent =
   | "deliverable_approved"
   | "changes_requested"
   | "payment_marked_paid"
+  | "payment_unmarked"
+  | "payment_not_received"
   | "payment_confirmed"
+  | "payment_auto_confirmed"
   | "deal_completed"
   | "deal_cancelled"
   | "dispute_raised"
@@ -851,10 +856,20 @@ export interface Message {
   createdAt: string;
   system: {
     event: SystemEvent;
-    /** e.g. { version: 3, actor: "Ali Eats", title: "1 reel, 30 to 45 seconds", amount: 750000 } */
+    /**
+     * e.g. { version: 3, actor: "Ali Eats", title: "1 reel, 30 to 45 seconds", amount: 750000 }.
+     * The opening line (`deal_created`) has `source` ("application" or "invitation"), the creator
+     * as `actor`, the price as `amount` and, from an application, the creator's `pitch`.
+     */
     params: Record<string, string | number>;
   } | null;
   i18n?: Translations<"body">;
+}
+
+/** A page of a thread, oldest first. `hasMore`: there are older messages before the first one. */
+export interface MessagePage {
+  messages: Message[];
+  hasMore: boolean;
 }
 
 // ---------------------------------------------------------------- notifications

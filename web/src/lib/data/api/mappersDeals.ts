@@ -1,5 +1,5 @@
 import type { components } from "@/lib/api/schema";
-import type { ContractTerms, Deal, DealDetail, DealList, DealDeliverable, DealPayment, DealSummary, PaymentList, PaymentState, PaymentTotals, TermsChange, TermsInput } from "../types";
+import type { ContractTerms, Deal, DealDetail, DealList, DealDeliverable, DealPayment, DealSummary, Message, MessagePage, PaymentList, PaymentState, PaymentTotals, SystemEvent, TermsChange, TermsInput } from "../types";
 import { toFileRef } from "./mappers";
 import { toBrandRef } from "./mappersBrand";
 import { toCreatorRef } from "./mappersCampaigns";
@@ -140,6 +140,7 @@ function toDealSummary(view: Schemas["DealSummaryView"] | Schemas["DealDetailVie
     deliverablesApproved: view.deliverablesApproved ?? 0,
     deliverablesTotal: view.deliverablesTotal ?? 0,
     nextStep: view.nextStep ?? "waiting_for_other_side",
+    unreadMessages: view.unreadMessages ?? 0,
   };
 }
 
@@ -188,11 +189,34 @@ export function toDealDetail(view: Schemas["DealDetailView"], versions: Schemas[
       editTerms: can.editTerms ?? false,
       acceptTerms: can.acceptTerms ?? false,
       cancel: can.cancel ?? false,
-      // Disputes (THE-23) and messages (THE-21) are not built yet.
+      // Disputes are not built yet (THE-23).
       raiseDispute: false,
-      sendMessage: false,
+      sendMessage: can.sendMessage ?? false,
     },
     // The audit trail is read by admins only (THE-23).
     history: [],
   };
+}
+
+export function toMessage(view: Schemas["MessageView"]): Message {
+  const params: Record<string, string | number> = {};
+  for (const [name, value] of Object.entries(view.system?.params ?? {})) {
+    if (typeof value === "string" || typeof value === "number") params[name] = value;
+  }
+  return {
+    id: view.id ?? "",
+    dealId: view.dealId ?? "",
+    kind: view.kind ?? "user",
+    authorUserId: view.authorUserId ?? null,
+    authorParty: view.authorParty ?? null,
+    authorName: view.authorName ?? "",
+    body: view.body ?? "",
+    attachments: (view.attachments ?? []).map(toFileRef),
+    createdAt: view.createdAt ?? "",
+    system: view.system ? { event: (view.system.event ?? "deal_created") as SystemEvent, params } : null,
+  };
+}
+
+export function toMessagePage(view: Schemas["MessagePageView"]): MessagePage {
+  return { messages: (view.messages ?? []).map(toMessage), hasMore: view.hasMore ?? false };
 }

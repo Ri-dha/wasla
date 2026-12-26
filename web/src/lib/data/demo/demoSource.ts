@@ -51,6 +51,7 @@ import {
   creatorRef,
   currentTerms,
   dealSummary,
+  unreadMessages,
   deliverableView,
   paginate,
   dealPayment,
@@ -64,6 +65,9 @@ import {
 } from "./views";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
+/** FR-23: the two sides write while the deal is negotiating, active or in review. */
+const THREAD_OPEN: DealState[] = ["negotiating", "active", "in_review"];
+const ATTACHMENT_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 const OPEN_DEAL_STATES: DealState[] = ["negotiating", "active", "in_review", "disputed"];
 
 /** Each async method of the interface, as a plain function; `createDemoSource` adds the waiting. */
@@ -280,7 +284,8 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
     });
     application.dealId = deal.id;
     audit(deal, "deal", deal.id, null, "negotiating", by);
-    systemLine(deal, "deal_created", { version: 1 }, null);
+    const opening = { source: application.origin, actor: creator.displayName, amount: price };
+    systemLine(deal, "deal_created", application.origin === "application" && application.pitch ? { ...opening, pitch: application.pitch } : opening, userOfCreator(creator.id));
     return deal;
   }
 
@@ -292,7 +297,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
     const iAccepted = party === "brand" ? !!terms.acceptedByBrandAt : party === "creator" ? !!terms.acceptedByCreatorAt : false;
     const revisionsLeft = Math.max(terms.revisions - deal.revisionsUsed, 0);
     return {
-      ...dealSummary(db(), deal, party ?? "brand"),
+      ...dealSummary(db(), deal, party ?? "brand", party ? user.id : undefined),
       viewerParty: party,
       terms,
       versions: termsOf(db(), deal.id),
@@ -307,7 +312,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         acceptTerms: !!party && deal.state === "negotiating" && !iAccepted,
         cancel: !!party && deal.state === "negotiating",
         raiseDispute: !!party && ["negotiating", "active", "in_review"].includes(deal.state),
-        sendMessage: !!party && deal.state !== "cancelled",
+        sendMessage: !!party && THREAD_OPEN.includes(deal.state),
       },
       history: db()
         .audit.filter((a) => a.dealId === deal.id)
@@ -1202,7 +1207,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
           t === "all" || (t === "cancelled_or_disputed" ? deal.state === "cancelled" || deal.state === "disputed" : deal.state === t);
         const tabs: DealTab[] = ["all", "negotiating", "active", "in_review", "completed", "cancelled_or_disputed"];
         return {
-          rows: mine.filter((d) => inTab(d, tab)).map((d) => dealSummary(db(), d, partyOf(d, user) ?? "brand")),
+          rows: mine.filter((d) => inTab(d, tab)).map((d) => dealSummary(db(), d, partyOf(d, user) ?? "brand", partyOf(d, user) ? user.id : undefined)),
           counts: Object.fromEntries(tabs.map((t) => [t, mine.filter((d) => inTab(d, t)).length])) as Record<DealTab, number>,
         };
       },
@@ -1474,6 +1479,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         if (payment.state !== "marked_paid") fail("invalid_state", { state: paymentView(payment).state });
         audit(deal, "payment", payment.id, "marked_paid", "pending", user);
         Object.assign(payment, { state: "pending", reference: null, receipt: null, markedPaidAt: null });
+        systemLine(deal, "payment_unmarked", { actor: nameOf(user), amount: payment.amount, sequence: payment.sequence }, user);
         return dealPayment(payment, deal, party);
       },
       reportNotReceived(paymentId, note) {
@@ -1486,6 +1492,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         if (!text || text.length > 500) fail("validation", { field: "note" });
         audit(deal, "payment", payment.id, "marked_paid", "pending", user);
         Object.assign(payment, { state: "pending", reference: null, receipt: null, markedPaidAt: null, notReceivedNote: text });
+        systemLine(deal, "payment_not_received", { actor: nameOf(user), amount: payment.amount, sequence: payment.sequence }, user);
         return dealPayment(payment, deal, party);
       },
       exportCsv(state) {
@@ -1514,17 +1521,38 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
     },
 
     messages: {
-      list(dealId) {
-        const { deal } = readDeal(dealId);
-        return db()
+      list(dealId, query = {}) {
+        const { deal, user, party } = readDeal(dealId);
+        // FR-03: an admin reads a thread only while its deal is disputed.
+        if (!party && deal.state !== "disputed") fail("deal_not_found");
+        const all = db()
           .messages.filter((m) => m.dealId === deal.id)
           .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+        const limit = Math.min(Math.max(query.limit ?? 50, 1), 100);
+        const end = query.before ? all.findIndex((m) => m.id === query.before) : all.length;
+        if (end < 0) fail("validation", { field: "before" });
+        if (party && all.length > 0) {
+          const read = db().messageReads.find((r) => r.dealId === deal.id && r.userId === user.id);
+          const at = all[all.length - 1].createdAt;
+          if (read) read.at = at > read.at ? at : read.at;
+          else db().messageReads.push({ dealId: deal.id, userId: user.id, at });
+        }
+        return { messages: all.slice(Math.max(end - limit, 0), end), hasMore: end > limit };
+      },
+      unreadTotal() {
+        const user = me();
+        return db()
+          .deals.filter((deal) => partyOf(deal, user) !== null)
+          .reduce((total, deal) => total + unreadMessages(db(), deal.id, user.id), 0);
       },
       send(dealId, input) {
         const { deal, user, party } = actOnDeal(dealId);
-        if (deal.state === "cancelled") fail("invalid_state", { state: deal.state });
+        if (!THREAD_OPEN.includes(deal.state)) fail("invalid_state", { state: deal.state });
         const attachments = input.attachments ?? [];
         if (!input.body.trim() && attachments.length === 0) fail("validation", { field: "body" });
+        if (input.body.trim().length > 2000) fail("validation", { field: "body" });
+        if (attachments.length > 5) fail("validation", { field: "attachmentFileIds" });
+        if (attachments.some((file) => !ATTACHMENT_TYPES.includes(file.contentType))) fail("file_type_not_allowed");
         // FR-23: attachments up to 10 MB each.
         if (attachments.some((file) => file.size > MAX_FILE_BYTES)) fail("file_too_large", { maxBytes: MAX_FILE_BYTES });
         const message = {

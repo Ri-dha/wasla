@@ -778,7 +778,10 @@ export function seedDeals(applications: Application[], brands: BrandProfile[], c
         lockedAt,
         changes: previous ? diffTerms(previous, input) : [],
       });
-      if (version === 1) system(v.at, "deal_created", { version: 1 }, null);
+      if (version === 1) {
+        const opening = { source: application.origin, actor: names.creator, amount: application.proposedPrice ?? input.price };
+        system(v.at, "deal_created", application.origin === "application" && application.pitch ? { ...opening, pitch: application.pitch } : opening, "creator");
+      }
       else system(v.at, "terms_edited", { version, actor: names[v.by] }, v.by === "system" ? null : v.by);
       audit("terms", `${seed.id}-v${version}`, version === 1 ? null : `v${version - 1}`, `v${version}`, v.by === "system" ? null : v.by, v.at);
       if (lockedAt) {

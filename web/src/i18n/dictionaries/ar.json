@@ -126,6 +126,7 @@
     "findCreators": "ابحث عن صنّاع محتوى",
     "applications": "طلباتي",
     "deals": "الصفقات",
+    "dealsUnread": "الصفقات ({count} رسائل غير مقروءة)",
     "payments": "المدفوعات",
     "reports": "التقارير",
     "profile": "ملفي",

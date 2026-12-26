@@ -430,7 +430,7 @@ describe("deal terms", () => {
     // Locked terms cannot be edited or cancelled away.
     expect(await codeOf(ds.deals.editTerms(deal.deal.id, deal.terms))).toBe("invalid_state");
     expect(await codeOf(ds.deals.cancel(deal.deal.id))).toBe("invalid_state");
-    const lines = await ds.messages.list(deal.deal.id);
+    const lines = (await ds.messages.list(deal.deal.id)).messages;
     expect(lines.some((m) => m.system?.event === "terms_locked")).toBe(true);
   });
 
@@ -640,6 +640,117 @@ describe("a deal completes", () => {
     await ds.session.signInAs("u-lana-beauty");
     await ds.payments.confirm("deal-eid-lana-p2");
     expect(eid()).toBe("completed");
+  });
+});
+
+describe("a deal's thread (THE-21, FR-23)", () => {
+  it("opens with the creator's pitch and price, or with the accepted invitation", async () => {
+    const { ds, as, store } = setup();
+    await as("ali");
+    const { messages } = await ds.messages.list("deal-ramadan-ali", { limit: 100 });
+    const application = store.db.applications.find((a) => a.id === store.db.deals.find((d) => d.id === "deal-ramadan-ali")!.applicationId)!;
+    expect(messages[0].system).toEqual({
+      event: "deal_created",
+      params: { source: application.origin, actor: "Ali Eats", amount: application.proposedPrice, ...(application.origin === "application" ? { pitch: application.pitch } : {}) },
+    });
+    for (const deal of store.db.deals) {
+      const opening = store.db.messages.filter((m) => m.dealId === deal.id && m.system?.event === "deal_created");
+      expect(opening).toHaveLength(1);
+      const from = store.db.applications.find((a) => a.id === deal.applicationId)!;
+      expect(opening[0].system!.params.source).toBe(from.origin);
+      expect("pitch" in opening[0].system!.params).toBe(from.origin === "application" && from.pitch !== "");
+    }
+  });
+
+  it("is read in pages that go backwards from the newest, oldest first", async () => {
+    const { ds, as } = setup();
+    await as("ali");
+    const all = (await ds.messages.list("deal-ramadan-ali", { limit: 100 })).messages;
+    expect(all.length).toBeGreaterThan(4);
+    const newest = await ds.messages.list("deal-ramadan-ali", { limit: 2 });
+    expect(newest).toEqual({ messages: all.slice(-2), hasMore: true });
+    const earlier = await ds.messages.list("deal-ramadan-ali", { limit: 2, before: newest.messages[0].id });
+    expect(earlier.messages).toEqual(all.slice(-4, -2));
+    expect((await ds.messages.list("deal-ramadan-ali", { before: all[1].id })).hasMore).toBe(false);
+    expect(await codeOf(ds.messages.list("deal-ramadan-ali", { before: "msg-nowhere" }))).toBe("validation");
+  });
+
+  it("counts what the other side wrote and every system line as unread, until the thread is read", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    expect(await ds.messages.unreadTotal()).toBe(0);
+    await ds.messages.send("deal-ramadan-ali", { body: "Mine does not count for me" });
+    expect((await ds.deals.get("deal-ramadan-ali")).unreadMessages).toBe(0);
+
+    await as("ali");
+    expect((await ds.deals.get("deal-ramadan-ali")).unreadMessages).toBe(1);
+    expect((await ds.deals.list()).rows.find((row) => row.deal.id === "deal-ramadan-ali")!.unreadMessages).toBe(1);
+    expect(await ds.messages.unreadTotal()).toBe(1);
+    await ds.messages.send("deal-ramadan-ali", { body: "Thanks" });
+    await ds.messages.send("deal-sufra-ali", { body: "Hello Sufra" });
+    await ds.messages.list("deal-ramadan-ali");
+    expect(await ds.messages.unreadTotal()).toBe(0);
+
+    await as("sara");
+    expect(await ds.messages.unreadTotal()).toBe(1);
+    await as("admin");
+    expect(await ds.messages.unreadTotal()).toBe(0);
+    expect((await ds.deals.list()).rows.every((row) => row.unreadMessages === 0)).toBe(true);
+  });
+
+  it("a system line counts for both sides, the one who caused it included", async () => {
+    const { ds, as } = setup();
+    await as("sara");
+    const { terms } = await ds.deals.get("deal-summer-hawre");
+    await ds.deals.editTerms("deal-summer-hawre", { ...terms, revisions: terms.revisions + 1 });
+    expect((await ds.deals.get("deal-summer-hawre")).unreadMessages).toBe(1);
+    await as("u-hawre-kitchen");
+    expect((await ds.deals.get("deal-summer-hawre")).unreadMessages).toBe(1);
+  });
+
+  it("is written in only while the deal is negotiating, active or in review, with up to 5 JPG, PNG or PDF files and 2,000 characters", async () => {
+    const { ds, as, store } = setup();
+    await as("ali");
+    const file = (name: string, contentType = "image/png") => ({ id: name, name, contentType, size: 1000, url: "/x" });
+    expect(await codeOf(ds.messages.send("deal-ramadan-ali", { body: "" }))).toBe("validation");
+    expect(await codeOf(ds.messages.send("deal-ramadan-ali", { body: "x".repeat(2001) }))).toBe("validation");
+    expect(await codeOf(ds.messages.send("deal-ramadan-ali", { body: "Six", attachments: [1, 2, 3, 4, 5, 6].map((n) => file(`f-${n}`)) }))).toBe("validation");
+    expect(await codeOf(ds.messages.send("deal-ramadan-ali", { body: "A clip", attachments: [file("clip.mp4", "video/mp4")] }))).toBe("file_type_not_allowed");
+    const sent = await ds.messages.send("deal-ramadan-ali", { body: "", attachments: [file("brief.pdf", "application/pdf")] });
+    expect(sent.attachments).toHaveLength(1);
+
+    expect((await ds.deals.get("deal-winter-ali")).can.sendMessage).toBe(false);
+    expect(await codeOf(ds.messages.send("deal-winter-ali", { body: "After the end" }))).toBe("invalid_state");
+    for (const state of ["cancelled", "disputed"] as const) {
+      store.db.deals.find((d) => d.id === "deal-ramadan-ali")!.state = state;
+      expect((await ds.deals.get("deal-ramadan-ali")).can.sendMessage).toBe(false);
+      expect(await codeOf(ds.messages.send("deal-ramadan-ali", { body: "Too late" }))).toBe("invalid_state");
+      expect((await ds.messages.list("deal-ramadan-ali")).messages.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("gets a line when a payment is taken back or reported as not received", async () => {
+    const { ds, as, store } = setup();
+    const pending = store.db.payments.find((p) => p.dealId === "deal-ramadan-ali" && p.state === "pending")!;
+    const events = () => store.db.messages.filter((m) => m.dealId === "deal-ramadan-ali" && m.kind === "system").map((m) => m.system!.event).slice(-2);
+    await as("sara");
+    await ds.payments.markPaid(pending.id);
+    await ds.payments.unmark(pending.id);
+    expect(events()).toEqual(["payment_marked_paid", "payment_unmarked"]);
+    await ds.payments.markPaid(pending.id);
+    await as("ali");
+    await ds.payments.reportNotReceived(pending.id, "Nothing arrived");
+    expect(events()).toEqual(["payment_marked_paid", "payment_not_received"]);
+    expect(store.db.messages.at(-1)!.system!.params).toEqual({ actor: "Ali Eats", amount: pending.amount, sequence: pending.sequence });
+  });
+
+  it("is read by an admin only while the deal is disputed (FR-03)", async () => {
+    const { ds, as, store } = setup();
+    await as("admin");
+    expect(await codeOf(ds.messages.list("deal-ramadan-ali"))).toBe("deal_not_found");
+    store.db.deals.find((d) => d.id === "deal-ramadan-ali")!.state = "disputed";
+    expect((await ds.messages.list("deal-ramadan-ali")).messages.length).toBeGreaterThan(0);
+    expect(await codeOf(ds.messages.send("deal-ramadan-ali", { body: "From the admin" }))).toBe("not_allowed");
   });
 });
 
