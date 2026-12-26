@@ -1,9 +1,9 @@
 ---
 title: "THE-22 Notifications: in-app and email"
 description: "Each side hears about what happens to their applications and deals, in the bell and by email, and chooses which emails to get"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-22
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/65
 ---
 # THE-22 Notifications: in-app and email
 
@@ -65,3 +65,11 @@ None open. Answered by Ridha on 2026-12-26:
 The grouped application email and the two reminders run from one job that wakes every 15 minutes (ShedLock, tested with a fixed clock); each reminder is sent once and recorded so a restart cannot send it twice.
 
 ## Built
+Merged into `dev` in pull request 65 (N-01 to N-05, N-09, PY-03).
+
+- Migrations: `V028` notifications, `V029` the triggers that write a notice in the same transaction as each event, `V030` notification prefs, `V031` the marks the reminder job keeps on payments and campaigns.
+- As briefed, with these differences: prefs are per topic (applications, terms, deliverables, payments, messages), matching the five switches on the page, not per kind; when one side's acceptance locks the terms the other side gets "terms locked" and no separate "terms accepted"; account approved and rejected are emailed by the existing account mailer, so their notices carry no second email; five kinds were added (payment taken back, not received, confirmed automatically, due soon, confirm soon).
+- Emails are sent after the request that caused the notice, by a wake-up on the mail executor; notices written by jobs are emailed at the next reminder run, up to 15 minutes later. An ordinary email is retried after 5 minutes, three times at most. A grouped or held application email is marked sent before sending, so it goes out at most once.
+- Settings: `wasla.jobs.notification-reminders.cron` (every 15 minutes), `wasla.notifications.email-enabled`, `application-email-window` (1 hour), `due-reminder-days` (3), `confirm-reminder-days` (3), `email-retry-after`, `email-max-attempts`.
+- Checked end to end against the API in Compose on 2026-12-26, with the job run every minute and the windows shortened for the test: the notice and its recipient for every event from sign-up to a completed deal, and none for the person who acted; read one, read all, someone else's refused; one notice and one email for three messages and a new one after the thread was read; the first application emailed at once and the next two as one grouped email; a topic turned off keeping the notice and sending no email; the due and confirm reminders once each; the overdue notice once to each side and none for a payment already marked paid (due dates moved by hand with the guard off); no payment reference in any email.
+- Left open: an admin gets one email per sign-up, ungrouped; emails follow the language chosen at sign-up until Settings can save a language (N-08); Compose passes none of the new settings through; the email link was not followed in a browser; Kurdish and phone width were not viewed; the Arabic and Kurdish texts need a native review.
