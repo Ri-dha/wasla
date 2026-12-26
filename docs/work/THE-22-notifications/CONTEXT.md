@@ -29,7 +29,7 @@ The plan's phase 12 is too large for one slice. This brief takes notifications. 
      - a new message (the other side)
      - account approved, account rejected (the user); an account to review (admins)
   3. N-03 `notification_prefs` with RLS, and an email for each event in the recipient's language, unless they turned that kind off
-  4. PY-03 a daily job that sends the overdue notice the day after a payment's due date, once per payment
+  4. PY-03 the overdue notice the day after a payment's due date, once per payment; a reminder to the brand three days before the due date; a reminder to the creator three days before a marked payment confirms itself; the grouped application email
   5. N-04 list, unread count, mark one read, mark all read
   6. N-05 the Notifications page and the bell with its count; N-09 the email toggles in Settings
 - A notification links to the page where the thing can be acted on.
@@ -39,7 +39,7 @@ The plan's phase 12 is too large for one slice. This brief takes notifications. 
 - Out: dashboards and the other Settings sections (next slice); push notifications; SMS and WhatsApp; a weekly summary email; notices for disputes (THE-23) and stale stats (THE-24 to THE-28).
 
 ## Changes
-- Data: two migrations, the next free numbers. `notifications` (user, kind, parameters as JSON, links to the campaign, application, deal or payment, read at, created at) and `notification_prefs` (user, kind, email on or off; no row means on). RLS in each table's own migration: own rows only; only system code writes notifications.
+- Data: two migrations, the next free numbers. `notifications` (user, kind, parameters as JSON, links to the campaign, application, deal or payment, read at, created at) and `notification_prefs` (user, kind, email on or off; no row means on). What a reminder or a grouped email has already sent is recorded on the rows it concerns. RLS in each table's own migration: own rows only; only system code writes notifications.
 - API:
   - `GET /api/v1/me/notifications?page=` newest first; `GET /api/v1/me/notifications/unread-count`; `POST /api/v1/me/notifications/{id}/read`; `POST /api/v1/me/notifications/read-all`.
   - `GET` and `PUT /api/v1/me/notification-prefs`.
@@ -50,14 +50,18 @@ The plan's phase 12 is too large for one slice. This brief takes notifications. 
 - RLS: a user reads and marks only their own notifications and prefs; a user cannot write a notification.
 - `NotificationEventsIT`: one test per event above: the right recipient, kind, parameters and link, and nothing for the person who did it.
 - `NotificationEmailIT`: an email per kind in each language; a kind turned off sends no email and still writes the in-app notice; account emails ignore prefs; a failing mail sender does not fail the action.
-- `PaymentOverdueJobIT`: with a fixed clock, the notice on the day after the due date, once, to both sides, and none for a payment already marked paid.
+- `ReminderJobIT`: with a fixed clock: the overdue notice on the day after the due date, once, to both sides, none for a payment already marked paid; the due reminder three days before, once, to the brand only; the confirm reminder three days before, once, none after the creator confirmed or reported; the grouped application email with the right count, and a single application sending only the immediate one.
+- `MessageEmailIT`: the first unread message emails, the next ones do not, and after the thread is opened the next message emails again.
 - `NotificationApiIT`: the list, paging, unread count, mark one and mark all.
 - Web: mocked-fetch tests per method; by hand in API mode: a creator applies and the brand's bell shows it without reloading, the notice opens the applicants page, the email appears in the API log in the brand's language, and turning the kind off stops the email and keeps the notice.
 
 ## Open questions
-- Should a new message in a deal thread send an email?
-- A popular campaign can get many applications in a day. How should the brand be emailed about them?
-- Besides the overdue notice, should a brand be reminded before a payment falls due?
-- A payment marked paid confirms itself after 14 days. Should the creator be reminded before that happens?
+None open. Answered by Ridha on 2026-12-26:
+- A new message emails the other side only when it is the first unread message in that thread; further messages send nothing until the person has opened the thread. Each message still shows in the bell as one notice per thread, updated in place.
+- The first application to a campaign emails the brand at once. Further applications to that campaign within the hour are collected and sent as one "N new applications" email when the hour ends. Each application always has its own in-app notice.
+- The brand is reminded once, three days before a payment's due date, if it is not yet marked paid. The overdue notice the day after the due date stays.
+- When a payment is marked paid the creator's notice states the date it will confirm itself, and the creator is reminded once three days before that date if they have neither confirmed it nor reported it.
+
+The grouped application email and the two reminders run from one job that wakes every 15 minutes (ShedLock, tested with a fixed clock); each reminder is sent once and recorded so a restart cannot send it twice.
 
 ## Built
