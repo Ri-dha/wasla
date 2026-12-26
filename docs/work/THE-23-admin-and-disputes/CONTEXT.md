@@ -23,16 +23,17 @@ Thirteenth backend slice behind the demo pages: the admin overview and the admin
   5. AD-02 overview page and AD-05 deals and disputes page in API mode
   6. AD-06 an admin closes any open campaign, with a required note the brand reads
   7. AD-07 the history of one deal, campaign or user: who, from, to, when
-- While a deal is disputed nothing on it moves: no terms, deliverable or payment action, and the clock that confirms a marked payment by itself stops and restarts at settlement.
+- While a deal is disputed nothing on it moves: no terms, deliverable or payment action (messages stay open), and the clock that confirms a marked payment by itself stops and restarts at settlement.
 - A deal can be disputed again after it went back to work; each dispute keeps its own reason, outcome and note.
 - Notices and emails: the other side and every admin when a dispute is raised; both sides when it is settled; the brand when an admin closes its campaign. A line in the deal's thread for each.
 - "Back to work" returns the deal to the state it had before the dispute. "Completed" and "cancelled" are final, and complete the campaign if it was waiting on this deal.
 - Out: the admin editing terms, deliverables or payments; moving money or refunds (the platform holds none); an admin page listing all campaigns (the close action sits on the campaign page an admin already opens); admin reports (THE-39); grouping the admins' sign-up emails.
 
 ## Changes
-- Data: one migration, the next free number. A `deal_disputes` table (deal, raised by, reason, state before, raised at, outcome, note, settled by, settled at) with RLS in the same migration: the two sides and admins read; only system code writes. The dispute columns on `deals` stay as the current one's summary. A closing note on `campaigns`.
+- Data: one migration, the next free number. A `deal_disputes` table (deal, raised by, reason, state before, raised at, outcome, note, settled by, settled at) with RLS in the same migration: the two sides and admins read; only system code writes. The dispute columns on `deals` stay as the current one's summary. A closing note on `campaigns`, and a closed-by-admin mark on `payments`.
 - API:
   - `POST /api/v1/deals/{id}/dispute` with the reason; refused with `invalid_state` outside active and in review.
+  - `POST /api/v1/deals/{id}/dispute/withdraw`, for the side that raised it.
   - `POST /api/v1/admin/deals/{id}/settle` with outcome and note.
   - `GET /api/v1/admin/overview`; `GET /api/v1/admin/deals?state=&disputesOnly=&text=`; `GET /api/v1/admin/deals/{id}`.
   - `POST /api/v1/admin/campaigns/{id}/close` with the note.
@@ -50,10 +51,10 @@ Thirteenth backend slice behind the demo pages: the admin overview and the admin
 - Web: mocked-fetch tests per method; by hand in API mode: a creator raises a dispute, the brand sees the deal frozen, the admin finds it at the top of the list, reads the thread, settles it, and both sides see the outcome and the note.
 
 ## Open questions
-For Ridha:
-1. Can the two sides still write in the deal's thread while it is disputed, so they can explain themselves to the admin? (THE-21 made the thread read-only on a disputed deal.)
-2. Can the person who raised a dispute take it back themselves, returning the deal to where it was, without waiting for the admin?
-3. When the admin settles a dispute as completed or cancelled and a payment is still unpaid or unconfirmed, what happens to that payment?
-4. Should a dispute also be possible on a completed deal for a short time, for example a creator who finds a "confirmed" payment never arrived?
+None open. Answered by Ridha on 2026-12-27:
+- The thread stays open while a deal is disputed: both sides write and attach files, and the admin reads it. This replaces the THE-21 rule for disputed deals. The thread still closes when the deal is completed or cancelled. The admin does not write in the thread; their word is the settlement note.
+- The side that raised a dispute can take it back. The deal returns to the state it had before, and the other side and the admins are told. The other side cannot take it back.
+- When a dispute is settled as completed or cancelled, each payment not yet confirmed is closed as it stands: it keeps its state, shows as closed by the admin, takes no further action and sends no reminder or overdue notice. Totals of money owed leave it out.
+- A dispute is possible only while the deal is active or in review. A completed deal stays final.
 
 ## Built
