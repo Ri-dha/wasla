@@ -83,8 +83,8 @@ class DealService {
     /** Deals and everything their rows show, read inside one transaction as the viewer. */
     private record Loaded(List<Deal> deals, Map<UUID, ContractTerms> current, ContractTerms previous,
             Map<UUID, List<Deliverable>> deliverables, Map<UUID, FileView> files,
-            Map<UUID, List<Payment>> payments, Map<UUID, String> campaignTitles, UUID myBrandProfile,
-            UUID myCreatorProfile, LocalDate today) {
+            Map<UUID, List<Payment>> payments, Map<UUID, Integer> unread, Map<UUID, String> campaignTitles,
+            UUID myBrandProfile, UUID myCreatorProfile, LocalDate today) {
 
         Party party(Deal deal) {
             return deal.getBrandProfileId().equals(myBrandProfile) ? Party.BRAND
@@ -109,6 +109,7 @@ class DealService {
     private final DealStateMachine machine;
     private final AuditLogService audit;
     private final CampaignCompletion campaignCompletion;
+    private final MessageService messages;
     private final int autoConfirmDays;
     private final TransactionTemplate tx;
     private final Clock clock;
@@ -117,9 +118,10 @@ class DealService {
             PaymentRepository payments, CampaignRepository campaigns, BrandProfileRepository brandProfiles,
             CreatorProfileRepository creatorProfiles, BrandProfileService brands, CreatorProfileService creators,
             DealParties parties, FileService files, DealStateMachine machine, AuditLogService audit,
-            CampaignCompletion campaignCompletion, @Value("${wasla.payments.auto-confirm-days}") int autoConfirmDays,
-            TransactionTemplate tx, Clock clock) {
+            CampaignCompletion campaignCompletion, MessageService messages,
+            @Value("${wasla.payments.auto-confirm-days}") int autoConfirmDays, TransactionTemplate tx, Clock clock) {
         this.campaignCompletion = campaignCompletion;
+        this.messages = messages;
         this.autoConfirmDays = autoConfirmDays;
         this.parties = parties;
         this.files = files;
@@ -241,6 +243,7 @@ class DealService {
                         : files.views(Stream.concat(work.stream().map(Deliverable::getScreenshotFileId),
                                 instalments.stream().map(Payment::getReceiptFileId)).filter(Objects::nonNull).toList()),
                 instalments.stream().collect(Collectors.groupingBy(Payment::getDealId)),
+                messages.unread(ids, userId),
                 campaigns.findAllById(found.stream().map(Deal::getCampaignId).collect(Collectors.toSet())).stream()
                         .collect(Collectors.toMap(Campaign::getId, Campaign::getTitle)),
                 brandProfiles.findByUserId(userId).map(BrandProfile::getId).orElse(null),
@@ -265,7 +268,8 @@ class DealService {
                 (int) work.stream().filter(deliverable -> deliverable.getState() == DeliverableState.APPROVED).count(),
                 work.size(),
                 NextStep.of(deal, current, work, loaded.payments().getOrDefault(deal.getId(), List.of()),
-                        viewer == null ? Party.BRAND : viewer, loaded.today()));
+                        viewer == null ? Party.BRAND : viewer, loaded.today()),
+                viewer == null ? 0 : loaded.unread().getOrDefault(deal.getId(), 0));
     }
 
     private DealDetailView detail(Loaded loaded) {
@@ -277,7 +281,8 @@ class DealService {
         boolean open = viewer != null && deal.getState() == DealState.NEGOTIATING;
         int revisionsLeft = Math.max(0, current.getRevisions() - deal.getRevisionsUsed());
         return new DealDetailView(summary.deal(), summary.campaign(), summary.brand(), summary.creator(),
-                summary.deliverablesApproved(), summary.deliverablesTotal(), summary.nextStep(), viewer,
+                summary.deliverablesApproved(), summary.deliverablesTotal(), summary.nextStep(),
+                summary.unreadMessages(), viewer,
                 TermsView.of(current, loaded.previous()),
                 loaded.deliverables().getOrDefault(deal.getId(), List.of()).stream()
                         .map(deliverable -> DeliverableView.of(deliverable, deal, viewer, revisionsLeft, loaded.today(),
@@ -289,7 +294,8 @@ class DealService {
                                 payment.getReceiptFileId() == null ? null : loaded.files().get(payment.getReceiptFileId())))
                         .toList(),
                 totals(instalments, current.getPrice(), loaded.today()), revisionsLeft,
-                new DealPermissions(open, open && !current.acceptedBy(viewer), open));
+                new DealPermissions(open, open && !current.acceptedBy(viewer), open,
+                        viewer != null && MessageService.open(deal.getState())));
     }
 
     static PaymentTotalsView totals(List<Payment> payments, long price, LocalDate today) {

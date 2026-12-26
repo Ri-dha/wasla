@@ -1176,6 +1176,89 @@
         }
       }
     },
+    "/api/v1/deals/{id}/messages": {
+      "get": {
+        "tags": [
+          "message-controller"
+        ],
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagePageView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "message-controller"
+        ],
+        "operationId": "send",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/deals/{id}/cancel": {
       "post": {
         "tags": [
@@ -1718,12 +1801,32 @@
         }
       }
     },
+    "/api/v1/me/unread-messages": {
+      "get": {
+        "tags": [
+          "message-controller"
+        ],
+        "operationId": "unread",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/saved-creators": {
       "get": {
         "tags": [
           "saved-creator-controller"
         ],
-        "operationId": "list_2",
+        "operationId": "list_3",
         "responses": {
           "200": {
             "description": "OK",
@@ -1746,7 +1849,7 @@
         "tags": [
           "payment-controller"
         ],
-        "operationId": "list_3",
+        "operationId": "list_4",
         "parameters": [
           {
             "name": "state",
@@ -1819,7 +1922,7 @@
         "tags": [
           "deal-controller"
         ],
-        "operationId": "list_4",
+        "operationId": "list_5",
         "parameters": [
           {
             "name": "tab",
@@ -1857,7 +1960,7 @@
         "tags": [
           "application-review-controller"
         ],
-        "operationId": "list_5",
+        "operationId": "list_6",
         "parameters": [
           {
             "name": "id",
@@ -1941,7 +2044,7 @@
         "tags": [
           "my-applications-controller"
         ],
-        "operationId": "list_6",
+        "operationId": "list_7",
         "responses": {
           "200": {
             "description": "OK",
@@ -2308,7 +2411,7 @@
         "tags": [
           "admin-users-controller"
         ],
-        "operationId": "list_7",
+        "operationId": "list_8",
         "parameters": [
           {
             "name": "text",
@@ -3543,6 +3646,10 @@
               "cancelled"
             ]
           },
+          "unreadMessages": {
+            "type": "integer",
+            "format": "int32"
+          },
           "viewerParty": {
             "type": "string",
             "enum": [
@@ -3587,6 +3694,9 @@
             "type": "boolean"
           },
           "cancel": {
+            "type": "boolean"
+          },
+          "sendMessage": {
             "type": "boolean"
           }
         }
@@ -3709,6 +3819,82 @@
           "outstandingCount": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "SendRequest": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "attachmentFileIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MessageView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dealId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "user",
+              "system"
+            ]
+          },
+          "authorUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authorParty": {
+            "type": "string",
+            "enum": [
+              "brand",
+              "creator"
+            ]
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FileView"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "system": {
+            "$ref": "#/components/schemas/SystemLineView"
+          }
+        }
+      },
+      "SystemLineView": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {}
           }
         }
       },
@@ -4030,6 +4216,15 @@
           }
         }
       },
+      "UnreadView": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "CreatorCardView": {
         "type": "object",
         "properties": {
@@ -4232,6 +4427,10 @@
               "with_admin",
               "cancelled"
             ]
+          },
+          "unreadMessages": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -4511,6 +4710,20 @@
           },
           "counts": {
             "$ref": "#/components/schemas/Counts"
+          }
+        }
+      },
+      "MessagePageView": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageView"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
           }
         }
       },

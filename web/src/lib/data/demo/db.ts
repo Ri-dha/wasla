@@ -19,7 +19,7 @@ import type {
 } from "../types";
 
 /** Bump when the shape or the seed changes, so a stale copy in sessionStorage is thrown away. */
-export const DEMO_SCHEMA = 2;
+export const DEMO_SCHEMA = 3;
 
 /** Everything the demo knows, as plain JSON-safe rows. */
 export interface DemoDb {
@@ -44,6 +44,8 @@ export interface DemoDb {
   /** `state` here is never "overdue": that is worked out from the due date when read. */
   payments: Payment[];
   messages: Message[];
+  /** How far each user has read each deal's thread. With no row, the seeded thread counts as read. */
+  messageReads: { dealId: string; userId: string; at: string }[];
   notifications: Notification[];
   audit: AuditEntry[];
   /** A brand's saved shortlist of creators. */

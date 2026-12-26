@@ -14,9 +14,6 @@ export const hasCreatorStats = isDemoMode;
 /** Whether a party can raise a dispute on a deal. Only the demo can until THE-23; without it pages hide the button. */
 export const hasDisputes = isDemoMode;
 
-/** Whether a deal has a message thread. Only the demo has one until THE-21. */
-export const hasMessages = isDemoMode;
-
 /** The data layer every page reads and writes through. */
 export function getDataSource(): DataSource {
   // Written as a comparison with the build-time constant and a `require`, not an import at the

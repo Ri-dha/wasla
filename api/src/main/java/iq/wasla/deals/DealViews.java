@@ -112,10 +112,11 @@ public final class DealViews {
      * A deal as a list row. {@code nextStep} is what the viewer (for an admin, the brand) should do:
      * review_terms, waiting_for_other_side, review_deliverable, submit_deliverable,
      * waiting_for_creator, payment_overdue, mark_payment, confirm_payment, waiting_for_payment,
-     * paid_and_confirmed, with_admin or cancelled.
+     * paid_and_confirmed, with_admin or cancelled. {@code unreadMessages} counts what the viewer has
+     * not read of the deal's thread, leaving out the opening line and what they or their side did; 0 for an admin.
      */
     public record DealSummaryView(DealView deal, CampaignRef campaign, BrandRefView brand, CreatorRefView creator,
-            int deliverablesApproved, int deliverablesTotal, NextStep nextStep) {
+            int deliverablesApproved, int deliverablesTotal, NextStep nextStep, int unreadMessages) {
     }
 
     public record DealTabCounts(long all, long negotiating, long active, long inReview, long completed,
@@ -139,7 +140,7 @@ public final class DealViews {
     }
 
     /** What the viewer may do right now; all false for an admin. */
-    public record DealPermissions(boolean editTerms, boolean acceptTerms, boolean cancel) {
+    public record DealPermissions(boolean editTerms, boolean acceptTerms, boolean cancel, boolean sendMessage) {
     }
 
     /**
@@ -147,7 +148,8 @@ public final class DealViews {
      * {@code deliverables} and {@code payments} are empty until the terms lock.
      */
     public record DealDetailView(DealView deal, CampaignRef campaign, BrandRefView brand, CreatorRefView creator,
-            int deliverablesApproved, int deliverablesTotal, NextStep nextStep, Party viewerParty, TermsView terms,
+            int deliverablesApproved, int deliverablesTotal, NextStep nextStep, int unreadMessages, Party viewerParty,
+            TermsView terms,
             List<DeliverableView> deliverables, List<PaymentView> payments, PaymentTotalsView totals, int revisionsLeft,
             DealPermissions can) {
     }

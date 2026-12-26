@@ -50,7 +50,7 @@ const detail = {
   payments: [],
   totals,
   revisionsLeft: 2,
-  can: { editTerms: true, acceptTerms: true, cancel: true },
+  can: { editTerms: true, acceptTerms: true, cancel: true, sendMessage: true },
 };
 const changes = [
   { field: "price", from: 250_000, to: 300_000 },
@@ -95,7 +95,7 @@ afterEach(() => {
 
 describe("deals.list (THE-18 D-09, PRD D1)", () => {
   it("asks for the tab and reads the rows with both parties, the next step and the counts per tab", async () => {
-    const row = { deal, campaign: { id: "c-1", title: "Eid sweets box" }, brand, creator, deliverablesApproved: 0, deliverablesTotal: 0, nextStep: "review_terms" };
+    const row = { deal, campaign: { id: "c-1", title: "Eid sweets box" }, brand, creator, deliverablesApproved: 0, deliverablesTotal: 0, nextStep: "review_terms", unreadMessages: 3 };
     answer({ "GET /api/v1/me/deals": () => json(200, { rows: [row], counts: { all: 6, negotiating: 1, active: 1, inReview: 1, completed: 1, cancelledOrDisputed: 2 } }) });
     const list = await apiSource.deals.list("negotiating");
     expect(await sentAll()).toEqual([{ method: "GET", path: "/api/v1/me/deals?tab=negotiating", auth: "Bearer token-1", body: null }]);
@@ -129,9 +129,9 @@ describe("deals.get (THE-18 D-10, D-11, FR-03, FR-18)", () => {
     expect(result.history).toEqual([]);
   });
 
-  it("takes what the viewer may do from the API and never offers a dispute or a message (THE-23, THE-21)", async () => {
+  it("takes what the viewer may do from the API, sending a message included, and never offers a dispute (THE-23)", async () => {
     answer({ "GET /api/v1/deals/d-1": () => json(200, detail), "GET /api/v1/deals/d-1/terms": () => json(200, [second, first]) });
-    expect((await apiSource.deals.get("d-1")).can).toEqual({ editTerms: true, acceptTerms: true, cancel: true, raiseDispute: false, sendMessage: false });
+    expect((await apiSource.deals.get("d-1")).can).toEqual({ editTerms: true, acceptTerms: true, cancel: true, raiseDispute: false, sendMessage: true });
   });
 
   it("reads an admin's view with no party, and the deliverables and payments of a started deal", async () => {

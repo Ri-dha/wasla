@@ -107,3 +107,46 @@ export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>
   const clearError = useCallback(() => setError(null), []);
   return { pending, error, run, clearError };
 }
+
+/**
+ * Runs `refresh` every `intervalMs` while the page is visible, and at once when the window regains
+ * focus or the page is shown again. A hidden page does not poll.
+ */
+export function usePolling(refresh: () => void, intervalMs: number, enabled = true): void {
+  const refreshRef = useRef(refresh);
+  useEffect(() => {
+    refreshRef.current = refresh;
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    let timer: number | undefined;
+    let last = 0;
+    const run = () => {
+      // Focus and visibility often change together: one refresh is enough.
+      if (Date.now() - last < 1000) return;
+      last = Date.now();
+      refreshRef.current();
+    };
+    const start = () => {
+      if (timer === undefined) timer = window.setInterval(run, intervalMs);
+    };
+    const stop = () => {
+      window.clearInterval(timer);
+      timer = undefined;
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        run();
+        start();
+      } else stop();
+    };
+    if (document.visibilityState === "visible") start();
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", run);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", run);
+    };
+  }, [intervalMs, enabled]);
+}

@@ -207,6 +207,38 @@ abstract class DealsIntegrationTest extends CampaignsIntegrationTest {
         return mvc.perform(get("/api/v1/files/" + fileId).header(HttpHeaders.AUTHORIZATION, account.auth()));
     }
 
+    /** The deal's thread; {@code query} is name, value, name, value. */
+    ResultActions messages(Account account, String dealId, String... query) throws Exception {
+        var request = get("/api/v1/deals/" + dealId + "/messages").header(HttpHeaders.AUTHORIZATION, account.auth());
+        for (int i = 0; i < query.length; i += 2) {
+            request.param(query[i], query[i + 1]);
+        }
+        return mvc.perform(request);
+    }
+
+    ResultActions send(Account account, String dealId, String body, String... fileIds) throws Exception {
+        String files = java.util.Arrays.stream(fileIds).map(id -> '"' + id + '"').collect(java.util.stream.Collectors.joining(","));
+        return mvc.perform(post("/api/v1/deals/" + dealId + "/messages").header(HttpHeaders.AUTHORIZATION, account.auth())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"body\":%s,\"attachmentFileIds\":[%s]}".formatted(body == null ? null : '"' + body + '"', files)));
+    }
+
+    /** The id of the message the account sent. */
+    String sent(Account account, String dealId, String body, String... fileIds) throws Exception {
+        return JsonPath.read(send(account, dealId, body, fileIds).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+    }
+
+    ResultActions unreadMessages(Account account) throws Exception {
+        return mvc.perform(get("/api/v1/me/unread-messages").header(HttpHeaders.AUTHORIZATION, account.auth()));
+    }
+
+    /** The events of the deal's system lines, oldest first, as {@code account} reads them. */
+    List<String> systemEvents(Account account, String dealId) throws Exception {
+        return JsonPath.read(messages(account, dealId, "limit", "100").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.messages[?(@.kind == 'system')].system.event");
+    }
+
     static void refused(ResultActions result, int status, String code) throws Exception {
         result.andExpect(status().is(status)).andExpect(jsonPath("$.code").value(code));
     }

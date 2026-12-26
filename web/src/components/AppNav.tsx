@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { BellIcon, SignOutIcon } from "@/components/shared/icons";
 import { InitialsAvatar } from "@/components/shared/InitialsAvatar";
-import { useUnreadCount } from "@/components/shell/unread";
+import { useUnreadCount, useUnreadMessages } from "@/components/shell/unread";
 import { buttonVariants } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
@@ -68,6 +68,8 @@ export function AppNav() {
   const hrefs = links.map((link) => link.href(locale));
   const active = activeHref(pathname, hrefs);
   const unread = useUnreadCount(signedIn ? user.id : null, pathname);
+  // An admin is a party of no deal and has no unread messages.
+  const unreadMessages = useUnreadMessages(signedIn && role !== "ADMIN" ? user.id : null, pathname);
   const many = links.length > 4;
 
   // The link row scrolls sideways on narrow screens: keep the current page's link in view.
@@ -109,7 +111,17 @@ export function AppNav() {
                     : "text-base-content/70 hover:bg-base-200 hover:text-base-content",
                 )}
               >
-                {t(link.label)}
+                {link.label === "nav.deals" && unreadMessages > 0 ? (
+                  <>
+                    <span aria-hidden="true">{t(link.label)}</span>
+                    <span className="sr-only">{t("nav.dealsUnread", { count: formatNumber(unreadMessages, locale) })}</span>
+                    <span aria-hidden="true" className="badge badge-primary badge-sm ms-2 tabular-nums">
+                      {unreadMessages > 99 ? `${formatNumber(99, locale)}+` : formatNumber(unreadMessages, locale)}
+                    </span>
+                  </>
+                ) : (
+                  t(link.label)
+                )}
               </Link>
             </li>
           ))}

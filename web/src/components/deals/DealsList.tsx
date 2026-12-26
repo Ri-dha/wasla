@@ -14,7 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { getDataSource, textOf, type DealNextStep, type DealSummary, type DealTab } from "@/lib/data";
-import { useData } from "@/lib/data/hooks";
+import { useData, usePolling } from "@/lib/data/hooks";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { PAYMENT_ANCHOR, SUBMIT_ANCHOR, partyNames, useDealFormat } from "./format";
@@ -32,6 +32,8 @@ const ACTIONS: Partial<Record<DealNextStep, { tab: "terms" | "work"; style: "pri
   payment_overdue: { tab: "work", style: "overdue", anchor: PAYMENT_ANCHOR },
 };
 
+const LIST_REFRESH_MS = 60_000;
+
 /** The signed-in brand's or creator's deals (/deals). */
 export function DealsList() {
   const { t, locale } = useI18n();
@@ -39,7 +41,9 @@ export function DealsList() {
   const ds = getDataSource();
   const format = useDealFormat();
   const [tab, setTab] = useState<DealTab>("all");
-  const { data, loading, error } = useData("deals", () => ds.deals.list(tab), [tab]);
+  const { data, loading, error, reload } = useData("deals", () => ds.deals.list(tab), [tab]);
+  // Unread counts change while the list is open.
+  usePolling(() => void reload(), LIST_REFRESH_MS);
   const isCreator = user?.role === "CREATOR";
 
   const hrefFor = (row: DealSummary, target?: "terms" | "work") => {
@@ -61,6 +65,16 @@ export function DealsList() {
             <Link href={hrefFor(row)} className="inline-flex min-h-9 items-center font-semibold hover:underline">
               {name}
             </Link>
+            {row.unreadMessages > 0 && (
+              <Link
+                href={routes.dealMessages(locale, row.deal.id)}
+                className="badge badge-primary badge-sm tabular-nums"
+                aria-label={t("dealsCommon.unreadMessages", { count: format.count(row.unreadMessages) })}
+                title={t("dealsCommon.unreadMessages", { count: format.count(row.unreadMessages) })}
+              >
+                {format.count(row.unreadMessages)}
+              </Link>
+            )}
           </span>
         );
       },
