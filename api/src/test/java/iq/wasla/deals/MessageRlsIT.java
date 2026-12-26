@@ -30,10 +30,13 @@ class MessageRlsIT extends DealRlsSupport {
             signInAs(reader);
             assertThat(userMessages(deal)).isOne();
         }
-        for (User stranger : new User[] {otherBrand, otherCreator, admin}) {
+        for (User stranger : new User[] {otherBrand, otherCreator}) {
             signInAs(stranger);
             assertThat(count("select count(*) from messages")).isZero();
         }
+        // Other tests leave disputed deals behind, which an admin reads.
+        signInAs(admin);
+        assertThat(count("select count(*) from messages where deal_id = ?", deal)).isZero();
         clearSecurityContext();
         assertThat(count("select count(*) from messages")).isZero();
     }
@@ -179,7 +182,7 @@ class MessageRlsIT extends DealRlsSupport {
         for (User stranger : new User[] {otherBrand, otherCreator, admin}) {
             signInAs(stranger);
             assertThat(readsFile(attachment)).isFalse();
-            assertThat(count("select count(*) from message_attachments")).isZero();
+            assertThat(count("select count(*) from message_attachments where message_id = ?", message)).isZero();
         }
         signInAs(brand);
         assertThat(readsFile(loose)).isFalse();
@@ -218,6 +221,49 @@ class MessageRlsIT extends DealRlsSupport {
             assertThat(update("update deal_read_marks set last_read_at = now() where deal_id = ?", deal)).isZero();
             assertThatThrownBy(() -> update(MARK, deal, outsider.getId())).rootCause().hasMessageContaining("row-level security");
         }
+    }
+
+    @Test
+    @DisplayName("NFR-03, FR-23: a party cannot have a system line written for it: the function that takes an event is closed to it, and the opening line is written once, by the database")
+    void noSystemLineThroughTheFunctions() {
+        UUID deal = lockedDeal();
+        assertThat(systemLines(deal, "deal_created")).isOne();
+
+        for (User user : new User[] {brand, creator, admin, otherBrand}) {
+            signInAs(user);
+            assertThatThrownBy(() -> count("select count(app.write_system_line(?, 'payment_confirmed', 'CREATOR', '{}'::jsonb))", deal))
+                    .rootCause().hasMessageContaining("permission denied");
+        }
+        asOwner("delete from messages where deal_id = '" + deal + "'");
+        for (User party : new User[] {brand, creator}) {
+            signInAs(party);
+            assertThatThrownBy(() -> count("select count(app.write_opening_line(?))", deal))
+                    .rootCause().hasMessageContaining("row-level security");
+        }
+        clearSecurityContext();
+        assertThat(systemLines(deal, "deal_created")).isZero();
+    }
+
+    @Test
+    @DisplayName("FR-23: a line is written by the move itself: a party's own acceptance, as that party; a move the database refuses leaves none")
+    void linesFollowTheMove() {
+        UUID deal = deal();
+        firstTerms(deal);
+        signInAs(brand);
+        update("update contract_terms set accepted_by_brand_at = now() where deal_id = ?", deal);
+        assertThatThrownBy(() -> update("update deals set state = 'COMPLETED', completed_at = now() where id = ?", deal))
+                .rootCause().hasMessageContaining("only the system completes a deal");
+        clearSecurityContext();
+
+        assertThat(systemLines(deal, "deal_completed")).isZero();
+        assertThat(RlsContext.asSystem(tx, () -> jdbc.queryForObject(
+                "select author_party || ' ' || author_user_id from messages where deal_id = ? and system_event = 'terms_accepted'",
+                String.class, deal))).isEqualTo("BRAND " + brand.getId());
+    }
+
+    private Integer systemLines(UUID deal, String event) {
+        return RlsContext.asSystem(tx, () -> jdbc.queryForObject(
+                "select count(*) from messages where deal_id = ? and system_event = ?", Integer.class, deal, event));
     }
 
     @AfterEach

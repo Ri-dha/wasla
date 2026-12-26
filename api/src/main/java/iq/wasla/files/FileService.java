@@ -155,7 +155,7 @@ public class FileService {
         boolean admin = auth != null
                 && auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
         Optional<UUID> user = CurrentUser.find();
-        return admin || user.filter(file.getOwnerId()::equals).isPresent()
+        return (admin && file.getPurpose().openToAdmins()) || user.filter(file.getOwnerId()::equals).isPresent()
                 || user.filter(id -> readRules.stream().anyMatch(rule -> rule.mayRead(file, id))).isPresent();
     }
 
