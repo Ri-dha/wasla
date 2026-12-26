@@ -21,7 +21,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * FR-17: applications accepted before deals existed (THE-16, THE-17) get their deal at start-up.
- * Running it again, or on two instances at once, opens nothing twice.
+ * FR-23: deals opened before threads existed (THE-21) get their opening line, dated when the deal
+ * was created. Running it again, or on two instances at once, opens and writes nothing twice.
  */
 @Component
 class DealBackfill implements ApplicationRunner {
@@ -51,6 +52,20 @@ class DealBackfill implements ApplicationRunner {
         if (opened > 0) {
             log.info("Opened {} deals for applications accepted before deals existed.", opened);
         }
+        int lines = backfillOpeningLines();
+        if (lines > 0) {
+            log.info("Wrote the opening line of {} deals opened before threads existed.", lines);
+        }
+    }
+
+    /** A deal made without terms, which only a test makes, is left alone. */
+    int backfillOpeningLines() {
+        return RlsContext.asSystem(tx, () -> jdbc.queryForObject("""
+                select count(*) from (
+                    select app.write_opening_line(d.id) from deals d
+                    where not exists (select 1 from messages m where m.deal_id = d.id and m.system_event = 'deal_created')
+                      and exists (select 1 from contract_terms t where t.deal_id = d.id and t.version = 1)) written
+                """, Integer.class));
     }
 
     int backfill() {
