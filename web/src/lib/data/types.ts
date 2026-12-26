@@ -890,8 +890,13 @@ export type NotificationKind =
   | "deliverable_approved"
   | "changes_requested"
   | "payment_marked_paid"
+  | "payment_unmarked"
+  | "payment_not_received"
   | "payment_confirmed"
+  | "payment_auto_confirmed"
   | "payment_overdue"
+  | "payment_due_soon"
+  | "payment_confirm_soon"
   | "message_received"
   | "deal_completed"
   | "deal_cancelled"
@@ -922,7 +927,7 @@ export interface Notification {
   amount: number | null;
   /** For grouped notices such as "5 new applications". */
   count: number | null;
-  /** Extra text: a deliverable title, a message preview, "version 2", a platform, a due date. */
+  /** Extra text: a deliverable title, a message preview, "version 2", a platform, a due date, the day a marked payment confirms itself. */
   detail: string | null;
   /** Where the notice leads. */
   target:

@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/notification-prefs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["prefs"];
+        put: operations["setPrefs"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/document": {
         parameters: {
             query?: never;
@@ -190,6 +206,38 @@ export interface paths {
         get: operations["list"];
         put?: never;
         post: operations["add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markAllRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -852,7 +900,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/deals": {
+    "/api/v1/me/notifications": {
         parameters: {
             query?: never;
             header?: never;
@@ -868,7 +916,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/campaigns/{id}/applications": {
+    "/api/v1/me/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["unreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/deals": {
         parameters: {
             query?: never;
             header?: never;
@@ -884,7 +948,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/applications": {
+    "/api/v1/me/campaigns/{id}/applications": {
         parameters: {
             query?: never;
             header?: never;
@@ -892,6 +956,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1019,7 +1099,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1070,6 +1150,20 @@ export interface components {
             price?: number;
             /** Format: int32 */
             quantity?: number;
+        };
+        PrefsRequest: {
+            applications?: boolean;
+            terms?: boolean;
+            deliverables?: boolean;
+            payments?: boolean;
+            messages?: boolean;
+        };
+        PrefsView: {
+            applications?: boolean;
+            terms?: boolean;
+            deliverables?: boolean;
+            payments?: boolean;
+            messages?: boolean;
         };
         DocumentView: {
             /** Format: uuid */
@@ -1681,6 +1775,58 @@ export interface components {
             /** Format: int64 */
             daysOverdue?: number;
         };
+        NotificationPage: {
+            items?: components["schemas"]["NotificationView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            pageCount?: number;
+            /** Format: int64 */
+            unread?: number;
+        };
+        NotificationView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            userId?: string;
+            kind?: string;
+            topic?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            readAt?: string;
+            actorName?: string;
+            /** Format: uuid */
+            campaignId?: string;
+            campaignTitle?: string;
+            /** Format: uuid */
+            dealId?: string;
+            /** Format: uuid */
+            applicationId?: string;
+            /** Format: uuid */
+            paymentId?: string;
+            /** Format: uuid */
+            deliverableId?: string;
+            /** Format: int64 */
+            amount?: number;
+            /** Format: int32 */
+            count?: number;
+            detail?: string;
+            target?: components["schemas"]["TargetView"];
+        };
+        TargetView: {
+            type?: string;
+            id?: string;
+            tab?: string;
+        };
+        UnreadCountView: {
+            /** Format: int64 */
+            count?: number;
+        };
         DealListView: {
             rows?: components["schemas"]["DealSummaryView"][];
             counts?: components["schemas"]["DealTabCounts"];
@@ -1984,6 +2130,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    prefs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrefsView"];
+                };
+            };
+        };
+    };
+    setPrefs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PrefsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrefsView"];
+                };
             };
         };
     };
@@ -2329,6 +2519,44 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["CreatorRateCardView"];
                 };
+            };
+        };
+    };
+    markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    markAllRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3344,6 +3572,49 @@ export interface operations {
     list_5: {
         parameters: {
             query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationPage"];
+                };
+            };
+        };
+    };
+    unreadCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UnreadCountView"];
+                };
+            };
+        };
+    };
+    list_6: {
+        parameters: {
+            query?: {
                 tab?: "all" | "negotiating" | "active" | "in_review" | "completed" | "cancelled_or_disputed";
             };
             header?: never;
@@ -3363,7 +3634,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: {
                 tab?: "applicants" | "shortlist" | "invited" | "rejected";
@@ -3391,7 +3662,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -3579,7 +3850,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: {
                 text?: string;

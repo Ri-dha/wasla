@@ -241,7 +241,7 @@
     "invitedOn": "Invited {date}",
     "appliedOn": "Applied {date}",
     "rejectTitle": "Reject {name}?",
-    "rejectBody": "They will see that their application was not chosen and can't apply to this campaign again. This can't be undone.",
+    "rejectBody": "They are told their application was not chosen and can't apply to this campaign again. This can't be undone.",
     "doneShortlist": "{name} is on your shortlist.",
     "doneUnshortlist": "{name} was removed from your shortlist.",
     "doneReject": "{name} was rejected.",
@@ -341,7 +341,7 @@
     "inviteNoCampaigns": "You have no open campaign to invite creators to. Publish one first.",
     "inviteSend": "Send invitation",
     "inviteSentTitle": "Invitation sent",
-    "inviteSentBody": "{name} was invited to {campaign}. The invitation is on the campaign's Invited tab.",
+    "inviteSentBody": "{name} was invited to {campaign}. You'll get a notice when they answer.",
     "inviteDone": "Done"
   }
 }
