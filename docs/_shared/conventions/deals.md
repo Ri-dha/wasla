@@ -26,6 +26,12 @@ description: "How a deal is opened, negotiated, locked and read; what later slic
   campaign with at least one deal completes when all its deals are completed or cancelled. Only
   the system makes either move (`DealCompletion`, `CampaignCompletion`), in its own transaction
   after the user's move commits.
+- Each deal has one message thread. Its two parties read it and write in it while the deal is
+  negotiating, active or in review; afterwards it is read-only. An admin reads it only while the
+  deal is disputed, and each opening is audited. Messages are never changed or deleted. Every move
+  on a deal writes a system line through the triggers of `V027__system_lines.sql`: a slice that
+  adds a move adds its line there. Unread counts leave out what the viewer's own side caused and
+  the opening line.
 - Rules for terms: at least one deliverable, a type its platform offers, whole dinars, 0 to 5
   revisions, payments that add up to the price, no past dates (Asia/Baghdad).
 - Either side cancels while negotiating. An active deal is not cancelled; it ends through a
@@ -35,5 +41,5 @@ description: "How a deal is opened, negotiated, locked and read; what later slic
 - Every move writes an audit row: entity `deal` or `contract_terms`.
 - Admins read deals and never act on them outside dispute settlement.
 
-Source: `api/src/main/java/iq/wasla/{deals,payments}/`, `V017` to `V020`, `V022`, `V023`,
-`web/src/lib/data/api/{deals,deliverables,payments}.ts`.
+Source: `api/src/main/java/iq/wasla/{deals,payments}/`, `V017` to `V020`, `V022` to `V027`,
+`web/src/lib/data/api/{deals,deliverables,payments,messages}.ts`.
