@@ -113,6 +113,7 @@ class DeleteAccountIT extends AccountIntegrationTest {
         deletePreview(brand).andExpect(status().isOk())
                 .andExpect(jsonPath("$.activeDeals").value(0)).andExpect(jsonPath("$.openCampaigns").value(2))
                 .andExpect(jsonPath("$.draftCampaigns").value(1)).andExpect(jsonPath("$.applicantsToReject").value(1))
+                .andExpect(jsonPath("$.invitationsToWithdraw").value(1))
                 .andExpect(jsonPath("$.applicationsToWithdraw").value(0)).andExpect(jsonPath("$.invitationsToDecline").value(0));
 
         deleteAccount(brand, PASSWORD).andExpect(status().isNoContent());
@@ -142,7 +143,10 @@ class DeleteAccountIT extends AccountIntegrationTest {
         assertThat(campaignState(dealCampaign)).isEqualTo("COMPLETED");
         assertThat(one("select count(*) from campaigns where id = ?::uuid", Integer.class, draftCampaign)).isZero();
         assertThat(one("select state from applications where id = ?::uuid", String.class, waiting)).isEqualTo("REJECTED");
-        assertThat(one("select state from applications where id = ?::uuid", String.class, invitation)).isEqualTo("INVITED");
+        // The invitation the brand sent is gone from the creator's list.
+        assertThat(one("select state from applications where id = ?::uuid", String.class, invitation)).isEqualTo("DECLINED");
+        mvc.perform(get("/api/v1/me/applications").header(HttpHeaders.AUTHORIZATION, creator.auth()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.invitations", hasSize(0)));
         assertThat(one("select count(*) from notifications where user_id = ?::uuid and kind = 'application_rejected'",
                 Integer.class, applicant.id())).isOne();
         assertThat(audit("campaign", openCampaign)).extracting("action").contains("closed_on_account_deletion");

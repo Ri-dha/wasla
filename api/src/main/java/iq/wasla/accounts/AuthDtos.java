@@ -75,7 +75,7 @@ public final class AuthDtos {
 
     /** What deleting the account would close; {@code activeDeals} above zero refuses the deletion. */
     public record DeletePreview(long activeDeals, long openCampaigns, long draftCampaigns, long applicantsToReject,
-            long applicationsToWithdraw, long invitationsToDecline) {
+            long invitationsToWithdraw, long applicationsToWithdraw, long invitationsToDecline) {
     }
 
     public record AuthResponse(String accessToken, long expiresIn, UserView user) {

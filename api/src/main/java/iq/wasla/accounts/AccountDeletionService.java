@@ -133,7 +133,8 @@ class AccountDeletionService implements ApplicationRunner {
         Map<String, Long> counts = json == null ? Map.of() : JSON.readValue(json, COUNTS);
         return new DeletePreview(count(counts, "activeDeals"), count(counts, "openCampaigns"),
                 count(counts, "draftCampaigns"), count(counts, "applicantsToReject"),
-                count(counts, "applicationsToWithdraw"), count(counts, "invitationsToDecline"));
+                count(counts, "invitationsToWithdraw"), count(counts, "applicationsToWithdraw"),
+                count(counts, "invitationsToDecline"));
     }
 
     private static long count(Map<String, Long> counts, String name) {

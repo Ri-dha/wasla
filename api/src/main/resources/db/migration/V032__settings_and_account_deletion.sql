@@ -112,6 +112,8 @@ as $$
         'draftCampaigns', (select count(*) from mine where state = 'DRAFT'),
         'applicantsToReject', (select count(*) from applications a
                                where a.campaign_id in (select id from mine) and a.state in ('APPLIED', 'SHORTLISTED')),
+        'invitationsToWithdraw', (select count(*) from applications a
+                                  where a.campaign_id in (select id from mine) and a.state = 'INVITED'),
         'applicationsToWithdraw', (select count(*) from applications a
                                    where a.creator_profile_id in (select id from creator) and a.state in ('APPLIED', 'SHORTLISTED')),
         'invitationsToDecline', (select count(*) from applications a
@@ -156,6 +158,16 @@ begin
         returning a.id)
     insert into audit_log (actor_id, entity_type, entity_id, action, from_state, to_state)
     select target, 'application', id, 'rejected_on_account_deletion', null, 'REJECTED' from moved;
+
+    -- An invitation the brand sent has no state of its own for "withdrawn": it ends as declined, so
+    -- it leaves the creator's list. The notice of it goes to this account and is deleted below.
+    with moved as (
+        update applications a set state = 'DECLINED', decided_at = now(), updated_at = now()
+        where a.state = 'INVITED'
+          and a.campaign_id in (select c.id from campaigns c where c.brand_profile_id = brand)
+        returning a.id)
+    insert into audit_log (actor_id, entity_type, entity_id, action, from_state, to_state)
+    select target, 'application', id, 'invitation_withdrawn_on_account_deletion', 'INVITED', 'DECLINED' from moved;
 
     with moved as (
         update campaigns c set state = 'CLOSED', closed_at = now(), updated_at = now()
