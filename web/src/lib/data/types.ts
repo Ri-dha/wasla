@@ -775,7 +775,7 @@ export interface DealSummary {
   deliverablesTotal: number;
   /** What the viewer (or, for an admin, the brand) should do next. */
   nextStep: DealNextStep;
-  /** Messages and system lines of the deal's thread the viewer has not read, their own left out; 0 for an admin. */
+  /** What the viewer has not read of the deal's thread, leaving out the opening line and what they or their side did; 0 for an admin. */
   unreadMessages: number;
 }
 

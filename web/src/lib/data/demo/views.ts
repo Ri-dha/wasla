@@ -370,10 +370,21 @@ export function deliverableView(deliverable: Deliverable, deal: Deal, viewer: Pa
   };
 }
 
-/** What `userId` has not read of the deal's thread: everything after their mark that they did not write. */
+/**
+ * What `userId`, a party, has not read of the deal's thread: everything after their mark except
+ * the opening line, their own messages and the system lines their own side caused.
+ */
 export function unreadMessages(db: DemoDb, dealId: string, userId: string): number {
   const mark = db.messageReads.find((r) => r.dealId === dealId && r.userId === userId)?.at ?? DEMO_NOW;
-  return db.messages.filter((m) => m.dealId === dealId && m.createdAt > mark && (m.kind === "system" || m.authorUserId !== userId)).length;
+  const deal = db.deals.find((d) => d.id === dealId)!;
+  const side: Party = db.brands.find((b) => b.id === deal.brandId)?.userId === userId ? "brand" : "creator";
+  return db.messages.filter(
+    (m) =>
+      m.dealId === dealId &&
+      m.createdAt > mark &&
+      m.system?.event !== "deal_created" &&
+      (m.kind === "system" ? m.authorParty !== side : m.authorUserId !== userId),
+  ).length;
 }
 
 /** `readerId` is the party whose unread count the row carries; without one (an admin) it is 0. */

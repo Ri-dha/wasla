@@ -675,7 +675,7 @@ describe("a deal's thread (THE-21, FR-23)", () => {
     expect(await codeOf(ds.messages.list("deal-ramadan-ali", { before: "msg-nowhere" }))).toBe("validation");
   });
 
-  it("counts what the other side wrote and every system line as unread, until the thread is read", async () => {
+  it("counts what the other side wrote as unread, never your own, until the thread is read", async () => {
     const { ds, as } = setup();
     await as("sara");
     expect(await ds.messages.unreadTotal()).toBe(0);
@@ -698,14 +698,30 @@ describe("a deal's thread (THE-21, FR-23)", () => {
     expect((await ds.deals.list()).rows.every((row) => row.unreadMessages === 0)).toBe(true);
   });
 
-  it("a system line counts for both sides, the one who caused it included", async () => {
-    const { ds, as } = setup();
+  it("a line your side caused is not unread for you but is for the other side; a line nobody caused counts for both; the opening line for nobody", async () => {
+    const { ds, as, store } = setup();
+    const unread = async (who: string, dealId: string) => {
+      await as(who);
+      return (await ds.deals.get(dealId)).unreadMessages;
+    };
     await as("sara");
     const { terms } = await ds.deals.get("deal-summer-hawre");
     await ds.deals.editTerms("deal-summer-hawre", { ...terms, revisions: terms.revisions + 1 });
-    expect((await ds.deals.get("deal-summer-hawre")).unreadMessages).toBe(1);
-    await as("u-hawre-kitchen");
-    expect((await ds.deals.get("deal-summer-hawre")).unreadMessages).toBe(1);
+    expect(await unread("sara", "deal-summer-hawre")).toBe(0);
+    expect(await unread("u-hawre-kitchen", "deal-summer-hawre")).toBe(1);
+
+    // Accepting writes the creator's line and, with both sides in, the line nobody caused.
+    await ds.deals.acceptTerms("deal-summer-hawre", terms.version + 1);
+    expect(store.db.messages.filter((m) => m.dealId === "deal-summer-hawre").slice(-2).map((m) => [m.system?.event, m.authorParty])).toEqual([
+      ["terms_accepted", "creator"],
+      ["terms_locked", null],
+    ]);
+    expect(await unread("u-hawre-kitchen", "deal-summer-hawre")).toBe(2);
+    expect(await unread("sara", "deal-summer-hawre")).toBe(2);
+
+    store.db.messages.find((m) => m.dealId === "deal-winter-ali" && m.system?.event === "deal_created")!.createdAt = "2099-01-01T00:00:00+03:00";
+    expect(await unread("sara", "deal-winter-ali")).toBe(0);
+    expect(await unread("ali", "deal-winter-ali")).toBe(0);
   });
 
   it("is written in only while the deal is negotiating, active or in review, with up to 5 JPG, PNG or PDF files and 2,000 characters", async () => {

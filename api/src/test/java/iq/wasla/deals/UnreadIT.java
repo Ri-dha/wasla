@@ -1,13 +1,18 @@
 package iq.wasla.deals;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /** FR-23: what each side has not read of its threads, per deal and in total (THE-21). */
 class UnreadIT extends DealsIntegrationTest {
+
+    @Autowired
+    DealBackfill backfill;
 
     @Test
     @DisplayName("FR-23: unread counts the other side's messages per deal and in total, never your own, and reading the thread clears it")
@@ -53,26 +58,50 @@ class UnreadIT extends DealsIntegrationTest {
     }
 
     @Test
-    @DisplayName("FR-23: a system line counts as unread for both sides, the side that caused it included; the opening line is unread until the thread is opened")
-    void systemLinesCountForBoth() throws Exception {
+    @DisplayName("FR-23: a line my side caused is not unread for me and is for the other side; a line nobody caused counts for both")
+    void myOwnLinesDoNotCount() throws Exception {
         Account brand = approved("BRAND", "Zain Cafe");
         Account creator = approved("CREATOR", "Ali Eats");
         String dealId = dealBetween(brand, creator);
-        unread(brand, dealId, 1);
-        unread(creator, dealId, 1);
-        messages(brand, dealId).andExpect(status().isOk());
-        messages(creator, dealId).andExpect(status().isOk());
 
-        accept(brand, dealId, 1).andExpect(status().isOk());
-        unread(brand, dealId, 1);
+        edit(brand, dealId, terms(300_000)).andExpect(status().isCreated());
+        unread(brand, dealId, 0);
         unread(creator, dealId, 1);
-        accept(creator, dealId, 1).andExpect(status().isOk()).andExpect(jsonPath("$.unreadMessages").value(3));
-        unread(brand, dealId, 3);
-        unreadMessages(creator).andExpect(jsonPath("$.total").value(3));
+        unreadMessages(brand).andExpect(jsonPath("$.total").value(0));
+        unreadMessages(creator).andExpect(jsonPath("$.total").value(1));
+
+        // The creator's acceptance, then the lock, which nobody is the author of.
+        accept(creator, dealId, 2).andExpect(status().isOk()).andExpect(jsonPath("$.unreadMessages").value(2));
+        unread(brand, dealId, 2);
+        myDeals(brand).andExpect(jsonPath("$.rows[?(@.deal.id == '" + dealId + "')].unreadMessages").value(2));
 
         messages(creator, dealId).andExpect(status().isOk());
-        unread(creator, dealId, 0);
+        markPaid(brand, payment(dealId, 1)).andExpect(status().isOk());
+        unread(creator, dealId, 1);
+        unread(brand, dealId, 2);
+        confirm(creator, payment(dealId, 1)).andExpect(status().isOk());
+        unread(creator, dealId, 1);
         unread(brand, dealId, 3);
+        unreadMessages(brand).andExpect(jsonPath("$.total").value(3));
+    }
+
+    @Test
+    @DisplayName("FR-23: the opening line is unread for nobody: a fresh deal and a deal that got its line at start-up both show 0 for both sides")
+    void openingLineNeverCounts() throws Exception {
+        Account brand = approved("BRAND", "Zain Cafe");
+        Account creator = approved("CREATOR", "Ali Eats");
+        String fresh = dealBetween(brand, creator);
+        String older = dealBetween(brand, approved("CREATOR", "Sara Travels"));
+        asOwner("delete from messages where deal_id = '" + java.util.UUID.fromString(older) + "'");
+        assertThat(backfill.backfillOpeningLines()).isPositive();
+        assertThat(one("select count(*) from messages where deal_id = ?::uuid and system_event = 'deal_created'", Integer.class, older)).isOne();
+
+        unread(brand, fresh, 0);
+        unread(creator, fresh, 0);
+        unread(brand, older, 0);
+        unreadMessages(brand).andExpect(jsonPath("$.total").value(0));
+        unreadMessages(creator).andExpect(jsonPath("$.total").value(0));
+        myDeals(brand).andExpect(jsonPath("$.rows[?(@.deal.id == '" + older + "')].unreadMessages").value(0));
     }
 
     @Test
@@ -89,7 +118,7 @@ class UnreadIT extends DealsIntegrationTest {
         deal(admin, dealId).andExpect(jsonPath("$.unreadMessages").value(0));
         myDeals(admin).andExpect(jsonPath("$.rows[?(@.deal.id == '" + dealId + "')].unreadMessages").value(0));
         messages(admin, dealId).andExpect(status().isOk());
-        unread(brand, dealId, 5);
+        unread(brand, dealId, 3);
         asSystem("update deals set state = 'ACTIVE' where id = ?::uuid", dealId);
     }
 

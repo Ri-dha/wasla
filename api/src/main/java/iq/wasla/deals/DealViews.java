@@ -113,7 +113,7 @@ public final class DealViews {
      * review_terms, waiting_for_other_side, review_deliverable, submit_deliverable,
      * waiting_for_creator, payment_overdue, mark_payment, confirm_payment, waiting_for_payment,
      * paid_and_confirmed, with_admin or cancelled. {@code unreadMessages} counts what the viewer has
-     * not read of the deal's thread, their own messages left out; 0 for an admin.
+     * not read of the deal's thread, leaving out the opening line and what they or their side did; 0 for an admin.
      */
     public record DealSummaryView(DealView deal, CampaignRef campaign, BrandRefView brand, CreatorRefView creator,
             int deliverablesApproved, int deliverablesTotal, NextStep nextStep, int unreadMessages) {

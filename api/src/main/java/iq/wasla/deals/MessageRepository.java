@@ -39,12 +39,20 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
             """, nativeQuery = true)
     boolean readsAttachment(UUID fileId, UUID userId, boolean admin);
 
-    /** Rows of deal id and count: what {@code userId} has not read of each deal, their own messages left out. */
+    /**
+     * Rows of deal id and count: what {@code userId}, a party, has not read of each deal. Left
+     * out: the opening line, their own messages and the system lines their own side caused.
+     */
     @Query(value = """
             select m.deal_id, count(*) from messages m
+            join deals d on d.id = m.deal_id
+            left join brand_profiles b on b.id = d.brand_profile_id and b.user_id = :userId
             left join deal_read_marks r on r.deal_id = m.deal_id and r.user_id = :userId
             where m.deal_id in (:dealIds)
-              and (m.kind = 'SYSTEM' or m.author_user_id <> :userId)
+              and m.system_event is distinct from 'deal_created'
+              and not (m.kind = 'USER' and m.author_user_id = :userId)
+              and not (m.kind = 'SYSTEM' and m.author_party is not null
+                       and m.author_party = case when b.id is not null then 'BRAND' else 'CREATOR' end)
               and (r.last_read_at is null or m.created_at > r.last_read_at)
             group by m.deal_id
             """, nativeQuery = true)
@@ -54,9 +62,13 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
     @Query(value = """
             select count(*) from messages m
             join deals d on d.id = m.deal_id
+            left join brand_profiles b on b.id = d.brand_profile_id and b.user_id = :userId
             left join deal_read_marks r on r.deal_id = m.deal_id and r.user_id = :userId
             where app.is_deal_party(d.brand_profile_id, d.creator_profile_id)
-              and (m.kind = 'SYSTEM' or m.author_user_id <> :userId)
+              and m.system_event is distinct from 'deal_created'
+              and not (m.kind = 'USER' and m.author_user_id = :userId)
+              and not (m.kind = 'SYSTEM' and m.author_party is not null
+                       and m.author_party = case when b.id is not null then 'BRAND' else 'CREATOR' end)
               and (r.last_read_at is null or m.created_at > r.last_read_at)
             """, nativeQuery = true)
     long countUnreadTotal(UUID userId);
