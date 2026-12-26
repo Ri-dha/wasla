@@ -264,7 +264,8 @@ class DealService {
         Party viewer = loaded.party(deal);
         return new DealSummaryView(DealView.of(deal, current.getPrice()),
                 new CampaignRef(deal.getCampaignId(), loaded.campaignTitles().getOrDefault(deal.getCampaignId(), "")),
-                refs.brands().get(deal.getBrandProfileId()), refs.creators().get(deal.getCreatorProfileId()),
+                deal.shown(refs.brands().get(deal.getBrandProfileId())),
+                deal.shown(refs.creators().get(deal.getCreatorProfileId())),
                 (int) work.stream().filter(deliverable -> deliverable.getState() == DeliverableState.APPROVED).count(),
                 work.size(),
                 NextStep.of(deal, current, work, loaded.payments().getOrDefault(deal.getId(), List.of()),

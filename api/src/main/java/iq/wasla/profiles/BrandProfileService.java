@@ -59,7 +59,7 @@ public class BrandProfileService {
         return view(ownedBy(userId));
     }
 
-    /** A suspended brand's profile is hidden from everyone but admins. */
+    /** The profile of a brand whose account is suspended or deleted is hidden from everyone but admins. */
     public BrandProfileView byId(UUID id, boolean admin) {
         BrandProfile profile = profiles.findById(id).orElseThrow(BrandProfileService::notFound);
         // users rows are owner-or-admin under row-level security, so the status is read as system.
@@ -85,9 +85,10 @@ public class BrandProfileService {
                 : RlsContext.asSystem(tx, () -> storedFiles.findAllById(logoIds)).stream()
                         .collect(Collectors.toMap(StoredFile::getId, FileView::of));
         return found.stream().collect(Collectors.toMap(BrandProfile::getId, profile -> new BrandRefView(
-                profile.getId(), profile.getUserId(), profile.getName(),
+                profile.getId(), profile.getUserId(), profile.shownName(),
                 profile.getLogoFileId() == null ? null : logos.get(profile.getLogoFileId()),
-                orEmpty(profile.getCityId()), orEmpty(profile.getIndustryId()), orEmpty(profile.getWebsite()))));
+                orEmpty(profile.getCityId()), orEmpty(profile.getIndustryId()), orEmpty(profile.getWebsite()),
+                profile.isDeleted())));
     }
 
     public BrandProfileView update(UUID userId, BrandProfileRequest request) {

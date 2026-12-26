@@ -19,4 +19,7 @@ public interface ContractTermsRepository extends JpaRepository<ContractTerms, UU
 
     @Query("select t from ContractTerms t, Deal d where d.id = t.dealId and t.version = d.currentVersion and d.id in :dealIds")
     List<ContractTerms> findCurrentOf(Collection<UUID> dealIds);
+
+    @Query("select t from ContractTerms t, Deal d where d.id = t.dealId and t.version = d.currentVersion - 1 and d.id in :dealIds")
+    List<ContractTerms> findBeforeCurrentOf(Collection<UUID> dealIds);
 }

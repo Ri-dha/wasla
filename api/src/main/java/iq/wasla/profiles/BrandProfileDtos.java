@@ -23,7 +23,10 @@ public final class BrandProfileDtos {
             @Size(max = 600) String description) {
     }
 
-    /** Text the brand has not filled in is an empty string, never null; only the logo is nullable. */
+    /**
+     * Text the brand has not filled in is an empty string, never null; only the logo is nullable.
+     * {@code deleted}: the account was deleted and the profile is empty, name included.
+     */
     public record BrandProfileView(
             UUID id,
             UUID userId,
@@ -35,13 +38,14 @@ public final class BrandProfileDtos {
             String country,
             String cityId,
             String description,
-            Instant createdAt) {
+            Instant createdAt,
+            boolean deleted) {
 
         static BrandProfileView of(BrandProfile profile, FileView logo) {
-            return new BrandProfileView(profile.getId(), profile.getUserId(), profile.getName(),
+            return new BrandProfileView(profile.getId(), profile.getUserId(), profile.shownName(),
                     orEmpty(profile.getContactName()), logo, orEmpty(profile.getWebsite()),
                     orEmpty(profile.getIndustryId()), profile.getCountry(), orEmpty(profile.getCityId()),
-                    orEmpty(profile.getDescription()), profile.getCreatedAt());
+                    orEmpty(profile.getDescription()), profile.getCreatedAt(), profile.isDeleted());
         }
 
         private static String orEmpty(String value) {

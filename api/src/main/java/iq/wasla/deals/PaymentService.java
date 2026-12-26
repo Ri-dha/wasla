@@ -222,7 +222,8 @@ class PaymentService {
                             payment.getReceiptFileId() == null ? null : loaded.receipts().get(payment.getReceiptFileId())),
                     perDeal.get(deal.getId()).intValue(), new DealRef(deal.getId(), deal.getState()),
                     new CampaignRef(deal.getCampaignId(), loaded.campaignTitles().getOrDefault(deal.getCampaignId(), "")),
-                    brandRefs.get(deal.getBrandProfileId()), creatorRefs.get(deal.getCreatorProfileId()),
+                    deal.shown(brandRefs.get(deal.getBrandProfileId())),
+                    deal.shown(creatorRefs.get(deal.getCreatorProfileId())),
                     payment.isOverdue(today) ? ChronoUnit.DAYS.between(payment.getDueDate(), today) : 0);
         }).filter(row -> filter == null || row.payment().state().equals(filter.json())).sorted(ORDER).toList();
         return new PaymentListView(rows, DealService.totals(loaded.payments(),

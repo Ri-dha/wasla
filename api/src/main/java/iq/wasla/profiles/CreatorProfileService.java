@@ -79,7 +79,7 @@ public class CreatorProfileService {
             List<CreatorRateCardView> rateCards) {
     }
 
-    CreatorProfileView mine() {
+    public CreatorProfileView mine() {
         UUID userId = CurrentUser.id();
         return view(tx.execute(s -> load(profiles.findByUserId(userId).orElseThrow(CreatorProfileService::notFound))),
                 null);
@@ -91,7 +91,7 @@ public class CreatorProfileService {
         CreatorDetails mine = view(tx.execute(s -> load(profiles.findByUserId(userId)
                 .orElseThrow(CreatorProfileService::notFound))), null).profile();
         return new CreatorRefView(mine.id(), mine.userId(), mine.displayName(), mine.photo(),
-                mine.cityId() == null ? "" : mine.cityId(), mine.nicheIds(), false);
+                mine.cityId() == null ? "" : mine.cityId(), mine.nicheIds(), false, false);
     }
 
     /**
@@ -110,9 +110,10 @@ public class CreatorProfileService {
                             .filter(file -> FilePurpose.PUBLIC.contains(file.getPurpose()))
                             .collect(Collectors.toMap(StoredFile::getId, FileView::of));
             return found.stream().collect(Collectors.toMap(CreatorProfile::getId, profile -> new CreatorRefView(
-                    profile.getId(), profile.getUserId(), profile.getDisplayName(),
+                    profile.getId(), profile.getUserId(), profile.shownName(),
                     profile.getPhotoFileId() == null ? null : photos.get(profile.getPhotoFileId()),
-                    profile.getCityId() == null ? "" : profile.getCityId(), List.copyOf(profile.getNicheIds()), false)));
+                    profile.getCityId() == null ? "" : profile.getCityId(), List.copyOf(profile.getNicheIds()), false,
+                    profile.isDeleted())));
         });
     }
 

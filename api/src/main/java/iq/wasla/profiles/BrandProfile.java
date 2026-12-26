@@ -37,6 +37,9 @@ public class BrandProfile extends BaseEntity {
 
     private String description;
 
+    @Column(nullable = false, insertable = false, updatable = false)
+    private boolean deleted;
+
     protected BrandProfile() {
     }
 
@@ -79,6 +82,16 @@ public class BrandProfile extends BaseEntity {
 
     public String getDescription() {
         return description;
+    }
+
+    /** The account was deleted and the profile emptied (V032). */
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    /** What others read as the brand's name: nothing once the account is deleted. */
+    public String shownName() {
+        return deleted ? "" : name;
     }
 
     public void update(String name, UUID logoFileId, String website, String industryId, String country,

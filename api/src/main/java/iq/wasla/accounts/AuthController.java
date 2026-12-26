@@ -1,7 +1,5 @@
 package iq.wasla.accounts;
 
-import java.time.Duration;
-
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -14,13 +12,10 @@ import iq.wasla.accounts.AuthDtos.SignupRequest;
 import iq.wasla.accounts.AuthDtos.UserView;
 import iq.wasla.accounts.AuthDtos.VerifyEmailRequest;
 import iq.wasla.common.security.CurrentUser;
-import iq.wasla.common.security.WaslaSecurityProperties;
 import iq.wasla.common.web.ClientAddressResolver;
 
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseCookie;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -34,16 +29,18 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/v1/auth")
 class AuthController {
 
-    static final String REFRESH_COOKIE = "wasla_refresh";
-    private static final String COOKIE_PATH = "/api/v1/auth";
+    static final String REFRESH_COOKIE = RefreshCookie.NAME;
 
     private final AuthService auth;
-    private final WaslaSecurityProperties properties;
+    private final AccountSettingsService settings;
+    private final RefreshCookie cookies;
     private final ClientAddressResolver clientAddresses;
 
-    AuthController(AuthService auth, WaslaSecurityProperties properties, ClientAddressResolver clientAddresses) {
+    AuthController(AuthService auth, AccountSettingsService settings, RefreshCookie cookies,
+            ClientAddressResolver clientAddresses) {
         this.auth = auth;
-        this.properties = properties;
+        this.settings = settings;
+        this.cookies = cookies;
         this.clientAddresses = clientAddresses;
     }
 
@@ -94,6 +91,12 @@ class AuthController {
         auth.resendVerification(CurrentUser.id());
     }
 
+    /** THE-38: the link sent to a new address makes it the account's address. Works signed in or not. */
+    @PostMapping("/confirm-email-change")
+    UserView confirmEmailChange(@Valid @RequestBody VerifyEmailRequest body) {
+        return settings.confirmEmailChange(body.token());
+    }
+
     /**
      * FR-02: mails a password reset link if the email belongs to an account. The answer is the
      * same 202 with no body either way, so it cannot be used to find out who has an account.
@@ -112,22 +115,11 @@ class AuthController {
     }
 
     private AuthResponse respond(AuthService.Session session, HttpServletResponse response) {
-        response.addHeader(HttpHeaders.SET_COOKIE,
-                cookie(session.refreshToken(), properties.refreshTokenTtl()).toString());
+        cookies.set(response, session.refreshToken());
         return new AuthResponse(session.accessToken(), session.expiresIn(), session.user());
     }
 
     private void clearCookie(HttpServletResponse response) {
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO).toString());
-    }
-
-    private ResponseCookie cookie(String value, Duration maxAge) {
-        return ResponseCookie.from(REFRESH_COOKIE, value)
-                .httpOnly(true)
-                .secure(properties.secureCookies())
-                .sameSite("Strict")
-                .path(COOKIE_PATH)
-                .maxAge(maxAge)
-                .build();
+        cookies.clear(response);
     }
 }

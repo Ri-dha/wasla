@@ -18,5 +18,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("select u from User u where u.id = :id")
     Optional<User> findByIdForUpdate(UUID id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.pendingEmailTokenHash = :tokenHash")
+    Optional<User> findByPendingEmailTokenHashForUpdate(String tokenHash);
+
     boolean existsByRole(UserRole role);
 }

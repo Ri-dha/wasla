@@ -46,6 +46,9 @@ public class CreatorProfile extends BaseEntity {
     @Column(name = "public_profile_enabled", nullable = false)
     private boolean publicProfileEnabled = true;
 
+    @Column(nullable = false, insertable = false, updatable = false)
+    private boolean deleted;
+
     @ElementCollection
     @CollectionTable(name = "creator_profile_niches", joinColumns = @JoinColumn(name = "creator_profile_id"))
     @OrderColumn(name = "position")
@@ -83,6 +86,16 @@ public class CreatorProfile extends BaseEntity {
 
     public void setPublicProfileEnabled(boolean enabled) {
         publicProfileEnabled = enabled;
+    }
+
+    /** The account was deleted and the profile emptied (V032). */
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    /** What others read as the creator's name: nothing once the account is deleted. */
+    public String shownName() {
+        return deleted ? "" : displayName;
     }
 
     public UUID getUserId() {
