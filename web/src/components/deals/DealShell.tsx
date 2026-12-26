@@ -128,6 +128,11 @@ export function DealShell({
             className={cn("tab min-h-11", tab.id === active && "tab-active font-semibold")}
           >
             {tab.label}
+            {tab.id === "messages" && active !== "messages" && deal.unreadMessages > 0 && (
+              <span className="badge badge-primary badge-sm ms-2 tabular-nums" aria-label={t("dealsCommon.unreadMessages", { count: format.count(deal.unreadMessages) })}>
+                {format.count(deal.unreadMessages)}
+              </span>
+            )}
           </Link>
         ))}
       </nav>

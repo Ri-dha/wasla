@@ -1,70 +1,135 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
-import { EmptyState } from "@/components/layout/EmptyState";
-import { CheckIcon, FileIcon } from "@/components/shared/icons";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CheckIcon, FileIcon, ShieldIcon } from "@/components/shared/icons";
 import { InitialsAvatar } from "@/components/shared/InitialsAvatar";
+import { announceMessagesRead } from "@/components/shell/unread";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n/I18nProvider";
 import { formatIqd } from "@/lib/money";
-import { getDataSource, hasMessages, textOf, type DealDetail, type FileRef, type Message } from "@/lib/data";
-import { useAction, useData } from "@/lib/data/hooks";
+import { getDataSource, textOf, type DealDetail, type FileRef, type Message } from "@/lib/data";
+import { useAction, usePolling } from "@/lib/data/hooks";
 import { cn } from "@/lib/utils";
 import { DealShell, type DealContext } from "./DealShell";
 import { MAX_FILE_BYTES, useDealFormat } from "./format";
 import { ErrorNote, FileChip } from "./parts";
+import { useThread } from "./useThread";
+
+const REFRESH_MS = 15_000;
+const MAX_BODY = 2000;
+const MAX_ATTACHMENTS = 5;
+const ATTACHMENT_TYPES = ["image/jpeg", "image/png", "application/pdf"];
+/** How close to the newest message, in pixels, still counts as reading the end of the thread. */
+const NEAR_END = 80;
 
 /** A deal's messages tab (/deals/[id]/messages). */
 export function DealMessages({ dealId }: { dealId: string }) {
   return (
     <DealShell dealId={dealId} active="messages">
-      {(context) => (hasMessages ? <MessagesBody {...context} /> : <NotAvailable />)}
+      {(context) =>
+        // FR-03: an admin reads a thread only while its deal is disputed.
+        context.deal.viewerParty === null && context.deal.deal.state !== "disputed" ? <AdminNote /> : <MessagesBody key={dealId} {...context} />
+      }
     </DealShell>
   );
 }
 
-function NotAvailable() {
-  const { t, tError } = useI18n();
-  return <EmptyState icon={<FileIcon />} title={t("pages.dealMessages")} description={tError("not_implemented")} />;
+function AdminNote() {
+  const { t } = useI18n();
+  return (
+    <div role="note" className="alert alert-soft text-sm">
+      <ShieldIcon className="flex-none" />
+      <span>{t("dealsMessages.adminNotDisputed")}</span>
+    </div>
+  );
 }
 
-function MessagesBody({ deal }: DealContext) {
+function MessagesBody({ deal, reload }: DealContext) {
   const { t } = useI18n();
-  const ds = getDataSource();
   const dealId = deal.deal.id;
-  const { data: messages, loading, error, reload } = useData(`messages:${dealId}`, () => ds.messages.list(dealId), [dealId]);
+  const thread = useThread(dealId, true);
   const format = useDealFormat();
   const box = useRef<HTMLDivElement>(null);
-  const count = messages?.length ?? 0;
+  // Whether the reader is at the newest message, and so follows new ones as they arrive.
+  const atEnd = useRef(true);
+  // The distance from the end to keep when earlier messages are added above.
+  const keepFromEnd = useRef<number | null>(null);
+  const started = useRef(false);
 
-  // Keep the newest message in view: on first load and whenever one is added.
+  const refresh = async () => {
+    const first = !started.current;
+    started.current = true;
+    const fresh = await thread.refresh();
+    if (first || fresh.length > 0) announceMessagesRead();
+    // A system line means the deal itself changed: its state decides whether the composer shows.
+    if (!first && fresh.some((message) => message.kind === "system")) await reload();
+  };
+
   useEffect(() => {
+    void refresh();
+    // Once, when the tab opens; the timer below takes over.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  usePolling(() => void refresh(), REFRESH_MS);
+
+  useLayoutEffect(() => {
     const element = box.current;
-    if (element) element.scrollTop = element.scrollHeight;
-  }, [count]);
+    if (!element) return;
+    if (keepFromEnd.current !== null) {
+      element.scrollTop = element.scrollHeight - keepFromEnd.current;
+      keepFromEnd.current = null;
+    } else if (atEnd.current) element.scrollTop = element.scrollHeight;
+  }, [thread.messages]);
 
   const days: { day: string; items: Message[] }[] = [];
-  for (const message of messages ?? []) {
+  for (const message of thread.messages) {
     const day = message.createdAt.slice(0, 10);
     const last = days[days.length - 1];
     if (last?.day === day) last.items.push(message);
     else days.push({ day, items: [message] });
   }
+  const { state } = deal.deal;
 
   return (
     <>
       <Card padded={false} className="w-full max-w-[860px] self-center">
-        <div ref={box} className="flex max-h-[55vh] min-h-48 flex-col gap-1 overflow-y-auto p-4 sm:p-6" tabIndex={0} role="log" aria-label={t("pages.dealMessages")}>
-          {!messages && loading && (
+        <div
+          ref={box}
+          className="flex max-h-[55vh] min-h-48 flex-col gap-1 overflow-y-auto p-4 sm:p-6"
+          tabIndex={0}
+          role="log"
+          aria-label={t("pages.dealMessages")}
+          onScroll={(event) => {
+            const element = event.currentTarget;
+            atEnd.current = element.scrollHeight - element.scrollTop - element.clientHeight < NEAR_END;
+          }}
+        >
+          {thread.loading && (
             <div role="status" aria-label={t("common.loading")} className="flex flex-col gap-4">
               <div className="skeleton h-14 w-2/3" />
               <div className="skeleton h-14 w-1/2 self-end" />
               <div className="skeleton h-14 w-2/3" />
             </div>
           )}
-          <ErrorNote error={error} />
-          {messages && messages.length === 0 && <p className="py-8 text-center text-base-content/70">{t("dealsMessages.empty")}</p>}
+          <ErrorNote error={thread.error} />
+          {!thread.loading && !thread.error && thread.messages.length === 0 && (
+            <p className="py-8 text-center text-base-content/70">{t("dealsMessages.empty")}</p>
+          )}
+          {thread.hasEarlier && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm min-h-11 self-center"
+              disabled={thread.loadingEarlier}
+              onClick={() => {
+                const element = box.current;
+                if (element) keepFromEnd.current = element.scrollHeight - element.scrollTop;
+                void thread.loadEarlier();
+              }}
+            >
+              {t("dealsMessages.loadEarlier")}
+            </button>
+          )}
           {days.map((group) => (
             <Fragment key={group.day}>
               <div className="divider text-sm text-base-content/70">{format.dayLong(group.day)}</div>
@@ -75,10 +140,22 @@ function MessagesBody({ deal }: DealContext) {
           ))}
         </div>
         {deal.can.sendMessage ? (
-          <Composer dealId={dealId} onSent={reload} />
+          <Composer
+            dealId={dealId}
+            onSent={async () => {
+              atEnd.current = true;
+              await refresh();
+            }}
+          />
         ) : (
           <p className="border-t border-base-300 p-4 text-center text-sm text-base-content/70">
-            {deal.viewerParty === null ? t("dealsMessages.closedAdmin") : t("dealsMessages.closedCancelled")}
+            {deal.viewerParty === null
+              ? t("dealsMessages.closedAdmin")
+              : state === "completed"
+                ? t("dealsMessages.closedCompleted")
+                : state === "disputed"
+                  ? t("dealsMessages.closedDisputed")
+                  : t("dealsMessages.closedCancelled")}
           </p>
         )}
       </Card>
@@ -136,7 +213,10 @@ function SystemLine({ message }: { message: Message }) {
   const text =
     event === "dispute_settled"
       ? t(`dealsMessages.settled_${params.outcome as "return_to_active" | "complete" | "cancel"}`)
-      : t(`dealsMessages.sys_${event}`, values);
+      : event === "deal_created"
+        ? t(params.source === "invitation" ? "dealsMessages.sys_deal_created_invitation" : "dealsMessages.sys_deal_created_application", values)
+        : t(`dealsMessages.sys_${event}`, values);
+  const pitch = event === "deal_created" && typeof params.pitch === "string" ? params.pitch : "";
   const money = event.startsWith("payment") || event === "deal_completed";
   return (
     <div className="flex items-start justify-center gap-2 px-2 py-2 text-center text-sm text-base-content/70">
@@ -155,6 +235,11 @@ function SystemLine({ message }: { message: Message }) {
         ) : null}
         {" · "}
         <time dateTime={message.createdAt}>{format.dayTime(message.createdAt)}</time>
+        {pitch && (
+          <span className="mt-1 block break-words whitespace-pre-wrap text-base-content">
+            {t("dealsMessages.pitch")} <bdi dir="auto">{pitch}</bdi>
+          </span>
+        )}
       </span>
     </div>
   );
@@ -166,6 +251,8 @@ function Composer({ dealId, onSent }: { dealId: string; onSent: () => Promise<vo
   const [body, setBody] = useState("");
   const [attachments, setAttachments] = useState<FileRef[]>([]);
   const [tooLarge, setTooLarge] = useState(false);
+  const [wrongType, setWrongType] = useState(false);
+  const [tooMany, setTooMany] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const upload = useAction(async (files: File[]) => {
     const stored: FileRef[] = [];
@@ -181,6 +268,8 @@ function Composer({ dealId, onSent }: { dealId: string; onSent: () => Promise<vo
       setBody("");
       setAttachments([]);
       setTooLarge(false);
+      setWrongType(false);
+      setTooMany(false);
       await onSent();
     }
   };
@@ -220,12 +309,23 @@ function Composer({ dealId, onSent }: { dealId: string; onSent: () => Promise<vo
           {tError("file_too_large")} {t("dealsMessages.maxSize")}
         </p>
       )}
+      {wrongType && (
+        <p role="alert" className="text-sm text-error">
+          {tError("file_type_not_allowed")}
+        </p>
+      )}
+      {tooMany && (
+        <p role="alert" className="text-sm text-error">
+          {t("dealsMessages.tooMany")}
+        </p>
+      )}
       <ErrorNote error={upload.error ?? send.error} />
       <div className="flex items-end gap-2">
         <input
           ref={fileInput}
           type="file"
           multiple
+          accept={ATTACHMENT_TYPES.join(",")}
           className="hidden"
           tabIndex={-1}
           aria-hidden="true"
@@ -233,8 +333,12 @@ function Composer({ dealId, onSent }: { dealId: string; onSent: () => Promise<vo
             const files = Array.from(event.target.files ?? []);
             event.target.value = "";
             if (files.length === 0) return;
-            const fits = files.filter((file) => file.size <= MAX_FILE_BYTES);
-            setTooLarge(fits.length < files.length);
+            const known = files.filter((file) => ATTACHMENT_TYPES.includes(file.type));
+            const sized = known.filter((file) => file.size <= MAX_FILE_BYTES);
+            const fits = sized.slice(0, MAX_ATTACHMENTS - attachments.length);
+            setWrongType(known.length < files.length);
+            setTooLarge(sized.length < known.length);
+            setTooMany(fits.length < sized.length);
             if (fits.length === 0) return;
             const stored = await upload.run(fits);
             if (stored) setAttachments((current) => [...current, ...stored]);
@@ -245,7 +349,7 @@ function Composer({ dealId, onSent }: { dealId: string; onSent: () => Promise<vo
           className="btn btn-square btn-ghost min-h-11 min-w-11"
           aria-label={t("dealsMessages.attach")}
           title={t("dealsMessages.attach")}
-          disabled={upload.pending}
+          disabled={upload.pending || attachments.length >= MAX_ATTACHMENTS}
           onClick={() => fileInput.current?.click()}
         >
           <PaperclipIcon />
@@ -254,6 +358,7 @@ function Composer({ dealId, onSent }: { dealId: string; onSent: () => Promise<vo
           className="textarea min-h-11 flex-1"
           rows={body.includes("\n") ? 3 : 1}
           value={body}
+          maxLength={MAX_BODY}
           dir="auto"
           placeholder={t("dealsMessages.placeholder")}
           aria-label={t("dealsMessages.messageLabel")}
