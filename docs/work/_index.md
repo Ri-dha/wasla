@@ -11,4 +11,5 @@
 - [THE-19 Deliverables: submit, approve, request changes](THE-19-deliverables/CONTEXT.md) - The creator submits each piece of content with its post link; the brand approves it or asks for changes within the agreed revisions (done)
 - [THE-20 Payment status tracking](THE-20-payments/CONTEXT.md) - The brand marks each payment paid, the creator confirms it, and a deal completes once everything is approved and confirmed (done)
 - [THE-21 Message thread per deal](THE-21-messages/CONTEXT.md) - The two sides of a deal write to each other in one thread, with attachments, alongside a line for each thing that happens to the deal (done)
+- [THE-22 Notifications: in-app and email](THE-22-notifications/CONTEXT.md) - Each side hears about what happens to their applications and deals, in the bell and by email, and chooses which emails to get (approved)
 - [THE-37 Sign-up documents and account review](THE-37-signup-documents/CONTEXT.md) - A new brand or creator attaches one document at sign-up and an admin approves it before they can publish or apply (done)
