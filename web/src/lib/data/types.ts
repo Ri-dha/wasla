@@ -90,12 +90,26 @@ export interface User {
   locale: Locale;
   createdAt: string;
   passwordChangedAt: string;
+  /** A new address that waits for its emailed link to be used; the old one works until then. */
+  pendingEmail: string | null;
   googleLinked: boolean;
   /** Set for BRAND users. */
   brandId: string | null;
   /** Set for CREATOR users. */
   creatorId: string | null;
   notificationPrefs: NotificationPrefs;
+}
+
+/** What deleting the account closes on the way, and the deals in progress that refuse it. */
+export interface DeletePreview {
+  activeDeals: number;
+  openCampaigns: number;
+  draftCampaigns: number;
+  applicantsToReject: number;
+  /** Invitations the brand sent that are still unanswered. */
+  invitationsToWithdraw: number;
+  applicationsToWithdraw: number;
+  invitationsToDecline: number;
 }
 
 export type PersonaKind = "brand" | "creator" | "admin" | "creator_in_review" | "creator_unverified";
@@ -1279,6 +1293,7 @@ export type DataErrorCode =
   | "account_suspended"
   | "wrong_credentials"
   | "email_taken"
+  | "invalid_token"
   | "already_applied"
   | "invitation_limit"
   | "deadline_passed"

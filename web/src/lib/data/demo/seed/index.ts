@@ -22,6 +22,7 @@ const admin: User = {
   locale: "en",
   createdAt: at("2026-10-01", "09:00"),
   passwordChangedAt: at("2026-10-01", "09:00"),
+  pendingEmail: null,
   googleLinked: false,
   brandId: null,
   creatorId: null,

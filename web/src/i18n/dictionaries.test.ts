@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { deletedAccountName } from "./deletedAccount";
 
 /**
  * Guards the translations: every locale must have exactly the sections and keys English has, in
@@ -96,5 +97,11 @@ describe("dictionaries", () => {
       }
     }
     expect(problems, `\n${problems.join("\n")}\n`).toEqual([]);
+  });
+
+  it("the name shown for a deleted account is the dictionaries' own (THE-38)", () => {
+    for (const locale of locales) {
+      expect((load(fileOf("base", locale)) as Record<string, Record<string, string>>).common.deletedAccount, locale).toBe(deletedAccountName[locale]);
+    }
   });
 });

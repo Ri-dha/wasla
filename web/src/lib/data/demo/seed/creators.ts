@@ -694,6 +694,7 @@ export function seedCreators(): CreatorSeedResult {
       locale: seed.languages[0] === "ckb" ? "ckb" : seed.slug === "ali-eats" ? "en" : "ar",
       createdAt: joinedAt,
       passwordChangedAt: joinedAt,
+      pendingEmail: null,
       googleLinked: index % 4 === 1,
       brandId: null,
       creatorId: id,

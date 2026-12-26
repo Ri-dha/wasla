@@ -16,6 +16,8 @@ export const routes = {
   /** Sign-up with the role already chosen. */
   signupAs: (lang: Locale, role: "BRAND" | "CREATOR") => `/${lang}/signup?role=${role}`,
   verifyEmail: (lang: Locale) => `/${lang}/verify-email`,
+  /** Where the link mailed to a new email address lands, with `?token=`. */
+  confirmEmail: (lang: Locale) => `/${lang}/confirm-email`,
   forgotPassword: (lang: Locale) => `/${lang}/forgot-password`,
   resetPassword: (lang: Locale) => `/${lang}/reset-password`,
   privacy: (lang: Locale) => `/${lang}/legal/privacy`,

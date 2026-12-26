@@ -855,12 +855,27 @@ describe("accounts and settings", () => {
     expect((await ds.admin.listUsers({ status: "needs_review", pageSize: 50 })).items.some((row) => row.user.id === user.id)).toBe(true);
   });
 
+  it("a new email waits as pending until it is confirmed; the old one stays until then (THE-38)", async () => {
+    const { ds, as } = setup();
+    await as("ali");
+    const before = (await ds.session.currentUser())!.email;
+    expect(await codeOf(ds.settings.changeEmail({ email: "ali.new@example.com", password: "" }))).toBe("wrong_credentials");
+    expect(await codeOf(ds.settings.confirmEmailChange("demo"))).toBe("invalid_token");
+    const asked = await ds.settings.changeEmail({ email: " Ali.New@example.com ", password: "demo-password" });
+    expect(asked).toMatchObject({ email: before, pendingEmail: "ali.new@example.com" });
+    const confirmed = await ds.settings.confirmEmailChange("demo");
+    expect(confirmed).toMatchObject({ email: "ali.new@example.com", pendingEmail: null, emailVerified: true });
+  });
+
   it("an account with a deal still open cannot be deleted; one without can", async () => {
     const { ds, as } = setup();
     await as("ali");
-    expect(await codeOf(ds.settings.deleteAccount())).toBe("active_deals");
+    expect((await ds.settings.deletePreview()).activeDeals).toBeGreaterThan(0);
+    expect(await codeOf(ds.settings.deleteAccount("demo-password"))).toBe("active_deals");
     await ds.session.signInAs("u-dana-notes");
-    await ds.settings.deleteAccount();
+    expect(await codeOf(ds.settings.deleteAccount(""))).toBe("wrong_credentials");
+    expect((await ds.settings.deletePreview()).activeDeals).toBe(0);
+    await ds.settings.deleteAccount("demo-password");
     expect(await ds.session.currentUser()).toBeNull();
     expect(await codeOf(ds.session.signInWithEmail("dana@example.com"))).toBe("wrong_credentials");
   });

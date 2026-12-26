@@ -1,4 +1,5 @@
 import type { components } from "@/lib/api/schema";
+import { deletedName } from "@/i18n/deletedAccount";
 import type { BrandProfile, BrandProfileInput, BrandRef } from "../types";
 import { toFileRef } from "./mappers";
 
@@ -17,6 +18,7 @@ export function toBrandProfile(view: Schemas["BrandProfileView"]): BrandProfile 
     cityId: view.cityId ?? "",
     description: view.description ?? "",
     createdAt: view.createdAt ?? "",
+    ...(view.deleted && !view.name ? deletedName("name") : {}),
   };
 }
 
@@ -29,6 +31,8 @@ export function toBrandRef(view: Schemas["BrandRefView"]): BrandRef {
     cityId: view.cityId ?? "",
     industryId: view.industryId ?? "",
     website: view.website ?? "",
+    // A deal keeps the name the brand had; anywhere else a deleted account has none.
+    ...(view.deleted && !view.name ? deletedName("name") : {}),
   };
 }
 

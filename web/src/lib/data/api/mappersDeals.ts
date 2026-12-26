@@ -30,7 +30,7 @@ function toDeal(view: Schemas["DealView"]): Deal {
   };
 }
 
-function toChange(view: Schemas["TermsChangeView"]): TermsChange {
+export function toChange(view: Schemas["TermsChangeView"]): TermsChange {
   const field = (view.field ?? "price") as TermsChange["field"];
   const value = (text: string | undefined) => (text == null ? null : NUMERIC_CHANGES.has(field) ? Number(text) : text);
   return { field, from: value(view.from), to: value(view.to), ...(view.subject ? { subject: view.subject } : {}) };
