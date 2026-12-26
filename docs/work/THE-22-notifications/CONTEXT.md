@@ -1,7 +1,7 @@
 ---
 title: "THE-22 Notifications: in-app and email"
 description: "Each side hears about what happens to their applications and deals, in the bell and by email, and chooses which emails to get"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-22
 pr:
 ---
