@@ -1,7 +1,7 @@
 ---
 title: "THE-21 Message thread per deal"
 description: "The two sides of a deal write to each other in one thread, with attachments, alongside a line for each thing that happens to the deal"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-21
 pr:
 ---
