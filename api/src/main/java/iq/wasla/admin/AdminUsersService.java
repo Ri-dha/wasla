@@ -153,6 +153,9 @@ class AdminUsersService {
             if (user.getRole() == UserRole.ADMIN) {
                 throw notAllowed();
             }
+            if (user.getStatus() == UserStatus.DELETED) {
+                throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "This account was deleted");
+            }
             if (user.getStatus() != UserStatus.SUSPENDED) {
                 user.suspend();
                 audit.record("user", id, "suspended", UserStatus.ACTIVE.name(), UserStatus.SUSPENDED.name());

@@ -26,4 +26,12 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     @Modifying
     @Query("update RefreshToken t set t.revokedAt = :now where t.userId = :userId and t.revokedAt is null")
     int revokeAllForUser(UUID userId, Instant now);
+
+    /**
+     * Ends every session without leaving revoked tokens behind: presenting one of them later is an
+     * unknown token, not a replay that would revoke the sessions started since.
+     */
+    @Modifying
+    @Query("delete from RefreshToken t where t.userId = :userId")
+    int deleteAllForUser(UUID userId);
 }

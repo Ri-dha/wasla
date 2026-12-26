@@ -10,6 +10,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 
 import iq.wasla.common.persistence.BaseEntity;
+import iq.wasla.profiles.BrandRefView;
+import iq.wasla.profiles.CreatorRefView;
 
 /** The agreement one accepted application or invitation leads to; there is at most one per application. */
 @Entity
@@ -63,6 +65,12 @@ public class Deal extends BaseEntity {
     @Column(name = "state_before_dispute", insertable = false, updatable = false)
     private DealState stateBeforeDispute;
 
+    @Column(name = "kept_brand_name", insertable = false, updatable = false)
+    private String keptBrandName;
+
+    @Column(name = "kept_creator_name", insertable = false, updatable = false)
+    private String keptCreatorName;
+
     protected Deal() {
     }
 
@@ -92,6 +100,15 @@ public class Deal extends BaseEntity {
 
     void useRevision() {
         revisionsUsed++;
+    }
+
+    /** The brand as this deal shows it: with the name it had, if its account was deleted since (V032). */
+    BrandRefView shown(BrandRefView brand) {
+        return brand != null && brand.deleted() && keptBrandName != null ? brand.withName(keptBrandName) : brand;
+    }
+
+    CreatorRefView shown(CreatorRefView creator) {
+        return creator != null && creator.deleted() && keptCreatorName != null ? creator.withName(keptCreatorName) : creator;
     }
 
     public UUID getCampaignId() {

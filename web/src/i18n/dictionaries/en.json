@@ -12,7 +12,8 @@
     "previous": "Previous",
     "next": "Next",
     "pageNumber": "Page {page}",
-    "demoBadge": "Demo"
+    "demoBadge": "Demo",
+    "deletedAccount": "Deleted account"
   },
   "auth": {
     "signupTitle": "Create your account",
@@ -70,6 +71,18 @@
     "expiredBodySignedIn": "Links work once and for 48 hours. Send yourself a new one.",
     "invalidTitle": "This link is not valid",
     "failedTitle": "We couldn't verify your email"
+  },
+  "confirmEmail": {
+    "title": "Email change",
+    "verifying": "Checking your link…",
+    "doneTitle": "Your email address was changed",
+    "doneBody": "You now log in with {email}, and we send your notices there.",
+    "expiredTitle": "This link has expired",
+    "expiredBody": "Links work once and for 48 hours. Ask for the change again in Settings.",
+    "takenTitle": "This address is already in use",
+    "takenBody": "Another account uses this email address. Choose a different one in Settings.",
+    "failedTitle": "We couldn't change your email",
+    "toSettings": "Go to Settings"
   },
   "dashboard": {
     "title": "Dashboard",

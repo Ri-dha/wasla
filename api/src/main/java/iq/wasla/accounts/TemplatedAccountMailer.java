@@ -70,12 +70,38 @@ class TemplatedAccountMailer implements AccountMailer {
                 EmailTemplates.NOTE, note == null ? "" : note));
     }
 
+    @Override
+    public void sendPasswordChanged(User user, String link) {
+        send("password-changed", user, Map.of("name", user.getDisplayName(), EmailTemplates.LINK, link));
+    }
+
+    @Override
+    public void sendEmailChangeConfirmation(User user, String newEmail, String link) {
+        send("email-change.confirm", user.getId(), newEmail, user.getLocale(), Map.of(
+                "name", user.getDisplayName(),
+                EmailTemplates.LINK, link,
+                "hours", String.valueOf(AuthService.VERIFICATION_TTL.toHours())));
+    }
+
+    @Override
+    public void sendEmailChangeRequested(User user, String newEmail, String link) {
+        send("email-change.requested", user, Map.of(
+                "name", user.getDisplayName(), "email", newEmail, EmailTemplates.LINK, link));
+    }
+
+    @Override
+    public void sendAccountDeleted(String email, String name, UiLocale locale, String link) {
+        send("account-deleted", null, email, locale, Map.of("name", name, EmailTemplates.LINK, link));
+    }
+
     /** Queues the template {@code email.<templateKey>.*} for the user; never blocks and never throws. */
     private void send(String templateKey, User user, Map<String, String> vars) {
         // Read the entity here: the worker thread must not touch it.
-        UUID userId = user.getId();
-        String to = user.getEmail();
-        Locale locale = user.getLocale().toJavaLocale();
+        send(templateKey, user.getId(), user.getEmail(), user.getLocale(), vars);
+    }
+
+    private void send(String templateKey, UUID userId, String to, UiLocale language, Map<String, String> vars) {
+        Locale locale = language.toJavaLocale();
         try {
             executor.execute(() -> renderAndSend(templateKey, userId, to, locale, vars));
         } catch (TaskRejectedException e) {

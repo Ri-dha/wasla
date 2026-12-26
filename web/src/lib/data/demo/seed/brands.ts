@@ -223,6 +223,7 @@ export function seedBrands(): { users: User[]; brands: BrandProfile[]; documents
       locale: seed.locale ?? "ar",
       createdAt: joinedAt,
       passwordChangedAt: seed.slug === "noor-skincare" ? at("2027-01-12") : joinedAt,
+      pendingEmail: null,
       googleLinked: false,
       brandId: brandId(seed.slug),
       creatorId: null,

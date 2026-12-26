@@ -40,6 +40,7 @@ import type {
   DealDetail,
   DealList,
   DealTab,
+  DeletePreview,
   Deliverable,
   DemoPersona,
   DisputeOutcome,
@@ -281,14 +282,21 @@ export interface DataSource {
     setLanguage(locale: Locale): Promise<User>;
     getNotificationPrefs(): Promise<NotificationPrefs>;
     setNotificationPrefs(prefs: NotificationPrefs): Promise<NotificationPrefs>;
-    /** Stub: changes the email and marks it unverified. Throws `email_taken`. */
-    changeEmail(email: string): Promise<User>;
-    /** Stub: only records the time of the change. */
+    /**
+     * Asks for a new email address; it becomes `pendingEmail` until the link mailed to it is used.
+     * Throws `wrong_credentials` for a wrong password and `email_taken`.
+     */
+    changeEmail(input: { email: string; password: string }): Promise<User>;
+    /** Uses the link mailed to the new address. Works signed in or not. Throws `invalid_token`, `email_taken`. */
+    confirmEmailChange(token: string): Promise<User>;
+    /** Signs out every other session. Throws `wrong_credentials` for a wrong current password. */
     changePassword(input: { current: string; next: string }): Promise<void>;
     /** NFR-06: a JSON file of the user's own data. */
     exportMyData(): Promise<FileRef>;
-    /** Deletes the account. Throws `active_deals` while any deal is not completed or cancelled. */
-    deleteAccount(): Promise<void>;
+    /** What deleting the account would close, for the dialog to list. */
+    deletePreview(): Promise<DeletePreview>;
+    /** Deletes the account. Throws `wrong_credentials`, and `active_deals` while any deal is not completed or cancelled. */
+    deleteAccount(password: string): Promise<void>;
   };
 
   files: {

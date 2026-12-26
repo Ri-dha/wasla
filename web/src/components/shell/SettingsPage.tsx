@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { LOCALE_COOKIE, localeNames, locales, type Locale } from "@/i18n/config";
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { getDataSource, isDataError, type FileRef, type NotificationPrefs, type NotificationTopic, type User } from "@/lib/data";
+import { getDataSource, isDataError, isDemoMode, type DeletePreview, type FileRef, type NotificationPrefs, type NotificationTopic, type User } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -69,11 +69,13 @@ function SettingsForm({ me, prefs, reload }: { me: User; prefs: NotificationPref
   const searchParams = useSearchParams();
   const ds = getDataSource();
   const emailId = useId();
+  const emailPasswordId = useId();
   const passwordDialog = useRef<HTMLDialogElement>(null);
   const deleteDialog = useRef<HTMLDialogElement>(null);
 
   // Drafts: null means "as saved".
   const [emailDraft, setEmailDraft] = useState<string | null>(null);
+  const [emailPassword, setEmailPassword] = useState("");
   const [languageDraft, setLanguageDraft] = useState<Locale | null>(null);
   const [prefsDraft, setPrefsDraft] = useState<NotificationPrefs | null>(null);
   const [saving, setSaving] = useState(false);
@@ -81,6 +83,8 @@ function SettingsForm({ me, prefs, reload }: { me: User; prefs: NotificationPref
   const [note, setNote] = useState<"saved" | "savedEmail" | "password" | null>(searchParams.get("saved") ? "saved" : null);
   const [exported, setExported] = useState<FileRef | null>(null);
   const exportData = useAction(() => ds.settings.exportMyData());
+  const [deletePreview, setDeletePreview] = useState<DeletePreview | null>(null);
+  const loadDeletePreview = useAction(() => ds.settings.deletePreview());
 
   const email = emailDraft ?? me.email;
   const language = languageDraft ?? locale;
@@ -98,7 +102,7 @@ function SettingsForm({ me, prefs, reload }: { me: User; prefs: NotificationPref
     setNote(null);
     let where: "email" | "other" = "email";
     try {
-      if (emailChanged) await ds.settings.changeEmail(email);
+      if (emailChanged) await ds.settings.changeEmail({ email, password: emailPassword });
       where = "other";
       if (prefsChanged) await ds.settings.setNotificationPrefs(notices);
       if (languageChanged) await ds.settings.setLanguage(language);
@@ -115,6 +119,7 @@ function SettingsForm({ me, prefs, reload }: { me: User; prefs: NotificationPref
       document.cookie = `${LOCALE_COOKIE}=${language}; path=/; max-age=31536000; samesite=lax`;
       // This page's state is kept for the way back, so leave it clean before going.
       setEmailDraft(null);
+      setEmailPassword("");
       setPrefsDraft(null);
       setLanguageDraft(null);
       setSaving(false);
@@ -123,9 +128,16 @@ function SettingsForm({ me, prefs, reload }: { me: User; prefs: NotificationPref
     }
     await reload();
     setEmailDraft(null);
+    setEmailPassword("");
     setPrefsDraft(null);
     setSaving(false);
     setNote(emailChanged ? "savedEmail" : "saved");
+  }
+
+  function openDeleteDialog() {
+    setDeletePreview(null);
+    deleteDialog.current?.showModal();
+    void loadDeletePreview.run().then((found) => found && setDeletePreview(found));
   }
 
   async function onExport() {
@@ -179,7 +191,33 @@ function SettingsForm({ me, prefs, reload }: { me: User; prefs: NotificationPref
             <p id={`${emailId}-hint`} className="text-sm text-base-content/70">
               {emailChanged ? t("shellSettings.emailChangeHint") : t("shellSettings.emailHint")}
             </p>
-            {emailError && <FormError message={emailError === "validation" ? t("shellSettings.emailInvalid") : tError(emailError)} />}
+            {emailChanged && (
+              <div className="space-y-2">
+                <Label htmlFor={emailPasswordId}>{t("shellSettings.emailPassword")}</Label>
+                <Input
+                  id={emailPasswordId}
+                  type="password"
+                  dir="ltr"
+                  autoComplete="current-password"
+                  value={emailPassword}
+                  onChange={(event) => setEmailPassword(event.target.value)}
+                  aria-invalid={emailError === "wrong_credentials"}
+                  className="max-w-sm"
+                />
+              </div>
+            )}
+            {emailError && (
+              <FormError
+                message={
+                  emailError === "validation"
+                    ? t("shellSettings.emailInvalid")
+                    : emailError === "wrong_credentials"
+                      ? t("shellSettings.passwordCurrentWrong")
+                      : tError(emailError)
+                }
+              />
+            )}
+            {me.pendingEmail && !emailChanged && <PendingEmail email={me.pendingEmail} />}
           </div>
 
           <SettingRow
@@ -283,7 +321,7 @@ function SettingsForm({ me, prefs, reload }: { me: User; prefs: NotificationPref
           {note === "savedEmail" && <SavedNote>{t("shellSettings.savedEmail")}</SavedNote>}
           <div className="flex flex-wrap items-center justify-end gap-3">
             {dirty && !saving && <span className="text-sm text-base-content/70">{t("shellSettings.unsaved")}</span>}
-            <Button type="submit" disabled={!dirty || saving}>
+            <Button type="submit" disabled={!dirty || saving || (emailChanged && !emailPassword)}>
               {saving ? t("common.loading") : t("shellSettings.save")}
             </Button>
           </div>
@@ -295,7 +333,7 @@ function SettingsForm({ me, prefs, reload }: { me: User; prefs: NotificationPref
         {me.role === "ADMIN" ? (
           <p className="text-sm text-base-content/70">{t("shellSettings.deleteAdmin")}</p>
         ) : (
-          <button type="button" className="btn min-h-11 self-start btn-outline btn-error" onClick={() => deleteDialog.current?.showModal()}>
+          <button type="button" className="btn min-h-11 self-start btn-outline btn-error" onClick={openDeleteDialog}>
             {t("shellSettings.deleteButton")}
           </button>
         )}
@@ -314,7 +352,35 @@ function SettingsForm({ me, prefs, reload }: { me: User; prefs: NotificationPref
           void reload();
         }}
       />
-      <DeleteAccountDialog dialogRef={deleteDialog} email={me.email} />
+      <DeleteAccountDialog
+        dialogRef={deleteDialog}
+        email={me.email}
+        preview={deletePreview}
+        previewLoading={loadDeletePreview.pending}
+        previewError={loadDeletePreview.error}
+      />
     </PageContainer>
+  );
+}
+
+/** The new address waits for its link; the current one works until then. */
+function PendingEmail({ email }: { email: string }) {
+  const { t, locale } = useI18n();
+  const [before, after] = t("shellSettings.emailPending").split("{email}");
+  return (
+    <div role="status" className="alert alert-info alert-soft flex-col items-start gap-1 text-sm">
+      <span>
+        {before}
+        <bdi dir="ltr" className="font-semibold">
+          {email}
+        </bdi>
+        {after}
+      </span>
+      {isDemoMode && (
+        <Link href={`${routes.confirmEmail(locale)}?token=demo`} className="link inline-flex min-h-11 items-center font-semibold">
+          {t("shellSettings.emailPendingDemo")}
+        </Link>
+      )}
+    </div>
   );
 }

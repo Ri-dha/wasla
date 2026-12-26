@@ -1,5 +1,6 @@
 import type { components } from "@/lib/api/schema";
-import type { BrandCampaignList, Campaign, CampaignCounts, CampaignDetail, CampaignInput, CampaignListing, CreatorRef, DataErrorCode, Page } from "../types";
+import { deletedName } from "@/i18n/deletedAccount";
+import type { BrandCampaignList, BrandCampaignRow, Campaign, CampaignCounts, CampaignDetail, CampaignInput, CampaignListing, CreatorRef, DataErrorCode, Page } from "../types";
 import { API_CODE_TO_DATA_CODE } from "./errors";
 import { toFileRef } from "./mappers";
 import { toApplication } from "./mappersApplications";
@@ -44,10 +45,14 @@ export function toCampaignCounts(view: Schemas["CampaignCountsView"] = {}): Camp
   };
 }
 
+export function toBrandCampaignRow(row: Schemas["BrandCampaignRowView"]): BrandCampaignRow {
+  return { campaign: toCampaign(row.campaign ?? {}), counts: toCampaignCounts(row.counts) };
+}
+
 export function toBrandCampaignList(view: Schemas["BrandCampaignListView"]): BrandCampaignList {
   const counts = view.countsByState ?? {};
   return {
-    rows: (view.rows ?? []).map((row) => ({ campaign: toCampaign(row.campaign ?? {}), counts: toCampaignCounts(row.counts) })),
+    rows: (view.rows ?? []).map(toBrandCampaignRow),
     countsByState: { draft: counts.draft ?? 0, open: counts.open ?? 0, closed: counts.closed ?? 0, completed: counts.completed ?? 0, all: counts.all ?? 0 },
   };
 }
@@ -61,10 +66,11 @@ export function toCreatorRef(view: Schemas["CreatorRefView"]): CreatorRef {
     cityId: view.cityId ?? "",
     nicheIds: view.nicheIds ?? [],
     verified: view.verified ?? false,
+    ...(view.deleted && !view.displayName ? deletedName("displayName") : {}),
   };
 }
 
-function toCampaignListing(view: Schemas["CampaignListingView"]): CampaignListing {
+export function toCampaignListing(view: Schemas["CampaignListingView"]): CampaignListing {
   const mine = view.myApplication;
   return {
     campaign: toCampaign(view.campaign ?? {}),

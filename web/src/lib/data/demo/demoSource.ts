@@ -635,6 +635,7 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
           locale: input.locale ?? "ar",
           createdAt,
           passwordChangedAt: createdAt,
+          pendingEmail: null,
           googleLinked: false,
           brandId: isBrand ? profileId : null,
           creatorId: isBrand ? null : profileId,
@@ -1623,15 +1624,24 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         user.notificationPrefs = { ...prefs };
         return user.notificationPrefs;
       },
-      changeEmail(email) {
+      changeEmail({ email, password }) {
         const user = me();
         const wanted = email.trim().toLowerCase();
-        if (!/^\S+@\S+\.\S+$/.test(wanted)) fail("validation", { field: "email" });
+        if (!password) fail("wrong_credentials");
+        if (!/^\S+@\S+\.\S+$/.test(wanted) || wanted === user.email.toLowerCase()) fail("validation", { field: "email" });
         if (db().users.some((u) => u.id !== user.id && u.email.toLowerCase() === wanted && u.status !== "deleted")) fail("email_taken");
-        if (wanted !== user.email) {
-          user.email = wanted;
-          user.emailVerified = false;
-        }
+        user.pendingEmail = wanted;
+        return user;
+      },
+      // The demo sends no email: any token confirms the signed-in user's pending address.
+      confirmEmailChange() {
+        const user = me();
+        const wanted = user.pendingEmail;
+        if (!wanted) return fail("invalid_token");
+        if (db().users.some((u) => u.id !== user.id && u.email.toLowerCase() === wanted && u.status !== "deleted")) fail("email_taken");
+        user.email = wanted;
+        user.emailVerified = true;
+        user.pendingEmail = null;
         return user;
       },
       changePassword(input) {
@@ -1661,19 +1671,47 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
         return storeFile(blob, "wasla-my-data.json");
       },
-      deleteAccount() {
+      deletePreview() {
+        const user = me();
+        const mine = db().campaigns.filter((c) => c.brandId !== null && c.brandId === user.brandId);
+        const campaignIds = new Set(mine.map((c) => c.id));
+        const own = db().applications.filter((a) => a.creatorId !== null && a.creatorId === user.creatorId);
+        const undecided = (state: string) => state === "applied" || state === "shortlisted";
+        return {
+          activeDeals: db().deals.filter((d) => partyOf(d, user) !== null && OPEN_DEAL_STATES.includes(d.state)).length,
+          openCampaigns: mine.filter((c) => c.state === "open").length,
+          draftCampaigns: mine.filter((c) => c.state === "draft").length,
+          applicantsToReject: db().applications.filter((a) => campaignIds.has(a.campaignId) && undecided(a.state)).length,
+          invitationsToWithdraw: db().applications.filter((a) => campaignIds.has(a.campaignId) && a.state === "invited").length,
+          applicationsToWithdraw: own.filter((a) => undecided(a.state)).length,
+          invitationsToDecline: own.filter((a) => a.state === "invited").length,
+        };
+      },
+      deleteAccount(password) {
         const user = me();
         if (user.role === "ADMIN") fail("not_allowed");
+        if (!password) fail("wrong_credentials");
         // Deals still in progress must be completed or cancelled first.
         const open = db().deals.filter((d) => partyOf(d, user) !== null && OPEN_DEAL_STATES.includes(d.state));
         if (open.length) fail("active_deals", { count: open.length });
         user.status = "deleted";
         user.email = `deleted-${user.id}@wasla.invalid`;
+        user.pendingEmail = null;
         user.displayName = "Deleted account";
         // SRS: profile, tokens and snapshots go; deal records stay, anonymised, for the other side.
         if (user.brandId) {
           Object.assign(brandOf(user.brandId), { name: "Deleted brand", contactName: "Deleted", logo: null, website: "", description: "", i18n: undefined });
-          for (const c of db().campaigns) if (c.brandId === user.brandId && (c.state === "draft" || c.state === "open")) c.state = c.state === "draft" ? "draft" : "closed";
+          const closing = new Set(db().campaigns.filter((c) => c.brandId === user.brandId).map((c) => c.id));
+          for (const a of db().applications) {
+            if (!closing.has(a.campaignId)) continue;
+            if (a.state === "applied" || a.state === "shortlisted") a.state = "rejected";
+            else if (a.state === "invited") a.state = "declined";
+          }
+          for (const c of db().campaigns) {
+            if (c.brandId !== user.brandId || c.state !== "open") continue;
+            c.state = "closed";
+            c.closedAt = now();
+          }
           db().campaigns = db().campaigns.filter((c) => !(c.brandId === user.brandId && c.state === "draft"));
           db().saved = db().saved.filter((s) => s.brandId !== user.brandId);
         }
@@ -1685,7 +1723,11 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
           db().snapshots = db().snapshots.filter((s) => !accountIds.has(s.accountId));
           db().rateCards = db().rateCards.filter((r) => r.creatorId !== creatorId);
           db().saved = db().saved.filter((s) => s.creatorId !== creatorId);
-          for (const a of db().applications) if (a.creatorId === creatorId && ["applied", "shortlisted", "invited"].includes(a.state)) a.state = "withdrawn";
+          for (const a of db().applications) {
+            if (a.creatorId !== creatorId) continue;
+            if (a.state === "applied" || a.state === "shortlisted") a.state = "withdrawn";
+            else if (a.state === "invited") a.state = "declined";
+          }
         }
         db().documents = db().documents.filter((d) => d.userId !== user.id);
         db().notifications = db().notifications.filter((n) => n.userId !== user.id);

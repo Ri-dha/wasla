@@ -162,6 +162,36 @@
         }
       }
     },
+    "/api/v1/me/locale": {
+      "put": {
+        "tags": [
+          "me-controller"
+        ],
+        "operationId": "setLocale",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocaleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/document": {
       "get": {
         "tags": [
@@ -587,6 +617,36 @@
         }
       }
     },
+    "/api/v1/me/password": {
+      "post": {
+        "tags": [
+          "me-controller"
+        ],
+        "operationId": "changePassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/notifications/{id}/read": {
       "post": {
         "tags": [
@@ -616,6 +676,59 @@
           "notification-controller"
         ],
         "operationId": "markAllRead",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/me/email": {
+      "post": {
+        "tags": [
+          "me-controller"
+        ],
+        "operationId": "changeEmail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/delete": {
+      "post": {
+        "tags": [
+          "me-controller"
+        ],
+        "operationId": "delete_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "204": {
             "description": "No Content"
@@ -1624,6 +1737,36 @@
         }
       }
     },
+    "/api/v1/auth/confirm-email-change": {
+      "post": {
+        "tags": [
+          "auth-controller"
+        ],
+        "operationId": "confirmEmailChange",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/users/{id}/suspend": {
       "post": {
         "tags": [
@@ -2062,6 +2205,47 @@
         }
       }
     },
+    "/api/v1/me/export": {
+      "get": {
+        "tags": [
+          "data-export-controller"
+        ],
+        "operationId": "export",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/delete-preview": {
+      "get": {
+        "tags": [
+          "me-controller"
+        ],
+        "operationId": "deletePreview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletePreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/deals": {
       "get": {
         "tags": [
@@ -2093,6 +2277,46 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/DealListView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/dashboard/creator": {
+      "get": {
+        "tags": [
+          "dashboard-controller"
+        ],
+        "operationId": "creator",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorDashboardView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/dashboard/brand": {
+      "get": {
+        "tags": [
+          "dashboard-controller"
+        ],
+        "operationId": "brand",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandDashboardView"
                 }
               }
             }
@@ -2757,6 +2981,75 @@
           }
         }
       },
+      "LocaleRequest": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en",
+              "ckb"
+            ]
+          }
+        },
+        "required": [
+          "locale"
+        ]
+      },
+      "UserView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "BRAND",
+              "CREATOR",
+              "ADMIN"
+            ]
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en",
+              "ckb"
+            ]
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "reviewStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "passwordChangedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pendingEmail": {
+            "type": "string"
+          }
+        }
+      },
       "DocumentView": {
         "type": "object",
         "properties": {
@@ -3237,6 +3530,9 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "deleted": {
+            "type": "boolean"
           }
         }
       },
@@ -3338,6 +3634,58 @@
             "type": "string"
           }
         }
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 0
+          },
+          "newPassword": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "ChangeEmailRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254,
+            "minLength": 0
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "DeleteAccountRequest": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "password"
+        ]
       },
       "InviteRequest": {
         "type": "object",
@@ -3745,6 +4093,9 @@
           },
           "website": {
             "type": "string"
+          },
+          "deleted": {
+            "type": "boolean"
           }
         }
       },
@@ -3787,6 +4138,9 @@
             }
           },
           "verified": {
+            "type": "boolean"
+          },
+          "deleted": {
             "type": "boolean"
           }
         }
@@ -4107,48 +4461,6 @@
           "token"
         ]
       },
-      "UserView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "email": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "BRAND",
-              "CREATOR",
-              "ADMIN"
-            ]
-          },
-          "locale": {
-            "type": "string",
-            "enum": [
-              "ar",
-              "en",
-              "ckb"
-            ]
-          },
-          "emailVerified": {
-            "type": "boolean"
-          },
-          "reviewStatus": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "approved",
-              "rejected"
-            ]
-          }
-        }
-      },
       "SignupRequest": {
         "type": "object",
         "properties": {
@@ -4305,7 +4617,8 @@
             "type": "string",
             "enum": [
               "active",
-              "suspended"
+              "suspended",
+              "deleted"
             ]
           },
           "reviewStatus": {
@@ -4680,6 +4993,39 @@
           }
         }
       },
+      "DeletePreview": {
+        "type": "object",
+        "properties": {
+          "activeDeals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "openCampaigns": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "draftCampaigns": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "applicantsToReject": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "invitationsToWithdraw": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "applicationsToWithdraw": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "invitationsToDecline": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "DealListView": {
         "type": "object",
         "properties": {
@@ -4769,17 +5115,193 @@
           }
         }
       },
-      "BrandCampaignListView": {
+      "AttentionView": {
         "type": "object",
         "properties": {
-          "rows": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "actorImage": {
+            "$ref": "#/components/schemas/FileView"
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "campaignTitle": {
+            "type": "string"
+          },
+          "dealId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deliverableId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deliverableTitle": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "verifiedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revisionsLeft": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "budgetMin": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "budgetMax": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "changes": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BrandCampaignRowView"
+              "$ref": "#/components/schemas/TermsChangeView"
+            }
+          }
+        }
+      },
+      "CampaignListingView": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "$ref": "#/components/schemas/CampaignView"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/BrandRefView"
+          },
+          "myApplication": {
+            "$ref": "#/components/schemas/MyApplicationRef"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "closesInDays": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CreatorDashboardView": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/CreatorProfileView"
+          },
+          "staleAccounts": {
+            "type": "array",
+            "items": {}
+          },
+          "stats": {
+            "$ref": "#/components/schemas/CreatorStats"
+          },
+          "attention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttentionView"
             }
           },
-          "countsByState": {
-            "$ref": "#/components/schemas/CampaignStateCountsView"
+          "suggestedCampaigns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignListingView"
+            }
+          }
+        }
+      },
+      "CreatorStats": {
+        "type": "object",
+        "properties": {
+          "applicationsWaiting": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "shortlisted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "invitations": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "invitationFrom": {
+            "type": "string"
+          },
+          "activeDeals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deliverablesDueThisWeek": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "owedToYou": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "markedPaidToConfirm": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MyApplicationRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "invited",
+              "applied",
+              "shortlisted",
+              "accepted",
+              "rejected",
+              "declined",
+              "withdrawn"
+            ]
+          },
+          "dealId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -4791,6 +5313,62 @@
           },
           "counts": {
             "$ref": "#/components/schemas/CampaignCountsView"
+          }
+        }
+      },
+      "BrandDashboardView": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "$ref": "#/components/schemas/BrandProfileView"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/BrandStats"
+          },
+          "attention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttentionView"
+            }
+          },
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrandCampaignRowView"
+            }
+          }
+        }
+      },
+      "BrandStats": {
+        "type": "object",
+        "properties": {
+          "openCampaigns": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "campaignsClosingThisWeek": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "newApplicants": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "activeDeals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dealsWaitingForReview": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "owed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "overdue": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -4828,6 +5406,20 @@
           "dealsInProgress": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "BrandCampaignListView": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrandCampaignRowView"
+            }
+          },
+          "countsByState": {
+            "$ref": "#/components/schemas/CampaignStateCountsView"
           }
         }
       },
@@ -5060,27 +5652,6 @@
           }
         }
       },
-      "CampaignListingView": {
-        "type": "object",
-        "properties": {
-          "campaign": {
-            "$ref": "#/components/schemas/CampaignView"
-          },
-          "brand": {
-            "$ref": "#/components/schemas/BrandRefView"
-          },
-          "myApplication": {
-            "$ref": "#/components/schemas/MyApplicationRef"
-          },
-          "eligible": {
-            "type": "boolean"
-          },
-          "closesInDays": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "CampaignPage": {
         "type": "object",
         "properties": {
@@ -5105,31 +5676,6 @@
           "pageCount": {
             "type": "integer",
             "format": "int32"
-          }
-        }
-      },
-      "MyApplicationRef": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "invited",
-              "applied",
-              "shortlisted",
-              "accepted",
-              "rejected",
-              "declined",
-              "withdrawn"
-            ]
-          },
-          "dealId": {
-            "type": "string",
-            "format": "uuid"
           }
         }
       },

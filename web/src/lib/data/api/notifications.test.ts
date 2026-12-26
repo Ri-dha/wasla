@@ -141,9 +141,4 @@ describe("settings notification prefs (THE-22 N-09, FR-30)", () => {
     expect(await apiSource.settings.setNotificationPrefs(prefs)).toEqual(prefs);
     expect(await sent()).toEqual({ method: "PUT", path: "/api/v1/me/notification-prefs", auth: "Bearer token-1", body: prefs });
   });
-
-  it("leaves the rest of settings not implemented", async () => {
-    expect(await codeOf(apiSource.settings.changeEmail("a@example.com"))).toBe("not_implemented");
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
 });

@@ -175,8 +175,8 @@ class MessageService {
 
     /** Call outside a transaction: the names come with logos and photos, which are read as system. */
     private List<MessageView> views(Deal deal, List<Message> found, Map<UUID, FileView> fileViews) {
-        BrandRefView brand = brands.refs(List.of(deal.getBrandProfileId())).get(deal.getBrandProfileId());
-        CreatorRefView creator = creators.refs(List.of(deal.getCreatorProfileId())).get(deal.getCreatorProfileId());
+        BrandRefView brand = deal.shown(brands.refs(List.of(deal.getBrandProfileId())).get(deal.getBrandProfileId()));
+        CreatorRefView creator = deal.shown(creators.refs(List.of(deal.getCreatorProfileId())).get(deal.getCreatorProfileId()));
         Map<Party, String> names = Map.of(Party.BRAND, brand == null ? "" : brand.name(),
                 Party.CREATOR, creator == null ? "" : creator.displayName());
         return found.stream().map(message -> {

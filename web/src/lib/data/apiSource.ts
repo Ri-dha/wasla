@@ -6,11 +6,13 @@ import { deals } from "./api/deals";
 import { deliverables } from "./api/deliverables";
 import { files } from "./api/files";
 import { messages } from "./api/messages";
-import { notifications, settings } from "./api/notifications";
+import { dashboards } from "./api/dashboards";
+import { notifications } from "./api/notifications";
 import { payments } from "./api/payments";
 import { profiles } from "./api/profiles";
 import { reference } from "./api/reference";
 import { session } from "./api/session";
+import { settings } from "./api/settings";
 import { DataError, type DataSource } from "./source";
 
 /**
@@ -31,6 +33,7 @@ const implemented: { [Group in keyof DataSource]?: Partial<DataSource[Group]> } 
   messages,
   notifications,
   settings,
+  dashboards,
   admin,
 };
 

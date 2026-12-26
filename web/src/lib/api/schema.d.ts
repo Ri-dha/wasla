@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/locale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setLocale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/document": {
         parameters: {
             query?: never;
@@ -212,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/notifications/{id}/read": {
         parameters: {
             query?: never;
@@ -238,6 +270,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["markAllRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changeEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["delete_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -692,6 +756,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/confirm-email-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{id}/suspend": {
         parameters: {
             query?: never;
@@ -932,6 +1012,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/delete-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["deletePreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/deals": {
         parameters: {
             query?: never;
@@ -940,6 +1052,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/dashboard/creator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["creator"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/dashboard/brand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["brand"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1165,6 +1309,28 @@ export interface components {
             payments?: boolean;
             messages?: boolean;
         };
+        LocaleRequest: {
+            /** @enum {string} */
+            locale: "ar" | "en" | "ckb";
+        };
+        UserView: {
+            /** Format: uuid */
+            id?: string;
+            email?: string;
+            displayName?: string;
+            /** @enum {string} */
+            role?: "BRAND" | "CREATOR" | "ADMIN";
+            /** @enum {string} */
+            locale?: "ar" | "en" | "ckb";
+            emailVerified?: boolean;
+            /** @enum {string} */
+            reviewStatus?: "pending" | "approved" | "rejected";
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            passwordChangedAt?: string;
+            pendingEmail?: string;
+        };
         DocumentView: {
             /** Format: uuid */
             id?: string;
@@ -1315,6 +1481,7 @@ export interface components {
             description?: string;
             /** Format: date-time */
             createdAt?: string;
+            deleted?: boolean;
         };
         PaymentPermissions: {
             markPaid?: boolean;
@@ -1354,6 +1521,18 @@ export interface components {
         MarkPaidRequest: {
             reference?: string;
             receiptFileId?: string;
+        };
+        ChangePasswordRequest: {
+            currentPassword: string;
+            newPassword: string;
+        };
+        ChangeEmailRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        DeleteAccountRequest: {
+            password: string;
         };
         InviteRequest: {
             creatorId?: string;
@@ -1501,6 +1680,7 @@ export interface components {
             cityId?: string;
             industryId?: string;
             website?: string;
+            deleted?: boolean;
         };
         CampaignRef: {
             /** Format: uuid */
@@ -1517,6 +1697,7 @@ export interface components {
             cityId?: string;
             nicheIds?: string[];
             verified?: boolean;
+            deleted?: boolean;
         };
         DealDetailView: {
             deal?: components["schemas"]["DealView"];
@@ -1638,19 +1819,6 @@ export interface components {
         VerifyEmailRequest: {
             token: string;
         };
-        UserView: {
-            /** Format: uuid */
-            id?: string;
-            email?: string;
-            displayName?: string;
-            /** @enum {string} */
-            role?: "BRAND" | "CREATOR" | "ADMIN";
-            /** @enum {string} */
-            locale?: "ar" | "en" | "ckb";
-            emailVerified?: boolean;
-            /** @enum {string} */
-            reviewStatus?: "pending" | "approved" | "rejected";
-        };
         SignupRequest: {
             /** Format: email */
             email: string;
@@ -1695,7 +1863,7 @@ export interface components {
             /** @enum {string} */
             role?: "BRAND" | "CREATOR" | "ADMIN";
             /** @enum {string} */
-            status?: "active" | "suspended";
+            status?: "active" | "suspended" | "deleted";
             /** @enum {string} */
             reviewStatus?: "pending" | "approved" | "rejected";
             emailVerified?: boolean;
@@ -1827,6 +1995,22 @@ export interface components {
             /** Format: int64 */
             count?: number;
         };
+        DeletePreview: {
+            /** Format: int64 */
+            activeDeals?: number;
+            /** Format: int64 */
+            openCampaigns?: number;
+            /** Format: int64 */
+            draftCampaigns?: number;
+            /** Format: int64 */
+            applicantsToReject?: number;
+            /** Format: int64 */
+            invitationsToWithdraw?: number;
+            /** Format: int64 */
+            applicationsToWithdraw?: number;
+            /** Format: int64 */
+            invitationsToDecline?: number;
+        };
         DealListView: {
             rows?: components["schemas"]["DealSummaryView"][];
             counts?: components["schemas"]["DealTabCounts"];
@@ -1859,13 +2043,106 @@ export interface components {
             /** Format: int64 */
             cancelledOrDisputed?: number;
         };
-        BrandCampaignListView: {
-            rows?: components["schemas"]["BrandCampaignRowView"][];
-            countsByState?: components["schemas"]["CampaignStateCountsView"];
+        AttentionView: {
+            id?: string;
+            kind?: string;
+            actorName?: string;
+            actorImage?: components["schemas"]["FileView"];
+            /** Format: uuid */
+            campaignId?: string;
+            campaignTitle?: string;
+            /** Format: uuid */
+            dealId?: string;
+            /** Format: uuid */
+            paymentId?: string;
+            /** Format: uuid */
+            deliverableId?: string;
+            /** Format: uuid */
+            applicationId?: string;
+            deliverableTitle?: string;
+            /** Format: int64 */
+            amount?: number;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: int64 */
+            days?: number;
+            /** Format: int64 */
+            count?: number;
+            /** Format: int64 */
+            verifiedCount?: number;
+            /** Format: int32 */
+            revisionsLeft?: number;
+            /** Format: int64 */
+            budgetMin?: number;
+            /** Format: int64 */
+            budgetMax?: number;
+            changes?: components["schemas"]["TermsChangeView"][];
+        };
+        CampaignListingView: {
+            campaign?: components["schemas"]["CampaignView"];
+            brand?: components["schemas"]["BrandRefView"];
+            myApplication?: components["schemas"]["MyApplicationRef"];
+            eligible?: boolean;
+            /** Format: int32 */
+            closesInDays?: number;
+        };
+        CreatorDashboardView: {
+            profile?: components["schemas"]["CreatorProfileView"];
+            staleAccounts?: unknown[];
+            stats?: components["schemas"]["CreatorStats"];
+            attention?: components["schemas"]["AttentionView"][];
+            suggestedCampaigns?: components["schemas"]["CampaignListingView"][];
+        };
+        CreatorStats: {
+            /** Format: int64 */
+            applicationsWaiting?: number;
+            /** Format: int64 */
+            shortlisted?: number;
+            /** Format: int64 */
+            invitations?: number;
+            invitationFrom?: string;
+            /** Format: int64 */
+            activeDeals?: number;
+            /** Format: int64 */
+            deliverablesDueThisWeek?: number;
+            /** Format: int64 */
+            owedToYou?: number;
+            /** Format: int64 */
+            markedPaidToConfirm?: number;
+        };
+        MyApplicationRef: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            state?: "invited" | "applied" | "shortlisted" | "accepted" | "rejected" | "declined" | "withdrawn";
+            /** Format: uuid */
+            dealId?: string;
         };
         BrandCampaignRowView: {
             campaign?: components["schemas"]["CampaignView"];
             counts?: components["schemas"]["CampaignCountsView"];
+        };
+        BrandDashboardView: {
+            brand?: components["schemas"]["BrandProfileView"];
+            stats?: components["schemas"]["BrandStats"];
+            attention?: components["schemas"]["AttentionView"][];
+            campaigns?: components["schemas"]["BrandCampaignRowView"][];
+        };
+        BrandStats: {
+            /** Format: int64 */
+            openCampaigns?: number;
+            /** Format: int64 */
+            campaignsClosingThisWeek?: number;
+            /** Format: int64 */
+            newApplicants?: number;
+            /** Format: int64 */
+            activeDeals?: number;
+            /** Format: int64 */
+            dealsWaitingForReview?: number;
+            /** Format: int64 */
+            owed?: number;
+            /** Format: int64 */
+            overdue?: number;
         };
         CampaignCountsView: {
             /** Format: int64 */
@@ -1884,6 +2161,10 @@ export interface components {
             deals?: number;
             /** Format: int64 */
             dealsInProgress?: number;
+        };
+        BrandCampaignListView: {
+            rows?: components["schemas"]["BrandCampaignRowView"][];
+            countsByState?: components["schemas"]["CampaignStateCountsView"];
         };
         CampaignStateCountsView: {
             /** Format: int64 */
@@ -1968,14 +2249,6 @@ export interface components {
             /** Format: int32 */
             pageCount?: number;
         };
-        CampaignListingView: {
-            campaign?: components["schemas"]["CampaignView"];
-            brand?: components["schemas"]["BrandRefView"];
-            myApplication?: components["schemas"]["MyApplicationRef"];
-            eligible?: boolean;
-            /** Format: int32 */
-            closesInDays?: number;
-        };
         CampaignPage: {
             items?: components["schemas"]["CampaignListingView"][];
             /** Format: int64 */
@@ -1986,14 +2259,6 @@ export interface components {
             pageSize?: number;
             /** Format: int32 */
             pageCount?: number;
-        };
-        MyApplicationRef: {
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            state?: "invited" | "applied" | "shortlisted" | "accepted" | "rejected" | "declined" | "withdrawn";
-            /** Format: uuid */
-            dealId?: string;
         };
         ApplyAsView: {
             creator?: components["schemas"]["CreatorRefView"];
@@ -2173,6 +2438,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PrefsView"];
+                };
+            };
+        };
+    };
+    setLocale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocaleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserView"];
                 };
             };
         };
@@ -2522,6 +2811,30 @@ export interface operations {
             };
         };
     };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserView"];
+                };
+            };
+        };
+    };
     markRead: {
         parameters: {
             query?: never;
@@ -2550,6 +2863,52 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserView"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -3287,6 +3646,30 @@ export interface operations {
             };
         };
     };
+    confirmEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserView"];
+                };
+            };
+        };
+    };
     suspend: {
         parameters: {
             query?: never;
@@ -3612,6 +3995,46 @@ export interface operations {
             };
         };
     };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    deletePreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeletePreview"];
+                };
+            };
+        };
+    };
     list_6: {
         parameters: {
             query?: {
@@ -3630,6 +4053,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DealListView"];
+                };
+            };
+        };
+    };
+    creator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatorDashboardView"];
+                };
+            };
+        };
+    };
+    brand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BrandDashboardView"];
                 };
             };
         };

@@ -7,38 +7,66 @@ import { WarningIcon } from "@/components/shared/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useI18n } from "@/i18n/I18nProvider";
+import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { getDataSource } from "@/lib/data";
+import { getDataSource, type DataError, type DeletePreview } from "@/lib/data";
 import { useAction } from "@/lib/data/hooks";
 import { routes } from "@/lib/routes";
 import { formatCount } from "../time";
 
-/** Delete account: the user types their email to confirm. Active deals block it. */
-export function DeleteAccountDialog({ dialogRef, email }: { dialogRef: RefObject<HTMLDialogElement | null>; email: string }) {
+const closures: { count: keyof DeletePreview; label: I18nKey }[] = [
+  { count: "openCampaigns", label: "shellSettings.deleteClosesOpenCampaigns" },
+  { count: "draftCampaigns", label: "shellSettings.deleteClosesDrafts" },
+  { count: "applicantsToReject", label: "shellSettings.deleteClosesApplicants" },
+  { count: "invitationsToWithdraw", label: "shellSettings.deleteClosesSentInvitations" },
+  { count: "applicationsToWithdraw", label: "shellSettings.deleteClosesApplications" },
+  { count: "invitationsToDecline", label: "shellSettings.deleteClosesInvitations" },
+];
+
+/**
+ * Delete account: the dialog lists what will be closed, then the user types their email and their
+ * password to confirm. Deals in progress block it.
+ */
+export function DeleteAccountDialog({
+  dialogRef,
+  email,
+  preview,
+  previewLoading,
+  previewError,
+}: {
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  email: string;
+  /** What deleting would close; null until it has loaded. The page loads it when it opens the dialog. */
+  preview: DeletePreview | null;
+  previewLoading: boolean;
+  previewError: DataError | null;
+}) {
   const { t, tError, locale } = useI18n();
   const { logout } = useAuth();
   const ds = getDataSource();
   const id = useId();
   const [typed, setTyped] = useState("");
+  const [password, setPassword] = useState("");
   const [leaving, setLeaving] = useState(false);
-  const remove = useAction(() => ds.settings.deleteAccount().then(() => true));
+  const remove = useAction((secret: string) => ds.settings.deleteAccount(secret).then(() => true));
 
   const matches = typed.trim().toLowerCase() === email.toLowerCase();
   const [before, after] = t("shellSettings.deleteConfirmLabel").split("{email}");
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!matches) return;
-    const done = await remove.run();
+    if (!matches || !password) return;
+    const done = await remove.run(password);
     if (!done) return;
     setLeaving(true);
     // The account is gone: end the session and load the home page fresh.
     await logout(routes.home(locale));
   }
 
-  const blockedByDeals = remove.error?.code === "active_deals";
-  const dealCount = Number(remove.error?.details.count ?? 0);
+  const dealCount = remove.error?.code === "active_deals" ? Math.max(preview?.activeDeals ?? 0, 1) : (preview?.activeDeals ?? 0);
+  const blockedByDeals = dealCount > 0;
+  const wrongPassword = remove.error?.code === "wrong_credentials";
+  const closing = preview ? closures.filter(({ count }) => preview[count] > 0) : [];
 
   return (
     <dialog
@@ -47,6 +75,7 @@ export function DeleteAccountDialog({ dialogRef, email }: { dialogRef: RefObject
       aria-labelledby={`${id}-title`}
       onClose={() => {
         setTyped("");
+        setPassword("");
         remove.clearError();
       }}
     >
@@ -67,7 +96,26 @@ export function DeleteAccountDialog({ dialogRef, email }: { dialogRef: RefObject
               </div>
             </div>
           ) : (
-            <FormError message={remove.error ? tError(remove.error.code) : null} />
+            <FormError
+              message={wrongPassword ? t("shellSettings.passwordCurrentWrong") : remove.error ? tError(remove.error.code) : previewError ? tError(previewError.code) : null}
+            />
+          )}
+          {previewLoading && !preview && <p className="text-sm text-base-content/70">{t("common.loading")}</p>}
+          {preview && !blockedByDeals && (
+            <div className="rounded-box bg-base-200 p-3 text-sm">
+              {closing.length === 0 ? (
+                <p>{t("shellSettings.deleteClosesNothing")}</p>
+              ) : (
+                <>
+                  <p className="font-medium">{t("shellSettings.deleteWillClose")}</p>
+                  <ul className="mt-1 list-disc ps-5">
+                    {closing.map(({ count, label }) => (
+                      <li key={count}>{t(label, { count: formatCount(preview[count], locale) })}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
           )}
           <div className="space-y-2">
             <Label htmlFor={`${id}-email`} className="block">
@@ -86,11 +134,23 @@ export function DeleteAccountDialog({ dialogRef, email }: { dialogRef: RefObject
               onChange={(event) => setTyped(event.target.value)}
             />
           </div>
+          <div className="space-y-2">
+            <Label htmlFor={`${id}-password`}>{t("shellSettings.deletePassword")}</Label>
+            <Input
+              id={`${id}-password`}
+              type="password"
+              dir="ltr"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={wrongPassword}
+            />
+          </div>
           <div className="modal-action mt-0">
             <Button variant="ghost" onClick={() => dialogRef.current?.close()}>
               {t("shellCommon.cancel")}
             </Button>
-            <Button type="submit" variant="danger" disabled={!matches || remove.pending || leaving}>
+            <Button type="submit" variant="danger" disabled={!matches || !password || blockedByDeals || remove.pending || leaving}>
               {remove.pending || leaving ? t("common.loading") : t("shellSettings.deleteSubmit")}
             </Button>
           </div>

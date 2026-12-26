@@ -1,5 +1,6 @@
 package iq.wasla.accounts;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import jakarta.validation.constraints.Email;
@@ -44,12 +45,37 @@ public final class AuthDtos {
             UserRole role,
             UiLocale locale,
             boolean emailVerified,
-            ReviewStatus reviewStatus) {
+            ReviewStatus reviewStatus,
+            Instant createdAt,
+            Instant passwordChangedAt,
+            String pendingEmail) {
 
         static UserView of(User user) {
             return new UserView(user.getId(), user.getEmail(), user.getDisplayName(), user.getRole(),
-                    user.getLocale(), user.isEmailVerified(), user.getReviewStatus());
+                    user.getLocale(), user.isEmailVerified(), user.getReviewStatus(), user.getCreatedAt(),
+                    user.getPasswordChangedAt(), user.getPendingEmail());
         }
+    }
+
+    public record LocaleRequest(@NotNull UiLocale locale) {
+    }
+
+    public record ChangePasswordRequest(
+            @NotBlank @Size(max = 128) String currentPassword,
+            @NotBlank @Size(min = 8, max = 128) String newPassword) {
+    }
+
+    public record ChangeEmailRequest(
+            @NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Size(max = 128) String password) {
+    }
+
+    public record DeleteAccountRequest(@NotBlank @Size(max = 128) String password) {
+    }
+
+    /** What deleting the account would close; {@code activeDeals} above zero refuses the deletion. */
+    public record DeletePreview(long activeDeals, long openCampaigns, long draftCampaigns, long applicantsToReject,
+            long invitationsToWithdraw, long applicationsToWithdraw, long invitationsToDecline) {
     }
 
     public record AuthResponse(String accessToken, long expiresIn, UserView user) {

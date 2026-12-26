@@ -78,8 +78,8 @@ export const notifications: DataSource["notifications"] = {
   },
 };
 
-/** The email switches in Settings (THE-22 N-09). The rest of `settings` is not built yet. */
-export const settings: Partial<DataSource["settings"]> = {
+/** The email switches in Settings (THE-22 N-09); the rest of `settings` is in `settings.ts`. */
+export const notificationSettings: Pick<DataSource["settings"], "getNotificationPrefs" | "setNotificationPrefs"> = {
   async getNotificationPrefs() {
     return toPrefs(await unwrap(api.GET("/api/v1/me/notification-prefs", { headers: authHeaders() })));
   },

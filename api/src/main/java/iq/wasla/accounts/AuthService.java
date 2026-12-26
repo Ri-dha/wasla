@@ -128,6 +128,9 @@ public class AuthService {
         if (user.getStatus() == UserStatus.SUSPENDED) {
             throw new ApiException(HttpStatus.FORBIDDEN, "account_suspended", "This account is suspended");
         }
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "invalid_credentials", "Wrong email or password");
+        }
         String refreshToken = RlsContext.asSystem(tx, () -> issueRefreshToken(user.getId()));
         return session(user, refreshToken);
     }
@@ -268,7 +271,7 @@ public class AuthService {
             if (user == null || user.getStatus() != UserStatus.ACTIVE) {
                 return false;
             }
-            user.changePassword(passwordEncoder.encode(newPassword));
+            user.changePassword(passwordEncoder.encode(newPassword), now);
             token.markUsed(now);
             passwordResetTokens.markAllUsedForUser(user.getId(), now);
             refreshTokens.revokeAllForUser(user.getId(), now);

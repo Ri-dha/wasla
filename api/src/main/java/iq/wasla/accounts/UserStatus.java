@@ -6,7 +6,8 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 public enum UserStatus {
     ACTIVE,
-    SUSPENDED;
+    SUSPENDED,
+    DELETED;
 
     @JsonValue
     public String json() {
