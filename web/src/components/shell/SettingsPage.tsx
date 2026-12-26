@@ -101,7 +101,9 @@ function SettingsForm({ me, prefs, reload }: { me: User; prefs: NotificationPref
       if (emailChanged) await ds.settings.changeEmail(email);
       where = "other";
       if (prefsChanged) await ds.settings.setNotificationPrefs(notices);
-      if (languageChanged || language !== me.locale) await ds.settings.setLanguage(language);
+      if (languageChanged) await ds.settings.setLanguage(language);
+      // Keeping the saved language in step with the page's is a courtesy: it must not fail a save of something else.
+      else if (language !== me.locale) await ds.settings.setLanguage(language).catch(() => undefined);
     } catch (reason) {
       setSaveError({ code: isDataError(reason) ? reason.code : "generic", where });
       setSaving(false);
