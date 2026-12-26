@@ -41,3 +41,12 @@ Not built yet (rest of THE-10): Google sign-in (A-10), server error messages by 
 
 Source: `api/src/main/java/iq/wasla/{accounts,admin}/`, `api/src/main/java/iq/wasla/common/{mail,web,audit,security}/`,
 `web/src/lib/auth/AuthProvider.tsx`.
+
+## Settings and deleting an account (THE-38)
+
+- A user changes their email, password or deletion state only through the API: the database guard refuses those columns to the app role outside system code.
+- Password change (`POST /api/v1/me/password`) needs the current password, removes every session of the user and sets a new refresh cookie on the answer. A wrong current password is 403 `invalid_credentials`.
+- Email change (`POST /api/v1/me/email`) needs the password and stores a pending address; the old one works until `POST /api/v1/auth/confirm-email-change` is called with the emailed token, which swaps the address, marks it verified and voids reset links.
+- Deleting (`POST /api/v1/me/delete`) empties the account in place with `app.empty_account`; the `users` row stays with status `DELETED`, because the other side's deals hang off it by cascade. Never delete a `users` row. Views show an emptied profile through its `deleted` flag, and a deal shows the name kept on it.
+- A deleted or suspended account is refused at login and refresh; a deleted account's access tokens are refused at once (`RevokedAccounts`, in memory).
+
