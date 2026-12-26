@@ -13,4 +13,4 @@
 - [THE-21 Message thread per deal](THE-21-messages/CONTEXT.md) - The two sides of a deal write to each other in one thread, with attachments, alongside a line for each thing that happens to the deal (done)
 - [THE-22 Notifications: in-app and email](THE-22-notifications/CONTEXT.md) - Each side hears about what happens to their applications and deals, in the bell and by email, and chooses which emails to get (done)
 - [THE-37 Sign-up documents and account review](THE-37-signup-documents/CONTEXT.md) - A new brand or creator attaches one document at sign-up and an admin approves it before they can publish or apply (done)
-- [THE-38 Dashboards and Settings](THE-38-dashboards-and-settings/CONTEXT.md) - Each side opens a dashboard of real numbers and things to act on, and manages their language, email, password, data export and account deletion (briefed)
+- [THE-38 Dashboards and Settings](THE-38-dashboards-and-settings/CONTEXT.md) - Each side opens a dashboard of real numbers and things to act on, and manages their language, email, password, data export and account deletion (approved)

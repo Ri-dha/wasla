@@ -1,7 +1,7 @@
 ---
 title: "THE-38 Dashboards and Settings"
 description: "Each side opens a dashboard of real numbers and things to act on, and manages their language, email, password, data export and account deletion"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-38
 pr:
 ---
