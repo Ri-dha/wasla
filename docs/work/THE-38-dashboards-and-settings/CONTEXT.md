@@ -23,14 +23,14 @@ Twelfth backend slice behind the demo pages, and the rest of the plan's phase 12
   5. N-11 delete my account
 - Dashboards are counted from live rows on each load, with no new tables. The attention list comes from the state of things (a deliverable waiting for review, a payment overdue), not from notifications, so reading a notice does not hide work still to do. At most 10 rows, the most urgent first. "Stale accounts" stays empty until platform stats (THE-24 to THE-28).
 - Password: the current one is required; every other signed-in session is signed out; the user gets an email saying it was changed.
-- Email: the current password is required (one field added to the page). See the open question for when the new address takes effect.
+- Email: the current password is required (one field added to the page). The new address takes effect once confirmed.
 - Export: one JSON file built on request with the account, profile, rate card, campaigns, applications, deals with their terms, deliverables and payments, the messages the user wrote, notices and settings. Files are listed by name and not embedded. Limited to 3 an hour.
 - Delete: the user types their email and their password. Refused with `active_deals` while any deal is negotiating, active, in review or disputed. The account is emptied in place, not removed as a row, because removing the row would also remove the other side's deals and payments:
   - gone: email, password, name, profile text and picture, rate card, niches, the sign-up document, sessions and tokens, notices and settings, saved creators; the public profile and search no longer show them; login is refused
   - kept for the other side: completed and cancelled deals with their terms, deliverables, payments, messages and attached files; the audit log
   - the email address is free to sign up with again
 - An admin account cannot be deleted from Settings.
-- Out: Google sign-in link in Settings (A-10, blocked on THE-5); an admin deleting someone else's account, and raising or settling a dispute (THE-23); platform stats on the dashboards (THE-24 to THE-28); a waiting period before deletion, unless the answer below asks for one.
+- Out: Google sign-in link in Settings (A-10, blocked on THE-5); an admin deleting someone else's account, and raising or settling a dispute (THE-23); platform stats on the dashboards (THE-24 to THE-28).
 
 ## Changes
 - Data: one or two migrations, the next free numbers. `users` gains `password_changed_at`, `deleted_at`, a `DELETED` status and what the answer on email changes needs. No new table is expected; any that appears enables RLS in its own migration. Emptying an account runs as system code in one transaction and writes an audit row.
@@ -50,10 +50,10 @@ Twelfth backend slice behind the demo pages, and the rest of the plan's phase 12
 - Web: mocked-fetch tests per method; by hand in API mode: both dashboards against a deal taken from application to payment, each Settings action, the export opened, and an account deleted while the other side still opens the deal.
 
 ## Open questions
-For Ridha:
-1. Changing the email: does the new address take effect only after the user clicks a link sent to it (the old one keeps working until then), or at once, marked unverified?
-2. Deleting an account: at once, or after a waiting period in which the user can sign in to cancel?
-3. Past deals of a deleted account: does the other side still see the person's name on those deals and payments, or "Deleted account"?
-4. A user with open campaigns or undecided applications asks to delete: close and withdraw them automatically, or refuse until they have done it themselves?
+None open. Answered by Ridha on 2026-12-27:
+- A new email takes effect only after the user clicks the link sent to it. Until then the old address keeps working for login and email, and it gets a notice that a change was asked for. The link expires like a verification link; asking again replaces it.
+- An account is emptied at once, with no waiting period and no way back. The dialog says so.
+- The person's name stays on their completed and cancelled deals and those deals' payments, copied onto the deal when the account is emptied, and is removed everywhere else.
+- Deleting closes what is still open: open campaigns are closed, drafts removed, undecided applicants rejected, and the creator's own undecided applications and invitations withdrawn. The dialog lists what will be closed before the user confirms. Deals in progress still block deletion.
 
 ## Built
