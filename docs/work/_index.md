@@ -10,4 +10,5 @@
 - [THE-18 Deals and contract terms](THE-18-deals-and-terms/CONTEXT.md) - An accepted application or invitation becomes a deal; both sides edit and accept the terms until they lock and the deal starts (done)
 - [THE-19 Deliverables: submit, approve, request changes](THE-19-deliverables/CONTEXT.md) - The creator submits each piece of content with its post link; the brand approves it or asks for changes within the agreed revisions (done)
 - [THE-20 Payment status tracking](THE-20-payments/CONTEXT.md) - The brand marks each payment paid, the creator confirms it, and a deal completes once everything is approved and confirmed (done)
+- [THE-21 Message thread per deal](THE-21-messages/CONTEXT.md) - The two sides of a deal write to each other in one thread, with attachments, alongside a line for each thing that happens to the deal (approved)
 - [THE-37 Sign-up documents and account review](THE-37-signup-documents/CONTEXT.md) - A new brand or creator attaches one document at sign-up and an admin approves it before they can publish or apply (done)
