@@ -56,6 +56,21 @@ wasla:
     payment-auto-confirm:
       # Shortly after midnight in Asia/Baghdad: confirms payments left at marked paid for too long.
       cron: ${WASLA_PAYMENT_AUTO_CONFIRM_CRON:0 20 0 * * *}
+    notification-reminders:
+      # Every 15 minutes: overdue notices, payment reminders, grouped application emails, emails still waiting.
+      cron: ${WASLA_NOTIFICATION_REMINDERS_CRON:0 */15 * * * *}
+  notifications:
+    # FR-30: false sends no notice email and drops the waiting ones; in-app notices stay.
+    email-enabled: ${WASLA_NOTIFICATION_EMAILS:true}
+    # An email claimed this long ago and not marked sent is tried again, up to email-max-attempts times.
+    email-retry-after: 5m
+    email-max-attempts: 3
+    # After an application email, further applications to that campaign wait this long for one grouped email.
+    application-email-window: ${WASLA_APPLICATION_EMAIL_WINDOW:1h}
+    # Days before a payment's due date that the brand is reminded, and before a marked payment
+    # confirms itself that the creator is reminded (Asia/Baghdad).
+    due-reminder-days: ${WASLA_DUE_REMINDER_DAYS:3}
+    confirm-reminder-days: ${WASLA_CONFIRM_REMINDER_DAYS:3}
   payments:
     # FR-26: a payment marked paid on day D is confirmed by the system on day D + this many days (Asia/Baghdad).
     auto-confirm-days: ${WASLA_PAYMENTS_AUTO_CONFIRM_DAYS:14}

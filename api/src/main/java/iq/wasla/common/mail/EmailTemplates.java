@@ -50,18 +50,34 @@ public class EmailTemplates {
      * @param vars        values for the placeholders; must contain {@link #LINK}
      */
     public RenderedEmail render(String templateKey, Locale locale, Map<String, String> vars) {
+        String prefix = "email." + templateKey + ".";
+        return render(prefix, prefix + "greeting", prefix + "link-hint", prefix + "footer", locale, vars);
+    }
+
+    /**
+     * A template that shares its greeting, link hint and footer with others: only
+     * {@code email.<templateKey>.subject}, {@code .body} and {@code .action} are its own. The
+     * greeting and link hint are {@code email.<sharedKey>.greeting} and {@code .link-hint}; the
+     * footer is the message {@code email.<footerKey>}.
+     */
+    public RenderedEmail render(String templateKey, String sharedKey, String footerKey, Locale locale, Map<String, String> vars) {
+        return render("email." + templateKey + ".", "email." + sharedKey + ".greeting", "email." + sharedKey + ".link-hint",
+                "email." + footerKey, locale, vars);
+    }
+
+    private RenderedEmail render(String prefix, String greetingKey, String linkHintKey, String footerKey, Locale locale,
+            Map<String, String> vars) {
         String link = vars.get(LINK);
         if (link == null || link.isBlank()) {
-            throw new IllegalArgumentException("Email template '" + templateKey + "' needs the variable 'link'");
+            throw new IllegalArgumentException("Email template '" + prefix + "' needs the variable 'link'");
         }
-        String prefix = "email." + templateKey + ".";
         String brand = message("email.brand", locale, vars);
         String subject = message(prefix + "subject", locale, vars).replaceAll("\\p{Cntrl}+", " ").strip();
-        String greeting = message(prefix + "greeting", locale, vars);
+        String greeting = message(greetingKey, locale, vars);
         String body = message(prefix + "body", locale, vars);
         String action = message(prefix + "action", locale, vars);
-        String linkHint = message(prefix + "link-hint", locale, vars);
-        String footer = message(prefix + "footer", locale, vars);
+        String linkHint = message(linkHintKey, locale, vars);
+        String footer = message(footerKey, locale, vars);
 
         String note = vars.getOrDefault(NOTE, "").strip().replaceAll("\\R", "\n");
 

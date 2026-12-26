@@ -6,6 +6,7 @@ import { deals } from "./api/deals";
 import { deliverables } from "./api/deliverables";
 import { files } from "./api/files";
 import { messages } from "./api/messages";
+import { notifications, settings } from "./api/notifications";
 import { payments } from "./api/payments";
 import { profiles } from "./api/profiles";
 import { reference } from "./api/reference";
@@ -28,6 +29,8 @@ const implemented: { [Group in keyof DataSource]?: Partial<DataSource[Group]> } 
   deliverables,
   payments,
   messages,
+  notifications,
+  settings,
   admin,
 };
 

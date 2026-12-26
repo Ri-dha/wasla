@@ -26,8 +26,13 @@ const titleKeys: Record<NotificationKind, I18nKey> = {
   deliverable_approved: "shellNotifications.title_deliverable_approved",
   changes_requested: "shellNotifications.title_changes_requested",
   payment_marked_paid: "shellNotifications.title_payment_marked_paid",
+  payment_unmarked: "shellNotifications.title_payment_unmarked",
+  payment_not_received: "shellNotifications.title_payment_not_received",
   payment_confirmed: "shellNotifications.title_payment_confirmed",
+  payment_auto_confirmed: "shellNotifications.title_payment_auto_confirmed",
   payment_overdue: "shellNotifications.title_payment_overdue",
+  payment_due_soon: "shellNotifications.title_payment_due_soon",
+  payment_confirm_soon: "shellNotifications.title_payment_confirm_soon",
   message_received: "shellNotifications.title_message_received",
   deal_completed: "shellNotifications.title_deal_completed",
   deal_cancelled: "shellNotifications.title_deal_cancelled",
@@ -52,7 +57,9 @@ const outcomeKeys: Record<string, I18nKey> = {
 };
 
 const versionKinds: NotificationKind[] = ["terms_changed", "terms_accepted", "terms_locked"];
-const paymentKinds: NotificationKind[] = ["payment_marked_paid", "payment_confirmed"];
+const paymentKinds: NotificationKind[] = ["payment_marked_paid", "payment_unmarked", "payment_not_received", "payment_confirmed", "payment_auto_confirmed", "payment_confirm_soon"];
+/** Their detail is the day the payment confirms itself. */
+const confirmingKinds: NotificationKind[] = ["payment_marked_paid", "payment_confirm_soon"];
 const workKinds: NotificationKind[] = ["deliverable_submitted", "deliverable_approved", "changes_requested"];
 
 function actorOf(n: Notification, locale: Locale): string | null {
@@ -82,6 +89,13 @@ export function notificationDetail(n: Notification, t: T, locale: Locale, role: 
     parts.push(t("shellNotifications.detailVersion", { version: Number.isFinite(version) ? formatCount(version, locale) : n.detail }));
   } else if (paymentKinds.includes(n.kind) && n.amount != null) {
     parts.push(isolate(formatIqd(n.amount, locale)));
+    if (confirmingKinds.includes(n.kind) && n.detail) {
+      parts.push(t("shellNotifications.detailConfirmsOn", { date: isolate(formatDay(n.detail, locale)) }));
+    }
+  } else if (n.kind === "payment_due_soon" && n.amount != null) {
+    const amount = isolate(formatIqd(n.amount, locale));
+    const name = actorOf(n, locale);
+    parts.push(name && n.detail ? t("shellNotifications.detailDueTo", { amount, name: isolate(name), date: isolate(formatDay(n.detail, locale)) }) : amount);
   } else if (n.kind === "payment_overdue" && n.amount != null) {
     const values = {
       amount: isolate(formatIqd(n.amount, locale)),
@@ -165,8 +179,13 @@ const looks: Record<NotificationKind, { icon: ReactNode; tone?: Tone }> = {
   deliverable_approved: { icon: <CheckIcon />, tone: "success" },
   changes_requested: { icon: <FileIcon /> },
   payment_marked_paid: { icon: <CashIcon /> },
+  payment_unmarked: { icon: <CashIcon /> },
+  payment_not_received: { icon: <CashIcon />, tone: "error" },
   payment_confirmed: { icon: <CashIcon />, tone: "success" },
+  payment_auto_confirmed: { icon: <CashIcon />, tone: "success" },
   payment_overdue: { icon: <CashIcon />, tone: "error" },
+  payment_due_soon: { icon: <CashIcon /> },
+  payment_confirm_soon: { icon: <CashIcon /> },
   message_received: { icon: <ChatIcon /> },
   deal_completed: { icon: <CheckIcon />, tone: "success" },
   deal_cancelled: { icon: <CrossIcon /> },
