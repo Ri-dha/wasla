@@ -1,9 +1,9 @@
 ---
 title: "THE-38 Dashboards and Settings"
 description: "Each side opens a dashboard of real numbers and things to act on, and manages their language, email, password, data export and account deletion"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-38
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/68
 ---
 # THE-38 Dashboards and Settings
 
@@ -57,3 +57,22 @@ None open. Answered by Ridha on 2026-12-27:
 - Deleting closes what is still open: open campaigns are closed, drafts removed, undecided applicants rejected, and the creator's own undecided applications and invitations withdrawn. The dialog lists what will be closed before the user confirms. Deals in progress still block deletion.
 
 ## Built
+Merged into `dev` in pull request 68 (N-06, N-07, N-08, N-10, N-11).
+
+- Migration: `V032` adds to `users` the password date, the deleted state and the pending email; a `deleted` mark on both profile tables; the kept names on `deals`; and the functions `app.account_closures` and `app.empty_account`. No new table.
+- As briefed, with these differences:
+  - A wrong current password answers 403 `invalid_credentials`, not 401, so the website does not take it for an expired session.
+  - A password change removes all of the user's sessions and gives this one a new cookie, instead of revoking the others: a revoked token used by another device counted as a replay and ended the kept session too.
+  - An invitation a deleted brand sent and nobody answered ends as declined; there is no "withdrawn by brand" state.
+  - The notices that the automatic closures send ("your application was rejected") still carry the brand's name; older notices not about a deal lose it.
+  - The creator's public handle is replaced, since it was made from the name. Every file of the user that no deal holds is deleted, including uploads never attached.
+  - A brand's export leaves out its applicants' pitches and prices: those are the applicants' data.
+  - Suggested campaigns are capped at 4, newest first. "Closing this week" means within 7 days. New applicants on a closed campaign still count, since they can still be decided.
+- Access tokens of a deleted account are refused from a list held in memory and refilled at start-up, so it assumes one API instance, like the rate limiter.
+- New endpoints beyond the brief: `GET /api/v1/me/delete-preview` (what will be closed) and `POST /api/v1/auth/confirm-email-change`; the website's `/confirm-email` page uses the second.
+- Checked end to end against the API in Compose on 2026-12-27:
+  - Dashboards: every number and attention row at each step from publishing to an overdue payment, for both sides; wrong roles refused; another brand sees nothing; suggestions leave out other niches and campaigns already applied to.
+  - Settings: the language saved and used by the next email; password change with its refusals, the old password and another session refused afterwards; email change with its refusals, the old address working until the link is used, the link used once only; the app's database role cannot change its own email directly.
+  - Export: only the user's rows, no password, token or another person's pitch or address; the fourth request in an hour refused.
+  - Delete: refused with a deal in progress, for an admin and with a wrong password; afterwards login and the old access token refused, campaigns closed, the draft gone, the applicant rejected, the invitation ended, nothing of the user's left in tokens, notices, documents or files; the creator still reads the deal, payments, thread and CSV with the brand's name; the name gone from applications; the same email signing up again; a deleted creator gone from search and the public page; audit rows.
+- Left open: the delete dialog, export download and Kurdish pages were not clicked through by me in a browser (the build agent clicked the brand's deletion and both dashboards); real email delivery; the Arabic and Kurdish texts need a native review; a creator has no attention row for a payment owed to them that is overdue.
