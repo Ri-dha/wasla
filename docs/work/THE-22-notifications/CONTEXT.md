@@ -1,0 +1,63 @@
+---
+title: "THE-22 Notifications: in-app and email"
+description: "Each side hears about what happens to their applications and deals, in the bell and by email, and chooses which emails to get"
+status: briefed   # briefed -> approved -> built -> in-review -> done
+linear: https://linear.app/thecreatorspace/issue/THE-22
+pr:
+---
+# THE-22 Notifications: in-app and email
+
+Eleventh backend slice behind the demo pages: the bell, the Notifications page and the email toggles in Settings move to the API, and emails go out for the events of a deal. Earlier slices recorded each event and removed every sentence claiming a notice had been sent; this slice sends them.
+
+The plan's phase 12 is too large for one slice. This brief takes notifications. The dashboards (N-06, N-07) and the rest of Settings (N-08, N-10, N-11: language, email and password changes, export, account deletion) follow as the next slice.
+
+## Requirements
+- PRD N1. See `../../_shared/product/prd.md` § Functional requirements by feature.
+- FR-30 an in-app and an email notice for each event in PRD N1, and users turn emails off per event type; FR-13 and FR-14 the creator and the brand hear of each decision; FR-27 both sides hear when a payment is overdue. See `../../_shared/product/srs.md` § Functional requirements.
+- NFR-03 RLS on every table.
+
+## Scope
+- In, as tasks from `../../_shared/plan/tasks.md` phases 10 and 12, in this order:
+  1. N-01 `notifications` table with RLS: a user reads and marks only their own
+  2. N-02 a notification for each event, written with the event:
+     - applications: received (brand), shortlisted, accepted, rejected (creator)
+     - invitations: received (creator), accepted, declined (brand)
+     - terms: changed, accepted, locked (the other side)
+     - deliverables: submitted (brand), approved, changes requested (creator)
+     - payments: marked paid, taken back (creator), not received, confirmed, confirmed automatically (brand), overdue (both)
+     - deal cancelled (the other side), deal completed (both)
+     - a new message (the other side)
+     - account approved, account rejected (the user); an account to review (admins)
+  3. N-03 `notification_prefs` with RLS, and an email for each event in the recipient's language, unless they turned that kind off
+  4. PY-03 a daily job that sends the overdue notice the day after a payment's due date, once per payment
+  5. N-04 list, unread count, mark one read, mark all read
+  6. N-05 the Notifications page and the bell with its count; N-09 the email toggles in Settings
+- A notification links to the page where the thing can be acted on.
+- The sentences removed in earlier slices ("The brand has been notified" and the like) come back where they are now true.
+- In-app notices cannot be turned off; emails can, per kind. Account emails (verify, reset, approved, rejected) are always sent.
+- Emails go through the existing background sender, so a mail failure never fails the action that caused it.
+- Out: dashboards and the other Settings sections (next slice); push notifications; SMS and WhatsApp; a weekly summary email; notices for disputes (THE-23) and stale stats (THE-24 to THE-28).
+
+## Changes
+- Data: two migrations, the next free numbers. `notifications` (user, kind, parameters as JSON, links to the campaign, application, deal or payment, read at, created at) and `notification_prefs` (user, kind, email on or off; no row means on). RLS in each table's own migration: own rows only; only system code writes notifications.
+- API:
+  - `GET /api/v1/me/notifications?page=` newest first; `GET /api/v1/me/notifications/unread-count`; `POST /api/v1/me/notifications/{id}/read`; `POST /api/v1/me/notifications/read-all`.
+  - `GET` and `PUT /api/v1/me/notification-prefs`.
+  - Email templates for each kind in `ar`, `ckb` and `en`, with a link back to the page and a line saying where to turn that kind off.
+- Web: `notifications.*` in a new `web/src/lib/data/api/notifications.ts`, `settings.getNotificationPrefs` and `setNotificationPrefs`; the bell, the Notifications page and the email toggles run in API mode with no redesign. The bell's count refreshes every 60 seconds and on focus.
+
+## Tests
+- RLS: a user reads and marks only their own notifications and prefs; a user cannot write a notification.
+- `NotificationEventsIT`: one test per event above: the right recipient, kind, parameters and link, and nothing for the person who did it.
+- `NotificationEmailIT`: an email per kind in each language; a kind turned off sends no email and still writes the in-app notice; account emails ignore prefs; a failing mail sender does not fail the action.
+- `PaymentOverdueJobIT`: with a fixed clock, the notice on the day after the due date, once, to both sides, and none for a payment already marked paid.
+- `NotificationApiIT`: the list, paging, unread count, mark one and mark all.
+- Web: mocked-fetch tests per method; by hand in API mode: a creator applies and the brand's bell shows it without reloading, the notice opens the applicants page, the email appears in the API log in the brand's language, and turning the kind off stops the email and keeps the notice.
+
+## Open questions
+- Should a new message in a deal thread send an email?
+- A popular campaign can get many applications in a day. How should the brand be emailed about them?
+- Besides the overdue notice, should a brand be reminded before a payment falls due?
+- A payment marked paid confirms itself after 14 days. Should the creator be reminded before that happens?
+
+## Built
