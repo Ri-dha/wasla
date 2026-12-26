@@ -1,9 +1,9 @@
 ---
 title: "THE-21 Message thread per deal"
 description: "The two sides of a deal write to each other in one thread, with attachments, alongside a line for each thing that happens to the deal"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-21
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/62
 ---
 # THE-21 Message thread per deal
 
@@ -50,3 +50,11 @@ None open. Answered by Ridha on 2026-12-26:
 - A thread opens with a system line: for a deal from an application, the creator's pitch and proposed price; for a deal from an invitation, that the creator accepted it and at what price. Deals that already exist get the same opening line, dated when the deal was created.
 
 ## Built
+Merged into `dev` in pull request 62 (M-01 to M-05).
+
+- Migrations: `V024` messages, `V025` message attachments, `V026` deal read marks, `V027` the triggers that write system lines in the same transaction as the move. A party cannot write a system line.
+- Unread was changed from the brief's "a system line counts for both sides": a message or line the viewer or the viewer's side caused never counts for them, a line nobody authored (terms locked, automatic confirmation, deal completed) counts for both, and the opening line counts for nobody. An admin always has 0.
+- As briefed otherwise, with these differences: four migrations, not two; `messages.list` answers `{messages, hasMore}` and pages backwards with `before`; a disputed deal is read-only for its parties too; an admin no longer reads every message attachment, only those of a disputed deal's thread; three system events were added for the payment moves of THE-20; the upload rules already limited `MESSAGE_ATTACHMENT` to JPG, PNG and PDF.
+- Settings: `wasla.messages.per-minute` (30 per user); the limit counts refused sends too.
+- Checked end to end against the API in Compose on 2026-12-26: the opening line for an application and for an invitation; who reads a thread and an attachment, an admin only after the deal was set to disputed by hand, with its audit row; each refused send; a GIF, six files, someone else's file and a file used twice refused; text kept as text; a system line for every move from a terms edit to the deal completing, in order; the unread rules for own, other-side and unauthored lines; paging; sending refused on a completed, a cancelled and a disputed deal; deleting a message refused for the application's database role.
+- Left open: the window-focus refresh, Kurdish, a PDF attachment and the admin's view were not seen in a browser; the two-browser check was not repeated after the unread change; no notice outside the thread until THE-22; Compose does not pass the rate-limit setting through.
