@@ -17,8 +17,9 @@ public enum DealState {
     /**
      * FR-17, FR-19, FR-20, FR-21: a negotiating deal starts when its terms lock, or is cancelled; a
      * running deal is in review while a deliverable waits for the brand and active otherwise.
-     * FR-22: an active deal completes, which only the system does. The moves of disputes arrive
-     * with THE-23; the database guard (V023) allows the same moves.
+     * FR-22: an active deal completes, which only the system does. The database guard allows the
+     * same moves. FR-24: the moves into and out of a dispute are not made here but by the database
+     * functions of V033, through {@link DisputeService}.
      */
     public boolean canMoveTo(DealState next) {
         return switch (this) {
@@ -27,6 +28,11 @@ public enum DealState {
             case IN_REVIEW -> next == ACTIVE;
             default -> false;
         };
+    }
+
+    /** FR-24: a dispute is raised only on a running deal. */
+    public boolean canBeDisputed() {
+        return this == ACTIVE || this == IN_REVIEW;
     }
 
     @JsonValue

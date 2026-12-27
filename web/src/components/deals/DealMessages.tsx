@@ -153,9 +153,7 @@ function MessagesBody({ deal, reload }: DealContext) {
               ? t("dealsMessages.closedAdmin")
               : state === "completed"
                 ? t("dealsMessages.closedCompleted")
-                : state === "disputed"
-                  ? t("dealsMessages.closedDisputed")
-                  : t("dealsMessages.closedCancelled")}
+                : t("dealsMessages.closedCancelled")}
           </p>
         )}
       </Card>

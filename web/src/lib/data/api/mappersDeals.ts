@@ -1,5 +1,5 @@
 import type { components } from "@/lib/api/schema";
-import type { ContractTerms, Deal, DealDetail, DealList, DealDeliverable, DealPayment, DealSummary, Message, MessagePage, PaymentList, PaymentState, PaymentTotals, SystemEvent, TermsChange, TermsInput } from "../types";
+import type { ContractTerms, Deal, DealDetail, DealDispute, DealList, DealDeliverable, DealPayment, DealSummary, Message, MessagePage, PaymentList, PaymentState, PaymentTotals, SystemEvent, TermsChange, TermsInput } from "../types";
 import { toFileRef } from "./mappers";
 import { toBrandRef } from "./mappersBrand";
 import { toCreatorRef } from "./mappersCampaigns";
@@ -25,8 +25,20 @@ function toDeal(view: Schemas["DealView"]): Deal {
     startedAt: view.startedAt ?? null,
     completedAt: view.completedAt ?? null,
     cancelledAt: view.cancelledAt ?? null,
-    // Disputes are not built yet (THE-23): the API sends none.
-    dispute: null,
+    dispute: view.dispute ? toDispute(view.dispute) : null,
+  };
+}
+
+function toDispute(view: Schemas["DisputeView"]): DealDispute {
+  return {
+    raisedBy: view.raisedBy ?? "brand",
+    raisedByUserId: view.raisedByUserId ?? "",
+    reason: view.reason ?? "",
+    raisedAt: view.raisedAt ?? "",
+    previousState: view.previousState ?? "active",
+    settledAt: view.settledAt ?? null,
+    outcome: view.outcome ?? null,
+    adminNote: view.adminNote ?? null,
   };
 }
 
@@ -105,6 +117,7 @@ export function toPayment(view: Schemas["PaymentView"]): DealPayment {
     confirmedAt: view.confirmedAt ?? null,
     notReceivedNote: view.notReceivedNote ?? null,
     autoConfirmsOn: view.autoConfirmsOn ?? null,
+    closedByAdminAt: view.closedByAdminAt ?? null,
     can: {
       markPaid: can.markPaid ?? false,
       unmark: can.unmark ?? false,
@@ -131,7 +144,7 @@ function toTotals(view: Schemas["PaymentTotalsView"] = {}): PaymentTotals {
   };
 }
 
-function toDealSummary(view: Schemas["DealSummaryView"] | Schemas["DealDetailView"]): DealSummary {
+export function toDealSummary(view: Schemas["DealSummaryView"] | Schemas["DealDetailView"] | Schemas["AdminDealRowView"]): DealSummary {
   return {
     deal: toDeal(view.deal ?? {}),
     campaign: { id: view.campaign?.id ?? "", title: view.campaign?.title ?? "" },
@@ -189,11 +202,12 @@ export function toDealDetail(view: Schemas["DealDetailView"], versions: Schemas[
       editTerms: can.editTerms ?? false,
       acceptTerms: can.acceptTerms ?? false,
       cancel: can.cancel ?? false,
-      // Disputes are not built yet (THE-23).
-      raiseDispute: false,
+      raiseDispute: can.raiseDispute ?? false,
+      withdrawDispute: can.withdrawDispute ?? false,
+      settleDispute: can.settleDispute ?? false,
       sendMessage: can.sendMessage ?? false,
     },
-    // The audit trail is read by admins only (THE-23).
+    // An admin reads the audit trail through `admin.history`; the two sides get none.
     history: [],
   };
 }

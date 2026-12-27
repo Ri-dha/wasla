@@ -277,7 +277,9 @@
     "briefContentDue": "موعد تسليم المحتوى",
     "briefPublished": "تاريخ النشر",
     "briefClosed": "تاريخ الإغلاق",
-    "briefDeals": "الصفقات"
+    "briefDeals": "الصفقات",
+    "closedByAdmin": "أغلق مشرف وصلة هذه الحملة.",
+    "closedByAdminNote": "ملاحظة المشرف:"
   },
   "brandSearch": {
     "subtitle": "ابحث في كل من لديه حساب مرتبط على وصلة، ثم ادعهم إلى حملة.",

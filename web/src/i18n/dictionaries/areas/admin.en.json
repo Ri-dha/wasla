@@ -6,7 +6,17 @@
     "today": "Today",
     "yesterday": "Yesterday",
     "daysAgo": "{days} days ago",
-    "dealParties": "{brand} with {creator}"
+    "dealParties": "{brand} with {creator}",
+    "historyTitle": "History",
+    "historyEmpty": "Nothing has been recorded yet.",
+    "historySystem": "Wasla (automatic)",
+    "historyDeal": "Deal",
+    "historyTerms": "Terms",
+    "historyDeliverable": "Deliverable",
+    "historyPayment": "Payment",
+    "historyCampaign": "Campaign",
+    "historyUser": "Account",
+    "historyDocument": "Document"
   },
   "adminOverview": {
     "description": "Counts across the platform. Pilot gate: {gate} signed contracts.",
@@ -155,6 +165,23 @@
     "settleHint": "Both sides get a notice. The decision is stored in the deal's history.",
     "settledReturn": "Dispute settled. The deal is back at work and both sides were notified.",
     "settledComplete": "Dispute settled. The deal is completed and both sides were notified.",
-    "settledCancel": "Dispute settled. The deal is cancelled and both sides were notified."
+    "settledCancel": "Dispute settled. The deal is cancelled and both sides were notified.",
+    "outcomeWithdrawn": "Taken back by the side that raised it",
+    "paymentClosed": "closed at the settlement"
+  },
+  "adminCampaign": {
+    "title": "Campaign",
+    "byBrand": "By {brand}",
+    "counts": "{applicants} applicants · {deals} deals",
+    "closedOn": "Closed on {date}",
+    "closingNote": "Admin's note to the brand:",
+    "closeTitle": "Close this campaign",
+    "closeText": "Creators can no longer apply. The brand is told, with your note, and can still decide on the applicants it has. Deals already open continue.",
+    "noteLabel": "Note to the brand",
+    "notePlaceholder": "Why the campaign is closed",
+    "noteRequired": "Write a note: the brand needs to know why.",
+    "close": "Close campaign",
+    "closed": "Campaign closed. The brand was notified.",
+    "notOpen": "Only an open campaign can be closed."
   }
 }

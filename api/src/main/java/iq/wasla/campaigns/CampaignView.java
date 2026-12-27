@@ -8,7 +8,10 @@ import java.util.UUID;
 import iq.wasla.profiles.DeliverableFormat;
 import iq.wasla.profiles.Platform;
 
-/** {@code brandId} is the brand profile's id. Text a draft has not filled in is an empty string. */
+/**
+ * {@code brandId} is the brand profile's id. Text a draft has not filled in is an empty string.
+ * {@code closingNote} is what an admin who closed the campaign wrote to its brand; null otherwise.
+ */
 public record CampaignView(
         UUID id,
         UUID brandId,
@@ -28,7 +31,8 @@ public record CampaignView(
         CampaignState state,
         Instant createdAt,
         Instant publishedAt,
-        Instant closedAt) {
+        Instant closedAt,
+        String closingNote) {
 
     /** Reads the campaign's lists, so call it inside the transaction that loaded it. */
     static CampaignView of(Campaign campaign) {
@@ -38,7 +42,8 @@ public record CampaignView(
                 campaign.getDeliverableTypes().stream().sorted().toList(),
                 campaign.getBudgetMin(), campaign.getBudgetMax(), campaign.getNicheIds(), campaign.getTargetCountry(),
                 campaign.getFollowerMin(), campaign.getApplicationDeadline(), campaign.getContentDueDate(),
-                campaign.getState(), campaign.getCreatedAt(), campaign.getPublishedAt(), campaign.getClosedAt());
+                campaign.getState(), campaign.getCreatedAt(), campaign.getPublishedAt(), campaign.getClosedAt(),
+                campaign.getClosingNote());
     }
 
     private static String orEmpty(String value) {

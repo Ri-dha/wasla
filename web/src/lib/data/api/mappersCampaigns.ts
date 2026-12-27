@@ -29,6 +29,7 @@ export function toCampaign(view: Schemas["CampaignView"]): Campaign {
     createdAt: view.createdAt ?? "",
     publishedAt: view.publishedAt ?? null,
     closedAt: view.closedAt ?? null,
+    ...(view.closingNote ? { closingNote: view.closingNote } : {}),
   };
 }
 

@@ -11,7 +11,15 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The facts of a notice, read from its {@code params}. */
-record NotificationFacts(String actorName, String campaignTitle, Long amount, Integer count, String detail) {
+record NotificationFacts(String actorName, String campaignTitle, Long amount, Integer count, String detail, String note,
+        boolean forAdmin) {
+
+    static final NotificationFacts NONE = new NotificationFacts(null, null, null, null, null, null, false);
+
+    /** A notice for an admin is always emailed; anyone else's follows the switch of its kind's topic. */
+    NotificationTopic topic(NotificationKind kind) {
+        return forAdmin ? NotificationTopic.ACCOUNT : kind.topic();
+    }
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
@@ -26,7 +34,10 @@ record NotificationFacts(String actorName, String campaignTitle, Long amount, In
         }
         return new NotificationFacts(text(map.get("actorName")), text(map.get("campaignTitle")),
                 map.get("amount") instanceof Number amount ? amount.longValue() : null,
-                map.get("count") instanceof Number count ? count.intValue() : null, detail);
+                map.get("count") instanceof Number count ? count.intValue() : null, detail,
+                // The admin's own words: with a settlement, or as the detail of a campaign they closed.
+                kind == NotificationKind.CAMPAIGN_CLOSED_BY_ADMIN ? detail : text(map.get("note")),
+                Boolean.TRUE.equals(map.get("forAdmin")));
     }
 
     private static String confirmsOn(String markedAt, int days) {

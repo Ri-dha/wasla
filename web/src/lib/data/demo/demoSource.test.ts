@@ -737,12 +737,14 @@ describe("a deal's thread (THE-21, FR-23)", () => {
 
     expect((await ds.deals.get("deal-winter-ali")).can.sendMessage).toBe(false);
     expect(await codeOf(ds.messages.send("deal-winter-ali", { body: "After the end" }))).toBe("invalid_state");
-    for (const state of ["cancelled", "disputed"] as const) {
-      store.db.deals.find((d) => d.id === "deal-ramadan-ali")!.state = state;
-      expect((await ds.deals.get("deal-ramadan-ali")).can.sendMessage).toBe(false);
-      expect(await codeOf(ds.messages.send("deal-ramadan-ali", { body: "Too late" }))).toBe("invalid_state");
-      expect((await ds.messages.list("deal-ramadan-ali")).messages.length).toBeGreaterThan(0);
-    }
+    // FR-24: a disputed deal's two sides keep writing; a cancelled deal's thread is closed.
+    store.db.deals.find((d) => d.id === "deal-ramadan-ali")!.state = "disputed";
+    expect((await ds.deals.get("deal-ramadan-ali")).can.sendMessage).toBe(true);
+    expect((await ds.messages.send("deal-ramadan-ali", { body: "While disputed" })).body).toBe("While disputed");
+    store.db.deals.find((d) => d.id === "deal-ramadan-ali")!.state = "cancelled";
+    expect((await ds.deals.get("deal-ramadan-ali")).can.sendMessage).toBe(false);
+    expect(await codeOf(ds.messages.send("deal-ramadan-ali", { body: "Too late" }))).toBe("invalid_state");
+    expect((await ds.messages.list("deal-ramadan-ali")).messages.length).toBeGreaterThan(0);
   });
 
   it("gets a line when a payment is taken back or reported as not received", async () => {
@@ -840,6 +842,83 @@ describe("admin", () => {
     expect(deal.nextStep).toBe("with_admin");
     expect(store.db.notifications.some((n) => n.userId === "u-admin" && n.kind === "dispute_raised" && n.dealId === deal.deal.id)).toBe(true);
     expect(await codeOf(ds.deliverables.submit("deal-ramadan-ali-d2", { postUrl: "https://instagram.com/x/y" }))).toBe("invalid_state");
+  });
+
+  it("a dispute needs a running deal and a reason of 20 to 1,000 characters (FR-24)", async () => {
+    const { ds, as, store } = setup();
+    await as("ali");
+    expect(await codeOf(ds.deals.raiseDispute("deal-ramadan-ali", "Too short"))).toBe("validation");
+    expect(await codeOf(ds.deals.raiseDispute("deal-ramadan-ali", "x".repeat(1001)))).toBe("validation");
+    expect((await ds.deals.get("deal-ramadan-ali")).can.raiseDispute).toBe(true);
+    const negotiating = store.db.deals.find((d) => d.state === "negotiating")!;
+    await ds.session.signInAs(store.db.users.find((u) => u.creatorId === negotiating.creatorId)!.id);
+    expect((await ds.deals.get(negotiating.id)).can.raiseDispute).toBe(false);
+    expect(await codeOf(ds.deals.raiseDispute(negotiating.id, "The product never arrived."))).toBe("invalid_state");
+  });
+
+  it("only the side that raised a dispute takes it back, and the deal returns to its state (FR-24)", async () => {
+    const { ds, as, store } = setup();
+    await as("ali");
+    const before = store.db.deals.find((d) => d.id === "deal-ramadan-ali")!.state;
+    const raised = await ds.deals.raiseDispute("deal-ramadan-ali", "The product never arrived.");
+    expect(raised.can).toMatchObject({ withdrawDispute: true, raiseDispute: false, settleDispute: false });
+    await as("sara");
+    expect((await ds.deals.get("deal-ramadan-ali")).can.withdrawDispute).toBe(false);
+    expect(await codeOf(ds.deals.withdrawDispute("deal-ramadan-ali"))).toBe("not_allowed");
+    await as("ali");
+    const back = await ds.deals.withdrawDispute("deal-ramadan-ali");
+    expect(back.deal.state).toBe(before);
+    expect(back.deal.dispute).toMatchObject({ outcome: "withdrawn" });
+    expect(back.can).toMatchObject({ withdrawDispute: false, raiseDispute: true });
+    expect(store.db.messages.at(-1)!.system!.event).toBe("dispute_withdrawn");
+    expect(store.db.notifications.filter((n) => n.kind === "dispute_withdrawn").map((n) => n.userId).sort()).toEqual(["u-admin", "u-noor-skincare"].sort());
+    expect(await codeOf(ds.deals.withdrawDispute("deal-ramadan-ali"))).toBe("invalid_state");
+  });
+
+  it("settling as completed or cancelled closes each payment not yet confirmed, and it leaves the totals (FR-24)", async () => {
+    const { ds, as, store } = setup();
+    await as("admin");
+    expect((await ds.admin.getDeal("deal-winter-mariam")).can.settleDispute).toBe(true);
+    const open = store.db.payments.filter((p) => p.dealId === "deal-winter-mariam" && p.state !== "confirmed");
+    expect(open.length).toBeGreaterThan(0);
+    const deal = await ds.admin.settleDispute("deal-winter-mariam", { outcome: "complete", note: "Closed as it stands." });
+    expect(deal.deal.state).toBe("completed");
+    expect(deal.can.settleDispute).toBe(false);
+    for (const payment of deal.payments.filter((p) => open.some((o) => o.id === p.id))) {
+      expect(payment.closedByAdminAt).not.toBeNull();
+      expect(payment.state).not.toBe("overdue");
+      expect(payment.can).toEqual({ markPaid: false, unmark: false, confirm: false, reportNotReceived: false });
+    }
+    expect(deal.totals).toMatchObject({ owed: 0, markedPaid: 0, outstanding: 0, overdue: 0 });
+  });
+
+  it("an admin closes an open campaign with a note the brand reads (FR-09)", async () => {
+    const { ds, as, store } = setup();
+    const open = store.db.campaigns.find((c) => c.state === "open")!;
+    await as("sara");
+    expect(await codeOf(ds.admin.closeCampaign(open.id, "Not allowed"))).toBe("not_allowed");
+    await as("admin");
+    expect(await codeOf(ds.admin.closeCampaign(open.id, "  "))).toBe("note_required");
+    const closed = await ds.admin.closeCampaign(open.id, "The brief asks for ID numbers.");
+    expect(closed).toMatchObject({ state: "closed", closingNote: "The brief asks for ID numbers." });
+    const notice = store.db.notifications.find((n) => n.kind === "campaign_closed_by_admin")!;
+    expect(notice).toMatchObject({ userId: store.db.users.find((u) => u.brandId === open.brandId)!.id, detail: "The brief asks for ID numbers.", campaignId: open.id });
+    expect(await codeOf(ds.admin.closeCampaign(open.id, "Again"))).toBe("invalid_state");
+  });
+
+  it("the admin's deals are searched by text, and a deal's history is read oldest first (PRD AD2)", async () => {
+    const { ds, as } = setup();
+    await as("admin");
+    const all = await ds.admin.listDeals();
+    const name = all[0].creator.displayName;
+    const found = await ds.admin.listDeals({ text: `  ${name.toUpperCase()} ` });
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every((row) => row.creator.displayName === name)).toBe(true);
+    expect(await ds.admin.listDeals({ text: "no deal has this" })).toEqual([]);
+    const history = await ds.admin.history("deal", all[0].deal.id);
+    expect(history.length).toBeGreaterThan(0);
+    expect(history.map((row) => row.at)).toEqual(history.map((row) => row.at).sort());
+    expect(await ds.admin.history("campaign", "camp-ramadan")).toEqual([]);
   });
 });
 

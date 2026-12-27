@@ -22,17 +22,35 @@ public final class DealViews {
     }
 
     /**
+     * FR-24: a dispute of a deal. {@code raisedBy} is the side that raised it and {@code previousState}
+     * the state the deal had. While it is open {@code settledAt}, {@code outcome} and
+     * {@code adminNote} are null. {@code outcome} is return_to_active, complete or cancel, the
+     * admin's decision with their note, or withdrawn when the side that raised it took it back.
+     */
+    public record DisputeView(Party raisedBy, UUID raisedByUserId, String reason, Instant raisedAt, DealState previousState,
+            Instant settledAt, DisputeOutcome outcome, String adminNote) {
+
+        static DisputeView of(DealDispute dispute) {
+            return dispute == null ? null
+                    : new DisputeView(dispute.getRaisedParty(), dispute.getRaisedBy(), dispute.getReason(), dispute.getRaisedAt(),
+                            dispute.getStateBefore(), dispute.getSettledAt(), dispute.getOutcome(), dispute.getNote());
+        }
+    }
+
+    /**
      * {@code brandId} and {@code creatorId} are profile ids. {@code totalPrice} is the price of the
-     * current terms. {@code revisionsUsed} counts the brand's change requests.
+     * current terms. {@code revisionsUsed} counts the brand's change requests. {@code dispute} is
+     * the open dispute, or the last one the deal had; null if it never had one.
      */
     public record DealView(UUID id, UUID campaignId, UUID brandId, UUID creatorId, UUID applicationId, DealState state,
             int currentVersion, Integer lockedVersion, long totalPrice, int revisionsUsed, Instant createdAt,
-            Instant startedAt, Instant completedAt, Instant cancelledAt) {
+            Instant startedAt, Instant completedAt, Instant cancelledAt, DisputeView dispute) {
 
-        static DealView of(Deal deal, long totalPrice) {
+        static DealView of(Deal deal, long totalPrice, DealDispute dispute) {
             return new DealView(deal.getId(), deal.getCampaignId(), deal.getBrandProfileId(), deal.getCreatorProfileId(),
                     deal.getApplicationId(), deal.getState(), deal.getCurrentVersion(), deal.getLockedVersion(), totalPrice,
-                    deal.getRevisionsUsed(), deal.getCreatedAt(), deal.getStartedAt(), deal.getCompletedAt(), deal.getCancelledAt());
+                    deal.getRevisionsUsed(), deal.getCreatedAt(), deal.getStartedAt(), deal.getCompletedAt(), deal.getCancelledAt(),
+                    DisputeView.of(dispute));
         }
     }
 
@@ -77,11 +95,15 @@ public final class DealViews {
      * its due date in Asia/Baghdad. {@code receipt} is read at its {@code url} with the access token.
      * {@code notReceivedNote} is what the creator wrote when reporting the last marking as not
      * received; it goes when the payment is marked paid again. {@code autoConfirmsOn} is the day a
-     * marked payment is confirmed by the system if the creator does nothing.
+     * marked payment is confirmed by the system if the creator does nothing; after a dispute the
+     * days count again from the return to work. {@code closedByAdminAt} is set on a payment that
+     * was not confirmed when an admin settled its deal's dispute as completed or cancelled: it
+     * keeps its state, is never overdue, takes no further action and is left out of the totals.
      */
     public record PaymentView(UUID id, UUID dealId, int sequence, long amount, String currency, LocalDate dueDate,
             String state, PaymentTrigger trigger, String reference, FileView receipt, Instant markedPaidAt,
-            Instant confirmedAt, String notReceivedNote, LocalDate autoConfirmsOn, PaymentPermissions can) {
+            Instant confirmedAt, String notReceivedNote, LocalDate autoConfirmsOn, Instant closedByAdminAt,
+            PaymentPermissions can) {
 
         /** {@code viewer} is null for an admin. */
         static PaymentView of(Payment payment, Deal deal, Party viewer, LocalDate today, int autoConfirmDays, FileView receipt) {
@@ -92,7 +114,8 @@ public final class DealViews {
                     payment.isOverdue(today) ? "overdue" : payment.getState().json(), payment.getTrigger(),
                     payment.getReference(), receipt, payment.getMarkedPaidAt(), payment.getConfirmedAt(),
                     payment.getNotReceivedNote(),
-                    live ? payment.autoConfirmsOn(autoConfirmDays, CampaignRules.BAGHDAD) : null,
+                    live ? payment.autoConfirmsOn(autoConfirmDays, CampaignRules.BAGHDAD, deal.getWorkResumedAt()) : null,
+                    payment.getClosedByAdminAt(),
                     new PaymentPermissions(live && viewer == Party.BRAND && payment.getState() == PaymentState.PENDING,
                             marked && viewer == Party.BRAND, marked && viewer == Party.CREATOR,
                             marked && viewer == Party.CREATOR));
@@ -101,7 +124,8 @@ public final class DealViews {
 
     /**
      * {@code agreed} is the deal's price. {@code owed} is not yet marked paid, {@code overdue} the
-     * part of it past its date, {@code outstanding} everything the creator has not confirmed.
+     * part of it past its date, {@code outstanding} everything the creator has not confirmed. A
+     * payment closed by an admin counts in none of them but {@code agreed}.
      */
     public record PaymentTotalsView(long agreed, long owed, int owedCount, long markedPaid, int markedPaidCount,
             long confirmed, int confirmedCount, long overdue, int overdueCount, long overdueMaxDays, long outstanding,
@@ -139,8 +163,18 @@ public final class DealViews {
     public record PaymentListView(List<PaymentRowView> rows, PaymentTotalsView totals) {
     }
 
-    /** What the viewer may do right now; all false for an admin. */
-    public record DealPermissions(boolean editTerms, boolean acceptTerms, boolean cancel, boolean sendMessage) {
+    /**
+     * What the viewer may do right now. For an admin all are false but {@code settleDispute}, which
+     * is theirs alone. {@code withdrawDispute} is for the user who raised the open dispute.
+     */
+    public record DealPermissions(boolean editTerms, boolean acceptTerms, boolean cancel, boolean sendMessage,
+            boolean raiseDispute, boolean withdrawDispute, boolean settleDispute) {
+    }
+
+    /** A deal as a row of the admin's list. {@code disputeRaisedDaysAgo} is whole days in Asia/Baghdad; null unless disputed. */
+    public record AdminDealRowView(DealView deal, CampaignRef campaign, BrandRefView brand, CreatorRefView creator,
+            int deliverablesApproved, int deliverablesTotal, NextStep nextStep, int unreadMessages,
+            Long disputeRaisedDaysAgo) {
     }
 
     /**

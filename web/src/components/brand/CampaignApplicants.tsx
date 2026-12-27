@@ -106,6 +106,13 @@ export function CampaignApplicants({ campaignId }: { campaignId: string }) {
       />
 
       {closed && <SuccessAlert>{t("brandApplicants.closedNotice")}</SuccessAlert>}
+      {campaign.closingNote && (
+        <div role="note" className="alert alert-warning alert-soft text-base-content">
+          <span>
+            <strong>{t("brandApplicants.closedByAdmin")}</strong> {t("brandApplicants.closedByAdminNote")} <bdi dir="auto">{campaign.closingNote}</bdi>
+          </span>
+        </div>
+      )}
       {campaign.state === "draft" && (
         <div role="status" className="alert alert-warning alert-soft text-base-content">
           <span>{t("brandApplicants.draftNotice")}</span>

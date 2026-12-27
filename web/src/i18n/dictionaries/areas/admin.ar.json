@@ -6,7 +6,17 @@
     "today": "اليوم",
     "yesterday": "أمس",
     "daysAgo": "قبل {days} يوم",
-    "dealParties": "{brand} مع {creator}"
+    "dealParties": "{brand} مع {creator}",
+    "historyTitle": "السجل",
+    "historyEmpty": "لم يُسجَّل شيء بعد.",
+    "historySystem": "وصلة (تلقائي)",
+    "historyDeal": "الصفقة",
+    "historyTerms": "الشروط",
+    "historyDeliverable": "التسليم",
+    "historyPayment": "الدفعة",
+    "historyCampaign": "الحملة",
+    "historyUser": "الحساب",
+    "historyDocument": "المستند"
   },
   "adminOverview": {
     "description": "أرقام المنصة كلها. هدف المرحلة التجريبية: {gate} عقداً موقّعاً.",
@@ -155,6 +165,23 @@
     "settleHint": "يصل إشعار إلى الطرفين. يُحفظ القرار في سجل الصفقة.",
     "settledReturn": "سُوّي النزاع. عادت الصفقة إلى العمل وتم إشعار الطرفين.",
     "settledComplete": "سُوّي النزاع. اكتملت الصفقة وتم إشعار الطرفين.",
-    "settledCancel": "سُوّي النزاع. أُلغيت الصفقة وتم إشعار الطرفين."
+    "settledCancel": "سُوّي النزاع. أُلغيت الصفقة وتم إشعار الطرفين.",
+    "outcomeWithdrawn": "سحبه الطرف الذي فتحه",
+    "paymentClosed": "أُغلقت عند التسوية"
+  },
+  "adminCampaign": {
+    "title": "الحملة",
+    "byBrand": "من {brand}",
+    "counts": "{applicants} متقدمًا · {deals} صفقة",
+    "closedOn": "أُغلقت في {date}",
+    "closingNote": "ملاحظة المشرف للعلامة:",
+    "closeTitle": "إغلاق هذه الحملة",
+    "closeText": "لن يتمكن صنّاع المحتوى من التقديم بعد الآن. تُبلَّغ العلامة مع ملاحظتك، ويمكنها البتّ في الطلبات الموجودة. الصفقات المفتوحة تستمر.",
+    "noteLabel": "ملاحظة للعلامة",
+    "notePlaceholder": "سبب إغلاق الحملة",
+    "noteRequired": "اكتب ملاحظة: تحتاج العلامة إلى معرفة السبب.",
+    "close": "إغلاق الحملة",
+    "closed": "أُغلقت الحملة وأُبلغت العلامة.",
+    "notOpen": "لا يمكن إغلاق إلا حملة مفتوحة."
   }
 }

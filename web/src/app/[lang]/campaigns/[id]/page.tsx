@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AdminCampaign } from "@/components/admin/AdminCampaign";
 import { CampaignApplicants } from "@/components/brand/CampaignApplicants";
 import { CampaignDetail } from "@/components/creator/CampaignDetail";
 import { PageLoading } from "@/components/shell/PageLoading";
@@ -9,7 +10,7 @@ export default function CampaignPage({ params }: PageProps<"/[lang]/campaigns/[i
   return (
     <Suspense fallback={<PageLoading />}>
       {params.then(({ id }) => (
-        <RoleSwitch brand={<CampaignApplicants campaignId={id} />} creator={<CampaignDetail campaignId={id} />} />
+        <RoleSwitch brand={<CampaignApplicants campaignId={id} />} creator={<CampaignDetail campaignId={id} />} admin={<AdminCampaign campaignId={id} />} />
       ))}
     </Suspense>
   );

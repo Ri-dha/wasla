@@ -25,7 +25,7 @@
     "disputeTitle": "Raise a dispute",
     "disputeText": "Use this when the two of you can't settle something yourselves. The deal is paused, the other side is told, and Wasla's admin reviews it and decides what happens next.",
     "disputeReasonLabel": "What is the problem?",
-    "disputeReasonMissing": "Write what the problem is.",
+    "disputeReasonMissing": "Write what the problem is, in at least 20 characters.",
     "disputeRaised": "Dispute raised. Wasla's admin has been told.",
     "disputeReason": "Reason given:",
     "disputedBanner": "{name} raised a dispute on {date}.",
@@ -51,7 +51,10 @@
     "trigger_on_start": "on start",
     "trigger_after_approval": "after the last approval",
     "trigger_on_date": "on its date",
-    "unreadMessages": "Unread messages: {count}"
+    "unreadMessages": "Unread messages: {count}",
+    "withdrawDispute": "Take back the dispute",
+    "disputeWithdrawn": "Dispute taken back. The deal continues where it stopped.",
+    "settled_withdrawn": "The dispute was taken back on {date}: the deal continues."
   },
   "dealsList": {
     "description": "Every deal has one shared record: terms, deliverables, messages and payments. Brands and creators see the same page.",
@@ -248,7 +251,6 @@
     "admin": "Wasla admin",
     "closedCancelled": "This deal was cancelled, so the thread is closed. You can still read it.",
     "closedCompleted": "This deal is completed, so the thread is closed. You can still read it.",
-    "closedDisputed": "This deal is with Wasla's admin, so the thread is closed until the dispute is settled. You can still read it.",
     "closedAdmin": "Admins can read this thread but not write in it.",
     "adminNotDisputed": "Admins read a deal's messages only while the deal is disputed.",
     "systemNote": "Changes to terms, deliverables and payments appear in the thread as system lines, so the whole history of the deal reads in one place.",
@@ -281,7 +283,8 @@
     "sys_dispute_settled": "Wasla's admin settled the dispute",
     "settled_return_to_active": "Wasla's admin settled the dispute: the deal continues.",
     "settled_complete": "Wasla's admin settled the dispute: the deal is closed as completed.",
-    "settled_cancel": "Wasla's admin settled the dispute: the deal is cancelled."
+    "settled_cancel": "Wasla's admin settled the dispute: the deal is cancelled.",
+    "sys_dispute_withdrawn": "{actor} took back the dispute"
   },
   "dealsPayments": {
     "description": "Every payment across your deals, in Iraqi dinars. Wasla tracks payments; it does not move money.",
@@ -308,6 +311,7 @@
     "emptyTabTitle": "Nothing here",
     "emptyTabText": "No payments are in this state right now.",
     "markPaidTitle": "Mark this payment as paid",
-    "markPaidText": "Record that you paid {name} directly. They confirm once the money has reached them. Amount:"
+    "markPaidText": "Record that you paid {name} directly. They confirm once the money has reached them. Amount:",
+    "closedByAdmin": "Closed by Wasla's admin"
   }
 }

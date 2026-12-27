@@ -11,7 +11,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/I18nProvider";
-import { getDataSource, hasDisputes, textOf, type DealDetail } from "@/lib/data";
+import { getDataSource, textOf, type DealDetail } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -47,6 +47,7 @@ export function DealShell({
   const { data: deal, loading, error, reload } = useData(`deal:${dealId}`, () => ds.deals.get(dealId), [dealId]);
   const { toast, show } = useToast();
   const [disputeOpen, setDisputeOpen] = useState(false);
+  const withdraw = useAction(() => ds.deals.withdrawDispute(dealId));
   const format = useDealFormat();
 
   if (!deal) {
@@ -110,7 +111,7 @@ export function DealShell({
           </>
         }
         actions={
-          hasDisputes && deal.can.raiseDispute && (
+          deal.can.raiseDispute && (
             <Button variant="ghost" size="sm" onClick={() => setDisputeOpen(true)}>
               <WarningIcon width={16} height={16} />
               {t("dealsCommon.raiseDispute")}
@@ -170,7 +171,23 @@ export function DealShell({
             <span className="mt-1 block">
               {t("dealsCommon.disputeReason")} <bdi>{dispute.reason}</bdi>
             </span>
+            {withdraw.error && <span className="mt-1 block font-medium">{tError(withdraw.error.code)}</span>}
           </span>
+          {deal.can.withdrawDispute && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={withdraw.pending}
+              onClick={async () => {
+                if (await withdraw.run()) {
+                  show(t("dealsCommon.disputeWithdrawn"));
+                  await reload();
+                }
+              }}
+            >
+              {t("dealsCommon.withdrawDispute")}
+            </Button>
+          )}
         </div>
       )}
       {state !== "disputed" && dispute?.settledAt && dispute.outcome && (
@@ -204,18 +221,16 @@ export function DealShell({
 
       {children({ deal, reload, notify: show })}
 
-      {hasDisputes && (
-        <DisputeDialog
-          open={disputeOpen}
-          dealId={deal.deal.id}
-          onClose={() => setDisputeOpen(false)}
-          onRaised={async () => {
-            setDisputeOpen(false);
-            show(t("dealsCommon.disputeRaised"));
-            await reload();
-          }}
-        />
-      )}
+      <DisputeDialog
+        open={disputeOpen}
+        dealId={deal.deal.id}
+        onClose={() => setDisputeOpen(false)}
+        onRaised={async () => {
+          setDisputeOpen(false);
+          show(t("dealsCommon.disputeRaised"));
+          await reload();
+        }}
+      />
       {toast}
     </PageContainer>
   );
@@ -240,22 +255,27 @@ function DisputeDialog({
   );
 }
 
+/** The API's limits on a dispute's reason. */
+const MIN_REASON = 20;
+const MAX_REASON = 1000;
+
 function DisputeForm({ dealId, onClose, onRaised }: { dealId: string; onClose: () => void; onRaised: () => void }) {
   const { t } = useI18n();
   const ds = getDataSource();
   const [reason, setReason] = useState("");
   const [missing, setMissing] = useState(false);
   const raise = useAction((text: string) => ds.deals.raiseDispute(dealId, text));
+  const tooShort = reason.trim().length < MIN_REASON;
   return (
     <form
       className="flex flex-col gap-4"
       onSubmit={async (event) => {
         event.preventDefault();
-        if (!reason.trim()) {
+        if (tooShort) {
           setMissing(true);
           return;
         }
-        if (await raise.run(reason)) onRaised();
+        if (await raise.run(reason.trim())) onRaised();
       }}
     >
       <p className="text-base-content/70">{t("dealsCommon.disputeText")}</p>
@@ -265,11 +285,12 @@ function DisputeForm({ dealId, onClose, onRaised }: { dealId: string; onClose: (
           id="dispute-reason"
           className="textarea w-full aria-invalid:textarea-error"
           rows={4}
+          maxLength={MAX_REASON}
           value={reason}
-          aria-invalid={missing && !reason.trim()}
+          aria-invalid={missing && tooShort}
           onChange={(event) => setReason(event.target.value)}
         />
-        {missing && !reason.trim() && (
+        {missing && tooShort && (
           <p role="alert" className="text-sm text-error">
             {t("dealsCommon.disputeReasonMissing")}
           </p>

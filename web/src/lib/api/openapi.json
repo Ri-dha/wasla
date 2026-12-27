@@ -1455,6 +1455,75 @@
         }
       }
     },
+    "/api/v1/deals/{id}/dispute": {
+      "post": {
+        "tags": [
+          "deal-controller"
+        ],
+        "operationId": "raiseDispute",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealDetailView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/{id}/dispute/withdraw": {
+      "post": {
+        "tags": [
+          "deal-controller"
+        ],
+        "operationId": "withdrawDispute",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealDetailView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/deals/{id}/cancel": {
       "post": {
         "tags": [
@@ -1896,6 +1965,45 @@
         }
       }
     },
+    "/api/v1/admin/deals/{id}/settle": {
+      "post": {
+        "tags": [
+          "admin-deal-controller"
+        ],
+        "operationId": "settle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealDetailView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/campaigns/{id}/close": {
       "post": {
         "tags": [
@@ -1912,6 +2020,15 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCloseRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -2870,6 +2987,159 @@
           }
         }
       }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "tags": [
+          "admin-overview-controller"
+        ],
+        "operationId": "overview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/deals": {
+      "get": {
+        "tags": [
+          "admin-deal-controller"
+        ],
+        "operationId": "list_10",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "negotiating",
+                "active",
+                "in_review",
+                "completed",
+                "cancelled",
+                "disputed"
+              ]
+            }
+          },
+          {
+            "name": "disputesOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminDealRowView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/deals/{id}": {
+      "get": {
+        "tags": [
+          "admin-deal-controller"
+        ],
+        "operationId": "get_4",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealDetailView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/audit": {
+      "get": {
+        "tags": [
+          "admin-overview-controller"
+        ],
+        "operationId": "audit",
+        "parameters": [
+          {
+            "name": "entityType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "deal",
+                "campaign",
+                "user"
+              ]
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditRowView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3453,6 +3723,9 @@
           "closedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "closingNote": {
+            "type": "string"
           }
         }
       },
@@ -3610,6 +3883,10 @@
           "autoConfirmsOn": {
             "type": "string",
             "format": "date"
+          },
+          "closedByAdminAt": {
+            "type": "string",
+            "format": "date-time"
           },
           "can": {
             "$ref": "#/components/schemas/PaymentPermissions"
@@ -4237,6 +4514,15 @@
           },
           "sendMessage": {
             "type": "boolean"
+          },
+          "raiseDispute": {
+            "type": "boolean"
+          },
+          "withdrawDispute": {
+            "type": "boolean"
+          },
+          "settleDispute": {
+            "type": "boolean"
           }
         }
       },
@@ -4305,6 +4591,59 @@
           "cancelledAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "dispute": {
+            "$ref": "#/components/schemas/DisputeView"
+          }
+        }
+      },
+      "DisputeView": {
+        "type": "object",
+        "properties": {
+          "raisedBy": {
+            "type": "string",
+            "enum": [
+              "brand",
+              "creator"
+            ]
+          },
+          "raisedByUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "raisedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "previousState": {
+            "type": "string",
+            "enum": [
+              "negotiating",
+              "active",
+              "in_review",
+              "completed",
+              "cancelled",
+              "disputed"
+            ]
+          },
+          "settledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "return_to_active",
+              "complete",
+              "cancel",
+              "withdrawn"
+            ]
+          },
+          "adminNote": {
+            "type": "string"
           }
         }
       },
@@ -4434,6 +4773,14 @@
           "params": {
             "type": "object",
             "additionalProperties": {}
+          }
+        }
+      },
+      "RaiseRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
           }
         }
       },
@@ -4647,6 +4994,30 @@
         }
       },
       "RejectRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "SettleRequest": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "return_to_active",
+              "complete",
+              "cancel"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminCloseRequest": {
         "type": "object",
         "properties": {
           "note": {
@@ -5797,6 +6168,204 @@
           "pageCount": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "CampaignCounts": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "drafts": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DealStateCounts": {
+        "type": "object",
+        "properties": {
+          "negotiating": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "active": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "inReview": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cancelled": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "disputed": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DisputeCounts": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "oldestDays": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "OverviewView": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "$ref": "#/components/schemas/UserCounts"
+          },
+          "campaigns": {
+            "$ref": "#/components/schemas/CampaignCounts"
+          },
+          "signedContracts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pilotGate": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "disputes": {
+            "$ref": "#/components/schemas/DisputeCounts"
+          },
+          "dealsByState": {
+            "$ref": "#/components/schemas/DealStateCounts"
+          },
+          "disputesWaiting": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DealSummaryView"
+            }
+          },
+          "accountsToReview": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserRow"
+            }
+          }
+        }
+      },
+      "UserCounts": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "brands": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "creators": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AdminDealRowView": {
+        "type": "object",
+        "properties": {
+          "deal": {
+            "$ref": "#/components/schemas/DealView"
+          },
+          "campaign": {
+            "$ref": "#/components/schemas/CampaignRef"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/BrandRefView"
+          },
+          "creator": {
+            "$ref": "#/components/schemas/CreatorRefView"
+          },
+          "deliverablesApproved": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deliverablesTotal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextStep": {
+            "type": "string",
+            "enum": [
+              "review_terms",
+              "waiting_for_other_side",
+              "review_deliverable",
+              "submit_deliverable",
+              "waiting_for_creator",
+              "payment_overdue",
+              "mark_payment",
+              "confirm_payment",
+              "waiting_for_payment",
+              "paid_and_confirmed",
+              "with_admin",
+              "cancelled"
+            ]
+          },
+          "unreadMessages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "disputeRaisedDaysAgo": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AuditRowView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "actorRole": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

@@ -4,7 +4,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -22,6 +24,7 @@ import iq.wasla.campaigns.CampaignRules;
 import iq.wasla.common.audit.AuditLogService;
 import iq.wasla.common.security.CurrentUser;
 import iq.wasla.common.web.ApiException;
+import iq.wasla.deals.DealViews.AdminDealRowView;
 import iq.wasla.deals.DealViews.CampaignRef;
 import iq.wasla.deals.DealViews.DealDetailView;
 import iq.wasla.deals.DealViews.DealListView;
@@ -84,7 +87,8 @@ class DealService {
     private record Loaded(List<Deal> deals, Map<UUID, ContractTerms> current, ContractTerms previous,
             Map<UUID, List<Deliverable>> deliverables, Map<UUID, FileView> files,
             Map<UUID, List<Payment>> payments, Map<UUID, Integer> unread, Map<UUID, String> campaignTitles,
-            UUID myBrandProfile, UUID myCreatorProfile, LocalDate today) {
+            Map<UUID, DealDispute> disputes, UUID viewerId, boolean viewerIsAdmin, UUID myBrandProfile,
+            UUID myCreatorProfile, LocalDate today) {
 
         Party party(Deal deal) {
             return deal.getBrandProfileId().equals(myBrandProfile) ? Party.BRAND
@@ -110,6 +114,7 @@ class DealService {
     private final AuditLogService audit;
     private final CampaignCompletion campaignCompletion;
     private final MessageService messages;
+    private final DealDisputeRepository disputes;
     private final int autoConfirmDays;
     private final TransactionTemplate tx;
     private final Clock clock;
@@ -118,10 +123,11 @@ class DealService {
             PaymentRepository payments, CampaignRepository campaigns, BrandProfileRepository brandProfiles,
             CreatorProfileRepository creatorProfiles, BrandProfileService brands, CreatorProfileService creators,
             DealParties parties, FileService files, DealStateMachine machine, AuditLogService audit,
-            CampaignCompletion campaignCompletion, MessageService messages,
+            CampaignCompletion campaignCompletion, MessageService messages, DealDisputeRepository disputes,
             @Value("${wasla.payments.auto-confirm-days}") int autoConfirmDays, TransactionTemplate tx, Clock clock) {
         this.campaignCompletion = campaignCompletion;
         this.messages = messages;
+        this.disputes = disputes;
         this.autoConfirmDays = autoConfirmDays;
         this.parties = parties;
         this.files = files;
@@ -152,6 +158,42 @@ class DealService {
 
     DealDetailView get(UUID dealId) {
         return detail(tx.execute(s -> load(List.of(deals.findById(dealId).orElseThrow(DealService::notFound)))));
+    }
+
+    /**
+     * FR-03, PRD AD2: every deal for the admin. Disputed deals first, the longest waiting first, then
+     * the newest. {@code text} is looked for in the campaign's title and the two names.
+     */
+    List<AdminDealRowView> adminList(DealState state, boolean disputesOnly, String text) {
+        Loaded loaded = tx.execute(s -> load(deals.findAllByOrderByCreatedAtDescIdDesc()));
+        Refs refs = refs(loaded);
+        String wanted = text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
+        return loaded.deals().stream()
+                .filter(deal -> (state == null || deal.getState() == state)
+                        && (!disputesOnly || deal.getState() == DealState.DISPUTED))
+                .sorted(Comparator.comparing((Deal deal) -> deal.getState() != DealState.DISPUTED)
+                        .thenComparing(deal -> deal.getState() == DealState.DISPUTED && deal.getDisputeRaisedAt() != null
+                                ? deal.getDisputeRaisedAt() : Instant.MAX))
+                .map(deal -> summary(deal, loaded, refs))
+                .filter(row -> wanted.isEmpty() || Stream.of(row.campaign().title(),
+                                row.brand() == null ? null : row.brand().name(),
+                                row.creator() == null ? null : row.creator().displayName())
+                        .anyMatch(name -> name != null && name.toLowerCase(Locale.ROOT).contains(wanted)))
+                .map(row -> new AdminDealRowView(row.deal(), row.campaign(), row.brand(), row.creator(),
+                        row.deliverablesApproved(), row.deliverablesTotal(), row.nextStep(), row.unreadMessages(),
+                        row.deal().state() != DealState.DISPUTED || row.deal().dispute() == null ? null
+                                : ChronoUnit.DAYS.between(
+                                        LocalDate.ofInstant(row.deal().dispute().raisedAt(), CampaignRules.BAGHDAD),
+                                        loaded.today())))
+                .toList();
+    }
+
+    /** The disputed deals, the longest waiting first, for the admin's overview. */
+    List<DealSummaryView> disputesWaiting() {
+        return adminList(DealState.DISPUTED, true, null).stream()
+                .map(row -> new DealSummaryView(row.deal(), row.campaign(), row.brand(), row.creator(),
+                        row.deliverablesApproved(), row.deliverablesTotal(), row.nextStep(), row.unreadMessages()))
+                .toList();
     }
 
     /** Newest first, each with what changed from the version before it. */
@@ -246,6 +288,9 @@ class DealService {
                 messages.unread(ids, userId),
                 campaigns.findAllById(found.stream().map(Deal::getCampaignId).collect(Collectors.toSet())).stream()
                         .collect(Collectors.toMap(Campaign::getId, Campaign::getTitle)),
+                ids.isEmpty() ? Map.of() : disputes.findNewestOf(ids).stream()
+                        .collect(Collectors.toMap(DealDispute::getDealId, Function.identity(), (a, b) -> a)),
+                userId, CurrentUser.isAdmin(),
                 brandProfiles.findByUserId(userId).map(BrandProfile::getId).orElse(null),
                 creatorProfiles.findByUserId(userId).map(CreatorProfile::getId).orElse(null),
                 CampaignRules.today(clock));
@@ -262,7 +307,7 @@ class DealService {
         ContractTerms current = loaded.current().get(deal.getId());
         List<Deliverable> work = loaded.deliverables().getOrDefault(deal.getId(), List.of());
         Party viewer = loaded.party(deal);
-        return new DealSummaryView(DealView.of(deal, current.getPrice()),
+        return new DealSummaryView(DealView.of(deal, current.getPrice(), loaded.disputes().get(deal.getId())),
                 new CampaignRef(deal.getCampaignId(), loaded.campaignTitles().getOrDefault(deal.getCampaignId(), "")),
                 deal.shown(refs.brands().get(deal.getBrandProfileId())),
                 deal.shown(refs.creators().get(deal.getCreatorProfileId())),
@@ -296,7 +341,11 @@ class DealService {
                         .toList(),
                 totals(instalments, current.getPrice(), loaded.today()), revisionsLeft,
                 new DealPermissions(open, open && !current.acceptedBy(viewer), open,
-                        viewer != null && MessageService.open(deal.getState())));
+                        viewer != null && MessageService.open(deal.getState()),
+                        viewer != null && deal.getState().canBeDisputed(),
+                        viewer != null && deal.getState() == DealState.DISPUTED
+                                && loaded.viewerId().equals(deal.getDisputeRaisedBy()),
+                        loaded.viewerIsAdmin() && deal.getState() == DealState.DISPUTED));
     }
 
     static PaymentTotalsView totals(List<Payment> payments, long price, LocalDate today) {
@@ -310,6 +359,9 @@ class DealService {
         int confirmedCount = 0;
         int overdueCount = 0;
         for (Payment payment : payments) {
+            if (payment.isClosedByAdmin()) {
+                continue;
+            }
             if (payment.getState() == PaymentState.CONFIRMED) {
                 confirmed += payment.getAmount();
                 confirmedCount++;

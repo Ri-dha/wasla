@@ -72,6 +72,9 @@ public class Campaign extends BaseEntity {
     @Column(name = "closed_at")
     private Instant closedAt;
 
+    @Column(name = "closing_note")
+    private String closingNote;
+
     @ElementCollection
     @BatchSize(size = 50)
     @CollectionTable(name = "campaign_platforms", joinColumns = @JoinColumn(name = "campaign_id"))
@@ -137,6 +140,15 @@ public class Campaign extends BaseEntity {
         } else if (next == CampaignState.CLOSED) {
             closedAt = now;
         }
+    }
+
+    /** FR-09: what the admin who closes the campaign tells its brand. The database takes it only with that close. */
+    void closedByAdmin(String note) {
+        closingNote = note;
+    }
+
+    public String getClosingNote() {
+        return closingNote;
     }
 
     public UUID getBrandProfileId() {

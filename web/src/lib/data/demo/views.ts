@@ -214,12 +214,12 @@ export function followersOn(db: DemoDb, creatorId: string, platforms: Platform[]
 
 /** `overdue` is never stored: a pending payment is overdue from the day after its due date. */
 export function paymentView(payment: Payment): Payment {
-  const overdue = payment.state === "pending" && daysBetween(payment.dueDate, DEMO_TODAY) > 0;
+  const overdue = payment.state === "pending" && !payment.closedByAdminAt && daysBetween(payment.dueDate, DEMO_TODAY) > 0;
   return overdue ? { ...payment, state: "overdue" } : { ...payment };
 }
 
 export function daysOverdue(payment: Payment): number {
-  return payment.state === "pending" ? Math.max(daysBetween(payment.dueDate, DEMO_TODAY), 0) : 0;
+  return payment.state === "pending" && !payment.closedByAdminAt ? Math.max(daysBetween(payment.dueDate, DEMO_TODAY), 0) : 0;
 }
 
 export function paymentTotals(payments: Payment[]): PaymentTotals {
@@ -240,6 +240,8 @@ export function paymentTotals(payments: Payment[]): PaymentTotals {
   for (const raw of payments) {
     const p = paymentView(raw);
     totals.agreed += p.amount;
+    // Closed by an admin at a dispute's settlement: owed no more.
+    if (p.closedByAdminAt) continue;
     if (p.state === "confirmed") {
       totals.confirmed += p.amount;
       totals.confirmedCount++;
@@ -280,6 +282,7 @@ export function dealPayment(payment: Payment, deal: Deal, party: Party | null): 
     ...paymentView(payment),
     notReceivedNote: payment.notReceivedNote ?? null,
     autoConfirmsOn: marked && payment.markedPaidAt ? addDays(dayOf(payment.markedPaidAt), AUTO_CONFIRM_DAYS) : null,
+    closedByAdminAt: payment.closedByAdminAt ?? null,
     can: {
       markPaid: live && party === "brand" && payment.state === "pending",
       unmark: marked && party === "brand",
@@ -314,7 +317,7 @@ export function paymentsCsv(rows: PaymentRow[]): string {
     return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   const lines = rows.map(({ payment: p, ...row }) =>
-    [row.campaign.title, row.brand.name, row.creator.displayName, p.sequence, row.of, p.amount, p.currency, p.dueDate, p.state, row.daysOverdue, p.reference, p.markedPaidAt, p.confirmedAt, row.deal.id, p.id]
+    [row.campaign.title, row.brand.name, row.creator.displayName, p.sequence, row.of, p.amount, p.currency, p.dueDate, p.closedByAdminAt ? `${p.state}_closed` : p.state, row.daysOverdue, p.reference, p.markedPaidAt, p.confirmedAt, row.deal.id, p.id]
       .map(cell)
       .join(","),
   );

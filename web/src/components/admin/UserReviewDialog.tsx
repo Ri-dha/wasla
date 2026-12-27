@@ -11,6 +11,7 @@ import { getDataSource, type AccountDocument, type AdminUserRow } from "@/lib/da
 import { useAction, useData } from "@/lib/data/hooks";
 import { useFileUrl } from "@/lib/data/useFileUrl";
 import { AccountStatus, ErrorAlert, ROLE_LABEL, SuccessAlert } from "./adminBits";
+import { HistoryPanel } from "./HistoryPanel";
 
 /** What the dialog should open ready to confirm; null just shows the account. */
 export type ReviewIntent = "suspend" | "lift" | null;
@@ -94,6 +95,7 @@ function ReviewBody({ row, document, intent, onChanged }: { row: AdminUserRow; d
   const [note, setNote] = useState("");
   const [noteMissing, setNoteMissing] = useState(false);
   const [done, setDone] = useState<Done>(null);
+  const [changes, setChanges] = useState(0);
 
   const approve = useAction(() => ds.admin.approveDocument(user.id));
   const reject = useAction((reason: string) => ds.admin.rejectDocument(user.id, reason));
@@ -107,6 +109,7 @@ function ReviewBody({ row, document, intent, onChanged }: { row: AdminUserRow; d
     setStep(null);
     setNote("");
     setDone(outcome);
+    setChanges((n) => n + 1);
     onChanged();
   };
   const start = (next: Step) => {
@@ -273,6 +276,7 @@ function ReviewBody({ row, document, intent, onChanged }: { row: AdminUserRow; d
           )}
         </div>
       )}
+      <HistoryPanel subject="user" id={user.id} refresh={changes} bare />
     </>
   );
 }

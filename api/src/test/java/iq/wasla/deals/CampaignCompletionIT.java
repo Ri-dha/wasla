@@ -131,6 +131,7 @@ class CampaignCompletionIT extends DealsIntegrationTest {
     }
 
     private ResultActions closeAsAdmin(String campaignId) throws Exception {
-        return mvc.perform(post("/api/v1/admin/campaigns/" + campaignId + "/close").header(HttpHeaders.AUTHORIZATION, adminAuth()));
+        return mvc.perform(post("/api/v1/admin/campaigns/" + campaignId + "/close").header(HttpHeaders.AUTHORIZATION, adminAuth())
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"note\":\"Closed by the Wasla team.\"}"));
     }
 }

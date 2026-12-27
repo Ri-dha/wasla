@@ -15,9 +15,9 @@ async function withVersions(dealId: string, view: components["schemas"]["DealDet
 }
 
 /**
- * Deals and their terms (THE-18). Deliverables come with the deal and move through
- * `deliverables.ts` (THE-19) and payments through `payments.ts` (THE-20); raising a
- * dispute is not built (THE-23) and answers `not_implemented` (see `hasDisputes`).
+ * Deals and their terms (THE-18), and raising a dispute or taking it back (THE-23). Deliverables
+ * come with the deal and move through `deliverables.ts` (THE-19) and payments through
+ * `payments.ts` (THE-20).
  */
 export const deals: Partial<DataSource["deals"]> = {
   async list(tab) {
@@ -41,5 +41,11 @@ export const deals: Partial<DataSource["deals"]> = {
   },
   async cancel(dealId) {
     return withVersions(dealId, await unwrap(api.POST("/api/v1/deals/{id}/cancel", one(dealId))));
+  },
+  async raiseDispute(dealId, reason) {
+    return withVersions(dealId, await unwrap(api.POST("/api/v1/deals/{id}/dispute", { ...one(dealId), body: { reason } })));
+  },
+  async withdrawDispute(dealId) {
+    return withVersions(dealId, await unwrap(api.POST("/api/v1/deals/{id}/dispute/withdraw", one(dealId))));
   },
 };

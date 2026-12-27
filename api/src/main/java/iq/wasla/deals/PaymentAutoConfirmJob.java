@@ -74,12 +74,13 @@ public class PaymentAutoConfirmJob {
         return confirmed;
     }
 
-    /** A disputed or cancelled deal is frozen: its payments wait. */
+    /** A disputed or cancelled deal is frozen: its payments wait, and after a dispute the days count again from the return to work. */
     private boolean confirm(UUID paymentId, Instant before, Instant now) {
         Deal deal = deals.findByIdForUpdate(payments.findDealIdById(paymentId).orElseThrow()).orElseThrow();
         Payment payment = payments.findById(paymentId).orElseThrow();
-        if (payment.getState() != PaymentState.MARKED_PAID || !payment.getMarkedPaidAt().isBefore(before)
-                || (deal.getState() != DealState.ACTIVE && deal.getState() != DealState.IN_REVIEW)) {
+        if (payment.getState() != PaymentState.MARKED_PAID
+                || (deal.getState() != DealState.ACTIVE && deal.getState() != DealState.IN_REVIEW)
+                || !payment.confirmClockStart(deal.getWorkResumedAt()).isBefore(before)) {
             return false;
         }
         payment.confirm(now);

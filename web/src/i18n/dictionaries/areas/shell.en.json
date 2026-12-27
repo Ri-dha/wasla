@@ -98,7 +98,9 @@
     "detailRejected": "Upload a new document or contact support.",
     "detailApproved": "You can now publish campaigns or apply to them.",
     "detailToReview": "Check the sign-up document.",
-    "detailStale": "Reconnect the account on your profile to refresh them."
+    "detailStale": "Reconnect the account on your profile to refresh them.",
+    "title_dispute_withdrawn": "{name} took back the dispute",
+    "title_campaign_closed_by_admin": "Wasla closed your campaign"
   },
   "shellSettings": {
     "intro": "Your account, language and notices.",

@@ -14,6 +14,8 @@ import type {
   AdminReport,
   AdminUserQuery,
   AdminUserRow,
+  AuditRow,
+  AuditSubject,
   ApplicantList,
   ApplicantQuery,
   Application,
@@ -224,8 +226,10 @@ export interface DataSource {
     acceptTerms(dealId: string, version: number): Promise<DealDetail>;
     /** Either side cancels while still negotiating. */
     cancel(dealId: string): Promise<DealDetail>;
-    /** Either side flags the deal for the admin; the deal becomes `disputed`. */
+    /** Either side flags an active or in-review deal for the admin, with a reason of 20 to 1,000 characters; the deal becomes `disputed`. */
     raiseDispute(dealId: string, reason: string): Promise<DealDetail>;
+    /** The side that raised the dispute takes it back; the deal returns to the state it had. */
+    withdrawDispute(dealId: string): Promise<DealDetail>;
   };
 
   deliverables: {
@@ -330,6 +334,10 @@ export interface DataSource {
     getDeal(dealId: string): Promise<DealDetail>;
     /** Closes a dispute: back to work, completed, or cancelled, with a note to both sides. */
     settleDispute(dealId: string, input: { outcome: DisputeOutcome; note: string }): Promise<DealDetail>;
+    /** FR-09: closes an open campaign, with a required note its brand reads. */
+    closeCampaign(campaignId: string, note: string): Promise<Campaign>;
+    /** The history of one deal, campaign or user, oldest first. */
+    history(subject: AuditSubject, id: string): Promise<AuditRow[]>;
   };
 
   reports: {

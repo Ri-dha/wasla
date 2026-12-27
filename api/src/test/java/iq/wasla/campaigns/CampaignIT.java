@@ -519,7 +519,8 @@ class CampaignIT extends IntegrationTest {
     }
 
     private ResultActions adminClose(String admin, String id) throws Exception {
-        return mvc.perform(post("/api/v1/admin/campaigns/" + id + "/close").header(HttpHeaders.AUTHORIZATION, admin));
+        return mvc.perform(post("/api/v1/admin/campaigns/" + id + "/close").header(HttpHeaders.AUTHORIZATION, admin)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"note\":\"Closed by the Wasla team.\"}"));
     }
 
     private ResultActions send(Account account, MockHttpServletRequestBuilder request, String body) throws Exception {

@@ -11,9 +11,6 @@ export const isDemoMode = process.env.NEXT_PUBLIC_WASLA_DEMO === "true";
  */
 export const hasCreatorStats = isDemoMode;
 
-/** Whether a party can raise a dispute on a deal. Only the demo can until THE-23; without it pages hide the button. */
-export const hasDisputes = isDemoMode;
-
 /** The data layer every page reads and writes through. */
 export function getDataSource(): DataSource {
   // Written as a comparison with the build-time constant and a `require`, not an import at the

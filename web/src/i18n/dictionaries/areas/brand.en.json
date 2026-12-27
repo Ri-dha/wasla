@@ -277,7 +277,9 @@
     "briefContentDue": "Content due",
     "briefPublished": "Published",
     "briefClosed": "Closed",
-    "briefDeals": "Deals"
+    "briefDeals": "Deals",
+    "closedByAdmin": "Wasla's admin closed this campaign.",
+    "closedByAdminNote": "Admin's note:"
   },
   "brandSearch": {
     "subtitle": "Search everyone on Wasla with a connected account, then invite them to a campaign.",

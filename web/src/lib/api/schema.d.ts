@@ -596,6 +596,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/deals/{id}/dispute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["raiseDispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deals/{id}/dispute/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["withdrawDispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/deals/{id}/cancel": {
         parameters: {
             query?: never;
@@ -830,6 +862,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["approve_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/deals/{id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["settle"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1268,6 +1316,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_10"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/deals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1455,6 +1567,7 @@ export interface components {
             publishedAt?: string;
             /** Format: date-time */
             closedAt?: string;
+            closingNote?: string;
         };
         BrandProfileRequest: {
             name: string;
@@ -1513,6 +1626,8 @@ export interface components {
             notReceivedNote?: string;
             /** Format: date */
             autoConfirmsOn?: string;
+            /** Format: date-time */
+            closedByAdminAt?: string;
             can?: components["schemas"]["PaymentPermissions"];
         };
         NotReceivedRequest: {
@@ -1727,6 +1842,9 @@ export interface components {
             acceptTerms?: boolean;
             cancel?: boolean;
             sendMessage?: boolean;
+            raiseDispute?: boolean;
+            withdrawDispute?: boolean;
+            settleDispute?: boolean;
         };
         DealView: {
             /** Format: uuid */
@@ -1757,6 +1875,23 @@ export interface components {
             completedAt?: string;
             /** Format: date-time */
             cancelledAt?: string;
+            dispute?: components["schemas"]["DisputeView"];
+        };
+        DisputeView: {
+            /** @enum {string} */
+            raisedBy?: "brand" | "creator";
+            /** Format: uuid */
+            raisedByUserId?: string;
+            reason?: string;
+            /** Format: date-time */
+            raisedAt?: string;
+            /** @enum {string} */
+            previousState?: "negotiating" | "active" | "in_review" | "completed" | "cancelled" | "disputed";
+            /** Format: date-time */
+            settledAt?: string;
+            /** @enum {string} */
+            outcome?: "return_to_active" | "complete" | "cancel" | "withdrawn";
+            adminNote?: string;
         };
         PaymentTotalsView: {
             /** Format: int64 */
@@ -1811,6 +1946,9 @@ export interface components {
             params?: {
                 [key: string]: unknown;
             };
+        };
+        RaiseRequest: {
+            reason?: string;
         };
         ApplyRequest: {
             pitch?: string;
@@ -1873,6 +2011,14 @@ export interface components {
             createdAt?: string;
         };
         RejectRequest: {
+            note?: string;
+        };
+        SettleRequest: {
+            /** @enum {string} */
+            outcome?: "return_to_active" | "complete" | "cancel";
+            note?: string;
+        };
+        AdminCloseRequest: {
             note?: string;
         };
         ReferenceItem: {
@@ -2302,6 +2448,84 @@ export interface components {
             total?: number;
             /** Format: int32 */
             pageCount?: number;
+        };
+        CampaignCounts: {
+            /** Format: int64 */
+            open?: number;
+            /** Format: int64 */
+            drafts?: number;
+        };
+        DealStateCounts: {
+            /** Format: int64 */
+            negotiating?: number;
+            /** Format: int64 */
+            active?: number;
+            /** Format: int64 */
+            inReview?: number;
+            /** Format: int64 */
+            completed?: number;
+            /** Format: int64 */
+            cancelled?: number;
+            /** Format: int64 */
+            disputed?: number;
+        };
+        DisputeCounts: {
+            /** Format: int64 */
+            open?: number;
+            /** Format: int64 */
+            oldestDays?: number;
+        };
+        OverviewView: {
+            users?: components["schemas"]["UserCounts"];
+            campaigns?: components["schemas"]["CampaignCounts"];
+            /** Format: int64 */
+            signedContracts?: number;
+            /** Format: int32 */
+            pilotGate?: number;
+            disputes?: components["schemas"]["DisputeCounts"];
+            dealsByState?: components["schemas"]["DealStateCounts"];
+            disputesWaiting?: components["schemas"]["DealSummaryView"][];
+            accountsToReview?: components["schemas"]["AdminUserRow"][];
+        };
+        UserCounts: {
+            /** Format: int64 */
+            total?: number;
+            /** Format: int64 */
+            brands?: number;
+            /** Format: int64 */
+            creators?: number;
+        };
+        AdminDealRowView: {
+            deal?: components["schemas"]["DealView"];
+            campaign?: components["schemas"]["CampaignRef"];
+            brand?: components["schemas"]["BrandRefView"];
+            creator?: components["schemas"]["CreatorRefView"];
+            /** Format: int32 */
+            deliverablesApproved?: number;
+            /** Format: int32 */
+            deliverablesTotal?: number;
+            /** @enum {string} */
+            nextStep?: "review_terms" | "waiting_for_other_side" | "review_deliverable" | "submit_deliverable" | "waiting_for_creator" | "payment_overdue" | "mark_payment" | "confirm_payment" | "waiting_for_payment" | "paid_and_confirmed" | "with_admin" | "cancelled";
+            /** Format: int32 */
+            unreadMessages?: number;
+            /** Format: int64 */
+            disputeRaisedDaysAgo?: number;
+        };
+        AuditRowView: {
+            /** Format: uuid */
+            id?: string;
+            entityType?: string;
+            /** Format: uuid */
+            entityId?: string;
+            action?: string;
+            from?: string;
+            to?: string;
+            /** Format: uuid */
+            actorId?: string;
+            actorName?: string;
+            actorRole?: string;
+            /** Format: date-time */
+            at?: string;
         };
     };
     responses: never;
@@ -3418,6 +3642,54 @@ export interface operations {
             };
         };
     };
+    raiseDispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RaiseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealDetailView"];
+                };
+            };
+        };
+    };
+    withdrawDispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealDetailView"];
+                };
+            };
+        };
+    };
     cancel: {
         parameters: {
             query?: never;
@@ -3762,6 +4034,32 @@ export interface operations {
             };
         };
     };
+    settle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SettleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealDetailView"];
+                };
+            };
+        };
+    };
     closeAsAdmin: {
         parameters: {
             query?: never;
@@ -3771,7 +4069,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AdminCloseRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -4357,6 +4659,95 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AdminUserRow"];
+                };
+            };
+        };
+    };
+    overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OverviewView"];
+                };
+            };
+        };
+    };
+    list_10: {
+        parameters: {
+            query?: {
+                state?: "negotiating" | "active" | "in_review" | "completed" | "cancelled" | "disputed";
+                disputesOnly?: boolean;
+                text?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminDealRowView"][];
+                };
+            };
+        };
+    };
+    get_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealDetailView"];
+                };
+            };
+        };
+    };
+    audit: {
+        parameters: {
+            query?: {
+                entityType?: "deal" | "campaign" | "user";
+                entityId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditRowView"][];
                 };
             };
         };

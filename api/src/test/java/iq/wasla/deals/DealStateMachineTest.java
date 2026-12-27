@@ -47,6 +47,16 @@ class DealStateMachineTest {
     }
 
     @Test
+    @DisplayName("FR-24: a dispute is raised only on an active or in-review deal, and no move of this machine leads into or out of one")
+    void onlyARunningDealIsDisputed() {
+        for (DealState state : DealState.values()) {
+            assertThat(state.canBeDisputed()).as("%s", state).isEqualTo(state == DealState.ACTIVE || state == DealState.IN_REVIEW);
+            assertThat(state.canMoveTo(DealState.DISPUTED)).as("%s to disputed", state).isFalse();
+            assertThat(DealState.DISPUTED.canMoveTo(state)).as("disputed to %s", state).isFalse();
+        }
+    }
+
+    @Test
     @DisplayName("FR-19: starting a deal locks its current version, stamps the start and writes one audit row")
     void startingIsAudited() {
         Deal deal = in(DealState.NEGOTIATING);

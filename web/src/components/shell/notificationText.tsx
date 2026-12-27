@@ -37,7 +37,9 @@ const titleKeys: Record<NotificationKind, I18nKey> = {
   deal_completed: "shellNotifications.title_deal_completed",
   deal_cancelled: "shellNotifications.title_deal_cancelled",
   dispute_raised: "shellNotifications.title_dispute_raised",
+  dispute_withdrawn: "shellNotifications.title_dispute_withdrawn",
   dispute_settled: "shellNotifications.title_dispute_settled",
+  campaign_closed_by_admin: "shellNotifications.title_campaign_closed_by_admin",
   account_approved: "shellNotifications.title_account_approved",
   account_rejected: "shellNotifications.title_account_rejected",
   account_to_review: "shellNotifications.title_account_to_review",
@@ -114,6 +116,8 @@ export function notificationDetail(n: Notification, t: T, locale: Locale, role: 
     parts.push(isolate(n.detail));
   } else if (n.kind === "dispute_settled" && n.detail) {
     parts.push(outcomeKeys[n.detail] ? t(outcomeKeys[n.detail]) : isolate(n.detail));
+  } else if (n.kind === "campaign_closed_by_admin" && n.detail) {
+    parts.push(t("shellNotifications.detailReason", { text: isolate(n.detail) }));
   } else if (n.kind === "account_rejected") {
     parts.push(n.detail ? t("shellNotifications.detailReason", { text: isolate(n.detail) }) : t("shellNotifications.detailRejected"));
   } else if (n.kind === "account_approved") {
@@ -190,7 +194,9 @@ const looks: Record<NotificationKind, { icon: ReactNode; tone?: Tone }> = {
   deal_completed: { icon: <CheckIcon />, tone: "success" },
   deal_cancelled: { icon: <CrossIcon /> },
   dispute_raised: { icon: <WarningIcon />, tone: "error" },
+  dispute_withdrawn: { icon: <ShieldIcon /> },
   dispute_settled: { icon: <ShieldIcon /> },
+  campaign_closed_by_admin: { icon: <ShieldIcon />, tone: "error" },
   account_approved: { icon: <ShieldIcon />, tone: "success" },
   account_rejected: { icon: <ShieldIcon />, tone: "error" },
   account_to_review: { icon: <ShieldIcon /> },

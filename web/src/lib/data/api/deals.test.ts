@@ -129,9 +129,11 @@ describe("deals.get (THE-18 D-10, D-11, FR-03, FR-18)", () => {
     expect(result.history).toEqual([]);
   });
 
-  it("takes what the viewer may do from the API, sending a message included, and never offers a dispute (THE-23)", async () => {
+  it("takes what the viewer may do from the API, sending a message and the dispute moves included (THE-23)", async () => {
     answer({ "GET /api/v1/deals/d-1": () => json(200, detail), "GET /api/v1/deals/d-1/terms": () => json(200, [second, first]) });
-    expect((await apiSource.deals.get("d-1")).can).toEqual({ editTerms: true, acceptTerms: true, cancel: true, raiseDispute: false, sendMessage: true });
+    expect((await apiSource.deals.get("d-1")).can).toEqual({ editTerms: true, acceptTerms: true, cancel: true, raiseDispute: false, withdrawDispute: false, settleDispute: false, sendMessage: true });
+    answer({ "GET /api/v1/deals/d-1": () => json(200, { ...detail, can: { ...detail.can, raiseDispute: true } }), "GET /api/v1/deals/d-1/terms": () => json(200, [second, first]) });
+    expect((await apiSource.deals.get("d-1")).can.raiseDispute).toBe(true);
   });
 
   it("reads an admin's view with no party, and the deliverables and payments of a started deal", async () => {
@@ -156,7 +158,7 @@ describe("deals.get (THE-18 D-10, D-11, FR-03, FR-18)", () => {
     expect(result.deal).toMatchObject({ state: "active", lockedVersion: 2, startedAt: "2026-12-22T09:00:00Z" });
     expect(result.terms.lockedAt).toBe("2026-12-22T09:00:00Z");
     expect(result.deliverables).toEqual([{ ...deliverable, metrics: null }]);
-    expect(result.payments).toEqual([payment]);
+    expect(result.payments).toEqual([{ ...payment, closedByAdminAt: null }]);
     expect(result.totals).toMatchObject({ overdue: 150_000, overdueMaxDays: 3 });
     expect(result.can).toMatchObject({ editTerms: false, acceptTerms: false, cancel: false });
   });
@@ -242,5 +244,43 @@ describe("deals.cancel (THE-18 D-11, PRD D7)", () => {
   it("reports an active deal as one that cannot be cancelled", async () => {
     fetchMock.mockImplementation(async () => json(409, { status: 409, code: "invalid_state" }));
     await expect(apiSource.deals.cancel("d-1")).rejects.toMatchObject({ code: "invalid_state" });
+  });
+});
+
+describe("deals.raiseDispute and withdrawDispute (THE-23 D-07, FR-24)", () => {
+  const dispute = { raisedBy: "creator", raisedByUserId: "u-2", reason: "The reel was posted without the product.", raisedAt: "2026-12-27T09:00:00Z", previousState: "active", settledAt: null, outcome: null, adminNote: null };
+  const disputed = {
+    ...detail,
+    deal: { ...deal, state: "disputed", dispute },
+    nextStep: "with_admin",
+    can: { editTerms: false, acceptTerms: false, cancel: false, sendMessage: true, raiseDispute: false, withdrawDispute: true, settleDispute: false },
+  };
+
+  it("posts the reason and reads the disputed deal with its dispute and what the viewer may do", async () => {
+    answer({ "POST /api/v1/deals/d-1/dispute": () => json(200, disputed), "GET /api/v1/deals/d-1/terms": () => json(200, [second, first]) });
+    const result = await apiSource.deals.raiseDispute("d-1", dispute.reason);
+    expect((await sentAll())[0]).toEqual({ method: "POST", path: "/api/v1/deals/d-1/dispute", auth: "Bearer token-1", body: { reason: dispute.reason } });
+    expect(result.deal.state).toBe("disputed");
+    expect(result.deal.dispute).toEqual(dispute);
+    expect(result.can).toEqual({ editTerms: false, acceptTerms: false, cancel: false, raiseDispute: false, withdrawDispute: true, settleDispute: false, sendMessage: true });
+    expect(result.versions).toHaveLength(2);
+  });
+
+  it("reports a deal that cannot be disputed and a reason that is too short", async () => {
+    fetchMock.mockImplementationOnce(async () => json(409, { status: 409, code: "invalid_state" }));
+    await expect(apiSource.deals.raiseDispute("d-1", dispute.reason)).rejects.toMatchObject({ code: "invalid_state" });
+    fetchMock.mockImplementationOnce(async () => json(400, { status: 400, code: "validation_failed", fields: { reason: "Say what the problem is" } }));
+    await expect(apiSource.deals.raiseDispute("d-1", "Late")).rejects.toMatchObject({ code: "validation" });
+  });
+
+  it("takes the dispute back and reads the deal where it was, with the dispute's outcome", async () => {
+    const back = { ...detail, deal: { ...deal, state: "active", dispute: { ...dispute, settledAt: "2026-12-28T09:00:00Z", outcome: "withdrawn" } }, can: { ...disputed.can, raiseDispute: true, withdrawDispute: false } };
+    answer({ "POST /api/v1/deals/d-1/dispute/withdraw": () => json(200, back), "GET /api/v1/deals/d-1/terms": () => json(200, [second, first]) });
+    const result = await apiSource.deals.withdrawDispute("d-1");
+    expect((await sentAll())[0]).toEqual({ method: "POST", path: "/api/v1/deals/d-1/dispute/withdraw", auth: "Bearer token-1", body: null });
+    expect(result.deal).toMatchObject({ state: "active", dispute: { outcome: "withdrawn", settledAt: "2026-12-28T09:00:00Z" } });
+    expect(result.can).toMatchObject({ raiseDispute: true, withdrawDispute: false });
+    fetchMock.mockImplementationOnce(async () => json(403, { status: 403, code: "not_allowed" }));
+    await expect(apiSource.deals.withdrawDispute("d-1")).rejects.toMatchObject({ code: "not_allowed" });
   });
 });
