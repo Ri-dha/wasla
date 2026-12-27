@@ -80,10 +80,14 @@ class CampaignController {
         return applications.apply(MyCampaignsController.campaignId(id), body);
     }
 
+    record AdminCloseRequest(String note) {
+    }
+
+    /** FR-09: only an open campaign; the note is required and its brand is told. Applicants stay decidable, as after the brand's own close. */
     @PostMapping("/api/v1/admin/campaigns/{id}/close")
     @PreAuthorize("hasRole('ADMIN')")
-    CampaignView closeAsAdmin(@PathVariable String id) {
-        return service.closeAsAdmin(MyCampaignsController.campaignId(id));
+    CampaignView closeAsAdmin(@PathVariable String id, @RequestBody(required = false) AdminCloseRequest body) {
+        return service.closeAsAdmin(MyCampaignsController.campaignId(id), body == null ? null : body.note());
     }
 
     private static boolean hasRole(Authentication authentication, String role) {

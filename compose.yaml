@@ -77,6 +77,7 @@ services:
       WASLA_WEB_BASE_URL: ${WASLA_WEB_BASE_URL:-http://localhost:3000}
       WASLA_SECURE_COOKIES: ${WASLA_SECURE_COOKIES:-false}
       WASLA_ADMIN_EMAIL: ${WASLA_ADMIN_EMAIL:-}
+      WASLA_PILOT_GATE: ${WASLA_PILOT_GATE:-20}
       # Email through Resend. With no key the prod profile sends nothing and logs only the skip.
       WASLA_MAIL_FROM: ${WASLA_MAIL_FROM:-}
       WASLA_RESEND_API_KEY: ${WASLA_RESEND_API_KEY:-}

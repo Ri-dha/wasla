@@ -27,6 +27,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 class CampaignService {
 
+    static final int MAX_CLOSING_NOTE_LENGTH = 1_000;
+
     private final CampaignRepository campaigns;
     private final BrandProfileRepository brandProfiles;
     private final BrandProfileService brands;
@@ -116,10 +118,19 @@ class CampaignService {
         return afterClosing(id);
     }
 
-    /** FR-09: an admin can close any open campaign. */
-    CampaignView closeAsAdmin(UUID id) {
+    /** FR-09: an admin can close any open campaign, with a note its brand reads. */
+    CampaignView closeAsAdmin(UUID id, String rawNote) {
+        String note = rawNote == null ? "" : rawNote.strip();
+        if (note.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "note_required", "Tell the brand why the campaign is closed");
+        }
+        if (note.length() > MAX_CLOSING_NOTE_LENGTH) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "note_too_long", "The note is longer than 1,000 characters");
+        }
         tx.executeWithoutResult(s -> {
             Campaign campaign = campaigns.findByIdForUpdate(id).orElseThrow(CampaignService::notFound);
+            // Before the move, whose audit row flushes the campaign: the database takes the note only with the close.
+            campaign.closedByAdmin(note);
             states.move(campaign, CampaignState.CLOSED, "closed_by_admin");
             campaigns.saveAndFlush(campaign);
         });

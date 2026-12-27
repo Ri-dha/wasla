@@ -83,6 +83,8 @@ wasla:
   admin:
     # The first admin, created at start-up when no admin exists (see AdminBootstrap). Empty: none.
     email: ${WASLA_ADMIN_EMAIL:}
+    # PRD AD1: how many signed contracts the pilot aims for; the admin's overview shows progress against it.
+    pilot-gate: ${WASLA_PILOT_GATE:20}
   mail:
     # log (dev, test) | resend | none. The prod profile defaults to resend, see application-prod.yml.
     provider: ${WASLA_MAIL_PROVIDER:log}

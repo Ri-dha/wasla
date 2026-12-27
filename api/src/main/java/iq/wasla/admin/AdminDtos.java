@@ -10,6 +10,7 @@ import iq.wasla.accounts.UiLocale;
 import iq.wasla.accounts.User;
 import iq.wasla.accounts.UserRole;
 import iq.wasla.accounts.UserStatus;
+import iq.wasla.deals.DealViews.DealSummaryView;
 import iq.wasla.files.FileView;
 
 final class AdminDtos {
@@ -44,5 +45,39 @@ final class AdminDtos {
     }
 
     record RejectRequest(String note) {
+    }
+
+    /** Brands and creators whose accounts were not deleted; admins are not counted. */
+    record UserCounts(long total, long brands, long creators) {
+    }
+
+    record CampaignCounts(long open, long drafts) {
+    }
+
+    /** {@code oldestDays}: whole days in Asia/Baghdad since the longest-waiting dispute was raised; 0 with none. */
+    record DisputeCounts(long open, long oldestDays) {
+    }
+
+    record DealStateCounts(long negotiating, long active, long inReview, long completed, long cancelled, long disputed) {
+    }
+
+    /**
+     * {@code signedContracts} counts deals whose terms both sides accepted, against {@code pilotGate}
+     * ({@code wasla.admin.pilot-gate}). {@code disputesWaiting} is oldest first, {@code accountsToReview} newest first.
+     */
+    record OverviewView(UserCounts users, CampaignCounts campaigns, long signedContracts, int pilotGate,
+            DisputeCounts disputes, DealStateCounts dealsByState, List<DealSummaryView> disputesWaiting,
+            List<AdminUserRow> accountsToReview) {
+    }
+
+    /**
+     * One row of the audit trail. {@code entityType} is deal, contract_terms, deliverable, payment,
+     * campaign, user or account_document. {@code actorName} is the display name of who did it, or
+     * "system" with a null {@code actorId} when nobody did; {@code actorRole} is admin, brand or creator.
+     */
+    record AuditRowView(UUID id, String entityType, UUID entityId, String action, String from, String to, UUID actorId,
+            String actorName, String actorRole, Instant at) {
+
+        static final String SYSTEM = "system";
     }
 }
