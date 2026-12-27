@@ -40,7 +40,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * PRD D6, FR-03, FR-23: a deal's thread. Its two parties read it and write in it while the deal is
- * negotiating, active or in review; an admin reads it only while the deal is disputed. Row-level
+ * negotiating, active, in review or disputed; an admin reads it only while the deal is disputed. Row-level
  * security holds the same rules. System lines are written by the database (V027).
  */
 @Service
@@ -170,7 +170,8 @@ class MessageService {
     }
 
     static boolean open(DealState state) {
-        return state == DealState.NEGOTIATING || state == DealState.ACTIVE || state == DealState.IN_REVIEW;
+        return state == DealState.NEGOTIATING || state == DealState.ACTIVE || state == DealState.IN_REVIEW
+                || state == DealState.DISPUTED;
     }
 
     /** Call outside a transaction: the names come with logos and photos, which are read as system. */

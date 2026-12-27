@@ -110,14 +110,13 @@ class NotificationService {
     /** A kind this version does not know still shows, and opens the notifications page. */
     private NotificationView view(Notification n) {
         NotificationKind kind = NotificationKind.find(n.getKind()).orElse(null);
-        NotificationFacts facts = kind == null
-                ? new NotificationFacts(null, null, null, null, null)
+        NotificationFacts facts = kind == null ? NotificationFacts.NONE
                 : NotificationFacts.of(kind, n.getParams(), autoConfirmDays);
         return new NotificationView(n.getId(), n.getUserId(), n.getKind(),
-                (kind == null ? NotificationTopic.ACCOUNT : kind.topic()).json(), n.getEventAt(), n.getReadAt(),
+                (kind == null ? NotificationTopic.ACCOUNT : facts.topic(kind)).json(), n.getEventAt(), n.getReadAt(),
                 facts.actorName(), n.getCampaignId(), facts.campaignTitle(), n.getDealId(), n.getApplicationId(),
                 n.getPaymentId(), n.getDeliverableId(), facts.amount(), facts.count(), facts.detail(),
                 kind == null ? new NotificationViews.TargetView("notifications", null, null)
-                        : NotificationLinks.target(kind, n.getCampaignId(), n.getDealId()));
+                        : NotificationLinks.target(kind, facts, n.getCampaignId(), n.getDealId()));
     }
 }

@@ -17,6 +17,11 @@ public final class CurrentUser {
         return find().orElseThrow(() -> new IllegalStateException("No signed-in user"));
     }
 
+    public static boolean isAdmin() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+    }
+
     /** The signed-in user's id, or empty for an anonymous request or system work (a scheduled job). */
     public static Optional<UUID> find() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();

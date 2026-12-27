@@ -58,6 +58,9 @@ public class Payment extends BaseEntity {
     @Column(name = "not_received_note")
     private String notReceivedNote;
 
+    @Column(name = "closed_by_admin_at", insertable = false, updatable = false)
+    private Instant closedByAdminAt;
+
     protected Payment() {
     }
 
@@ -89,15 +92,33 @@ public class Payment extends BaseEntity {
 
     /**
      * The day the system confirms a payment left at marked paid: {@code days} days after the day
-     * it was marked, in {@code zone}. Null unless it is marked paid.
+     * its clock started, in {@code zone}. Null unless it is marked paid.
      */
-    public LocalDate autoConfirmsOn(int days, ZoneId zone) {
-        return state != PaymentState.MARKED_PAID ? null : LocalDate.ofInstant(markedPaidAt, zone).plusDays(days);
+    public LocalDate autoConfirmsOn(int days, ZoneId zone, Instant workResumedAt) {
+        return state != PaymentState.MARKED_PAID ? null
+                : LocalDate.ofInstant(confirmClockStart(workResumedAt), zone).plusDays(days);
     }
 
-    /** PRD P3: a pending payment is overdue from the day after its due date. */
+    /**
+     * FR-26, FR-24: the clock starts when the payment is marked paid, and again when its deal comes
+     * back to work from a dispute ({@code workResumedAt}, null if it never did).
+     */
+    public Instant confirmClockStart(Instant workResumedAt) {
+        return workResumedAt != null && workResumedAt.isAfter(markedPaidAt) ? workResumedAt : markedPaidAt;
+    }
+
+    /** PRD P3: a pending payment is overdue from the day after its due date. A closed payment is owed no more. */
     public boolean isOverdue(LocalDate today) {
-        return state == PaymentState.PENDING && dueDate.isBefore(today);
+        return state == PaymentState.PENDING && closedByAdminAt == null && dueDate.isBefore(today);
+    }
+
+    /** FR-24: closed as it stood when an admin settled its deal's dispute as completed or cancelled. */
+    public boolean isClosedByAdmin() {
+        return closedByAdminAt != null;
+    }
+
+    public Instant getClosedByAdminAt() {
+        return closedByAdminAt;
     }
 
     public UUID getDealId() {

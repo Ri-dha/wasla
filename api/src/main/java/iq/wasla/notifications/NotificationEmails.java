@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -181,7 +182,9 @@ public class NotificationEmails {
                 mark(claimed.id(), "NONE", null);
                 return false;
             }
-            if (!RlsContext.asSystem(tx, () -> prefs.emailOn(claimed.userId(), kind.topic()))) {
+            NotificationFacts facts = NotificationFacts.of(kind, claimed.params(), autoConfirmDays);
+            NotificationTopic topic = facts.topic(kind);
+            if (!RlsContext.asSystem(tx, () -> prefs.emailOn(claimed.userId(), topic))) {
                 mark(claimed.id(), "OFF", null);
                 return false;
             }
@@ -189,8 +192,7 @@ public class NotificationEmails {
                     && !RlsContext.asSystem(tx, () -> opensWindow(claimed, now))) {
                 return false;
             }
-            NotificationFacts facts = NotificationFacts.of(kind, claimed.params(), autoConfirmDays);
-            RenderedEmail email = render(kind, "notice." + kind.json(), claimed, facts);
+            RenderedEmail email = render(kind, templateOf(kind, facts), claimed, facts);
             sender.send(claimed.email(), email.subject(), email.textBody(), email.htmlBody());
             mark(claimed.id(), "SENT", now);
             return true;
@@ -252,7 +254,7 @@ public class NotificationEmails {
             RenderedEmail email = count == 1
                     ? render(NotificationKind.APPLICATION_RECEIVED, "notice.application_received", first, facts)
                     : render(NotificationKind.APPLICATION_RECEIVED, "notice.applications_received", first,
-                            new NotificationFacts(null, facts.campaignTitle(), null, count, null));
+                            new NotificationFacts(null, facts.campaignTitle(), null, count, null, null, false));
             sender.send(first.email(), email.subject(), email.textBody(), email.htmlBody());
             return true;
         } catch (RuntimeException e) {
@@ -263,7 +265,7 @@ public class NotificationEmails {
 
     private RenderedEmail render(NotificationKind kind, String templateKey, Claimed to, NotificationFacts facts) {
         Locale locale = Locale.forLanguageTag(to.locale());
-        TargetView target = NotificationLinks.target(kind, to.campaignId(), to.dealId());
+        TargetView target = NotificationLinks.target(kind, facts, to.campaignId(), to.dealId());
         String site = webBaseUrl + "/" + to.locale();
         Map<String, String> vars = new HashMap<>();
         vars.put("name", to.name());
@@ -278,7 +280,20 @@ public class NotificationEmails {
             String excerpt = facts.detail();
             vars.put(EmailTemplates.NOTE, excerpt.length() > EXCERPT_LENGTH ? excerpt.substring(0, EXCERPT_LENGTH) : excerpt);
         }
-        return templates.render(templateKey, "notice", "notice.footer." + kind.topic().json(), locale, vars);
+        if (facts.note() != null) {
+            vars.put(EmailTemplates.NOTE, facts.note());
+        }
+        return templates.render(templateKey, "notice", "notice.footer." + facts.topic(kind).json(), locale, vars);
+    }
+
+    /** A settled dispute has one email per outcome; an admin's notice of a dispute has its own wording. */
+    private static String templateOf(NotificationKind kind, NotificationFacts facts) {
+        String key = "notice." + kind.json();
+        if (kind == NotificationKind.DISPUTE_SETTLED) {
+            return key + "." + (Set.of("return_to_active", "complete", "cancel").contains(facts.detail()) ? facts.detail()
+                    : "return_to_active");
+        }
+        return facts.forAdmin() ? key + ".admin" : key;
     }
 
     private void mark(UUID id, String state, Instant sentAt) {

@@ -100,7 +100,7 @@ class DashboardService {
                            coalesce(sum(p.amount) filter (where p.state = 'PENDING'), 0) as owed,
                            coalesce(sum(p.amount) filter (where p.state = 'PENDING' and p.due_date < :today), 0) as overdue
                     from deals d join payments p on p.deal_id = d.id
-                    where d.brand_profile_id = :me and d.state <> 'CANCELLED'
+                    where d.brand_profile_id = :me and d.state <> 'CANCELLED' and p.closed_by_admin_at is null
                     """, params, (row, n) -> new BrandStats(row.getLong("open_campaigns"), row.getLong("closing"),
                             row.getLong("new_applicants"), row.getLong("active_deals"), row.getLong("in_review"),
                             row.getLong("owed"), row.getLong("overdue")));
@@ -176,7 +176,7 @@ class DashboardService {
                            coalesce(sum(p.amount) filter (where p.state <> 'CONFIRMED'), 0) as owed,
                            coalesce(sum(p.amount) filter (where p.state = 'MARKED_PAID'), 0) as marked_paid
                     from deals d join payments p on p.deal_id = d.id
-                    where d.creator_profile_id = :me and d.state <> 'CANCELLED'
+                    where d.creator_profile_id = :me and d.state <> 'CANCELLED' and p.closed_by_admin_at is null
                     """, params, (row, n) -> new Counts(row.getLong("waiting"), row.getLong("shortlisted"),
                             row.getLong("invitations"), row.getObject("invitation_brand", UUID.class),
                             row.getLong("active_deals"), row.getLong("due_this_week"), row.getLong("owed"),

@@ -9,7 +9,10 @@ import java.util.stream.Stream;
 import iq.wasla.deals.DealViews.PaymentRowView;
 import iq.wasla.deals.DealViews.PaymentView;
 
-/** PRD P4: the payments list as a CSV file Excel opens: UTF-8 with a byte order mark, ISO dates, whole IQD. */
+/**
+ * PRD P4: the payments list as a CSV file Excel opens: UTF-8 with a byte order mark, ISO dates, whole
+ * IQD. A payment closed by an admin has {@code _closed} after its state.
+ */
 final class PaymentCsv {
 
     static final String HEADER = "campaign,brand,creator,payment,of,amount,currency,due_date,state,days_overdue,"
@@ -27,8 +30,10 @@ final class PaymentCsv {
         PaymentView payment = row.payment();
         return Stream.<Object>of(row.campaign().title(), row.brand() == null ? "" : row.brand().name(),
                         row.creator() == null ? "" : row.creator().displayName(), payment.sequence(), row.of(), payment.amount(),
-                        payment.currency(), payment.dueDate(), payment.state(), row.daysOverdue(), payment.reference(),
-                        payment.markedPaidAt(), payment.confirmedAt(), row.deal().id(), payment.id())
+                        payment.currency(), payment.dueDate(),
+                        payment.closedByAdminAt() == null ? payment.state() : payment.state() + "_closed",
+                        row.daysOverdue(), payment.reference(), payment.markedPaidAt(), payment.confirmedAt(),
+                        row.deal().id(), payment.id())
                 .map(value -> cell(Objects.toString(value, "")))
                 .collect(Collectors.joining(",")) + "\r\n";
     }

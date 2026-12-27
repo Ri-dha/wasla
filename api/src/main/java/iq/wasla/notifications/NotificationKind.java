@@ -3,6 +3,7 @@ package iq.wasla.notifications;
 import static iq.wasla.notifications.NotificationKind.Target.ADMIN_USERS;
 import static iq.wasla.notifications.NotificationKind.Target.APPLICANTS;
 import static iq.wasla.notifications.NotificationKind.Target.APPLICATIONS;
+import static iq.wasla.notifications.NotificationKind.Target.CAMPAIGN;
 import static iq.wasla.notifications.NotificationKind.Target.DEAL_MESSAGES;
 import static iq.wasla.notifications.NotificationKind.Target.DEAL_TERMS;
 import static iq.wasla.notifications.NotificationKind.Target.DEAL_WORK;
@@ -16,7 +17,11 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Every kind the triggers of V029 and the reminders of V031 write, with its topic and where it leads. */
+/**
+ * Every kind the triggers of V029, the reminders of V031 and the functions of V033 write, with its
+ * topic and where it leads. A notice written for an admin about a deal (V033) is of the account
+ * topic and opens the admin's deals page instead: see {@link NotificationFacts#forAdmin}.
+ */
 public enum NotificationKind {
     APPLICATION_RECEIVED(NotificationTopic.APPLICATIONS, APPLICANTS),
     APPLICATION_SHORTLISTED(NotificationTopic.APPLICATIONS, APPLICATIONS),
@@ -30,6 +35,10 @@ public enum NotificationKind {
     TERMS_LOCKED(NotificationTopic.TERMS, DEAL_WORK),
     DEAL_CANCELLED(NotificationTopic.TERMS, DEAL_TERMS),
     DEAL_COMPLETED(NotificationTopic.TERMS, DEAL_WORK),
+    DISPUTE_RAISED(NotificationTopic.TERMS, DEAL_TERMS),
+    DISPUTE_WITHDRAWN(NotificationTopic.TERMS, DEAL_TERMS),
+    DISPUTE_SETTLED(NotificationTopic.TERMS, DEAL_TERMS),
+    CAMPAIGN_CLOSED_BY_ADMIN(NotificationTopic.APPLICATIONS, CAMPAIGN),
     DELIVERABLE_SUBMITTED(NotificationTopic.DELIVERABLES, DEAL_WORK),
     DELIVERABLE_APPROVED(NotificationTopic.DELIVERABLES, DEAL_WORK),
     CHANGES_REQUESTED(NotificationTopic.DELIVERABLES, DEAL_WORK),
@@ -48,7 +57,7 @@ public enum NotificationKind {
 
     /** The page a notice opens; the website's {@code Notification.target}. */
     public enum Target {
-        DEAL_TERMS, DEAL_WORK, DEAL_MESSAGES, APPLICANTS, APPLICATIONS, PAYMENTS, PROFILE, ADMIN_USERS
+        DEAL_TERMS, DEAL_WORK, DEAL_MESSAGES, CAMPAIGN, APPLICANTS, APPLICATIONS, PAYMENTS, PROFILE, ADMIN_USERS
     }
 
     private static final Map<String, NotificationKind> BY_JSON = Arrays.stream(values())

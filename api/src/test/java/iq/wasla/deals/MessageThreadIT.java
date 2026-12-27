@@ -296,7 +296,7 @@ class MessageThreadIT extends DealsIntegrationTest {
     }
 
     @Test
-    @DisplayName("FR-03: anyone outside the deal gets deal_not_found, an admin on a deal that is not disputed included; an admin reads a disputed deal's thread and files, audited, and writes nothing")
+    @DisplayName("FR-03: anyone outside the deal gets deal_not_found, an admin on a deal that is not disputed included; an admin reads a disputed deal's thread and files, audited, and writes nothing, while its two sides still write (FR-24)")
     void whoReads() throws Exception {
         Account brand = approved("BRAND", "Zain Cafe");
         Account creator = approved("CREATOR", "Ali Eats");
@@ -332,7 +332,7 @@ class MessageThreadIT extends DealsIntegrationTest {
                 .allSatisfy(row -> assertThat(row.getActorId()).isNotNull());
         refused(messages(otherBrand, dealId), 404, "deal_not_found");
         messages(brand, dealId).andExpect(status().isOk());
-        refused(send(brand, dealId, "While disputed"), 409, "invalid_state");
+        send(brand, dealId, "While disputed").andExpect(status().isCreated());
 
         asSystem("update deals set state = 'ACTIVE' where id = ?::uuid", dealId);
         refused(messages(admin, dealId), 404, "deal_not_found");

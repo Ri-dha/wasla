@@ -187,6 +187,7 @@ class PaymentService {
     /**
      * PRD P4, FR-27: every payment the viewer reads on a deal that was not cancelled; an admin reads
      * all. Overdue first, then marked paid, pending and confirmed; open payments soonest first.
+     * FR-24: a payment closed by an admin is listed last and counts in no total.
      */
     PaymentListView list(Filter filter) {
         record Loaded(List<Payment> payments, Map<UUID, Deal> deals, Map<UUID, String> campaignTitles,
@@ -232,9 +233,11 @@ class PaymentService {
 
     private static final List<String> STATE_ORDER = List.of("overdue", "marked_paid", "pending", "confirmed");
 
+    // A payment closed by an admin asks for nothing more: it sorts with the confirmed ones.
     private static final Comparator<PaymentRowView> ORDER = Comparator
-            .comparingInt((PaymentRowView row) -> STATE_ORDER.indexOf(row.payment().state()))
-            .thenComparing((a, b) -> a.payment().state().equals("confirmed")
+            .comparingInt((PaymentRowView row) -> row.payment().closedByAdminAt() != null ? STATE_ORDER.size()
+                    : STATE_ORDER.indexOf(row.payment().state()))
+            .thenComparing((a, b) -> a.payment().state().equals("confirmed") || a.payment().closedByAdminAt() != null
                     ? b.payment().dueDate().compareTo(a.payment().dueDate())
                     : a.payment().dueDate().compareTo(b.payment().dueDate()))
             .thenComparing(row -> row.deal().id())

@@ -65,6 +65,9 @@ public class Deal extends BaseEntity {
     @Column(name = "state_before_dispute", insertable = false, updatable = false)
     private DealState stateBeforeDispute;
 
+    @Column(name = "work_resumed_at", insertable = false, updatable = false)
+    private Instant workResumedAt;
+
     @Column(name = "kept_brand_name", insertable = false, updatable = false)
     private String keptBrandName;
 
@@ -169,5 +172,10 @@ public class Deal extends BaseEntity {
 
     public DealState getStateBeforeDispute() {
         return stateBeforeDispute;
+    }
+
+    /** When the deal last went back to work from a dispute; null if it never did. */
+    public Instant getWorkResumedAt() {
+        return workResumedAt;
     }
 }

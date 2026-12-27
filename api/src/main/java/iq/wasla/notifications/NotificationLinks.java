@@ -13,10 +13,18 @@ final class NotificationLinks {
     }
 
     static TargetView target(NotificationKind kind, UUID campaignId, UUID dealId) {
+        return target(kind, NotificationFacts.NONE, campaignId, dealId);
+    }
+
+    static TargetView target(NotificationKind kind, NotificationFacts facts, UUID campaignId, UUID dealId) {
+        if (facts.forAdmin() && dealId != null) {
+            return new TargetView("admin_deal", dealId.toString(), null);
+        }
         return switch (kind.target()) {
             case DEAL_TERMS -> deal(dealId, "terms");
             case DEAL_WORK -> deal(dealId, "work");
             case DEAL_MESSAGES -> deal(dealId, "messages");
+            case CAMPAIGN -> campaignId == null ? simple("notifications") : new TargetView("campaign", campaignId.toString(), null);
             case APPLICANTS -> campaignId == null ? simple("applications") : new TargetView("applicants", campaignId.toString(), null);
             case APPLICATIONS -> simple("applications");
             case PAYMENTS -> simple("payments");
@@ -32,7 +40,8 @@ final class NotificationLinks {
                 case "messages" -> "/messages";
                 default -> "";
             };
-            case "applicants" -> "/campaigns/" + target.id();
+            case "applicants", "campaign" -> "/campaigns/" + target.id();
+            case "admin_deal" -> "/admin/deals?deal=" + target.id();
             case "applications" -> "/applications";
             case "payments" -> "/payments";
             case "profile" -> "/profile";

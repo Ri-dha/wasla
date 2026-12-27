@@ -30,7 +30,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * </ul>
  *
  * Each reminder is recorded on its payment in the statement that writes the notice, so it is sent
- * once. Payments of a deal that is not active or in review are left alone.
+ * once. Payments of a deal that is not active or in review are left alone, so a disputed deal and
+ * a payment closed at a settlement get no reminder.
  */
 @Component
 public class NotificationReminderJob {
@@ -57,14 +58,17 @@ public class NotificationReminderJob {
             select count(*) from (select app.payment_reminder(id, 'payment_due_soon', due_date::text) from marked) sent
             """;
 
+    // The clock starts at the marking, or at the deal's return to work from a dispute if that came later.
     private static final String CONFIRM_SOON = """
             with marked as (
-                update payments p set confirm_reminded_for = p.marked_paid_at
+                update payments p set confirm_reminded_for = greatest(p.marked_paid_at, d.work_resumed_at)
                 from deals d
                 where d.id = p.deal_id and d.state in ('ACTIVE', 'IN_REVIEW')
-                  and p.state = 'MARKED_PAID' and p.confirm_reminded_for is distinct from p.marked_paid_at
-                  and (p.marked_paid_at at time zone 'Asia/Baghdad')::date between ? and ?
-                returning p.id, ((p.marked_paid_at at time zone 'Asia/Baghdad')::date + ?)::text as confirms_on)
+                  and p.state = 'MARKED_PAID'
+                  and p.confirm_reminded_for is distinct from greatest(p.marked_paid_at, d.work_resumed_at)
+                  and (greatest(p.marked_paid_at, d.work_resumed_at) at time zone 'Asia/Baghdad')::date between ? and ?
+                returning p.id,
+                    ((greatest(p.marked_paid_at, d.work_resumed_at) at time zone 'Asia/Baghdad')::date + ?)::text as confirms_on)
             select count(*) from (select app.payment_reminder(id, 'payment_confirm_soon', confirms_on) from marked) sent
             """;
 

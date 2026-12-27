@@ -20,16 +20,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** PRD D1, D2, D7, FR-03: a deal for its two parties and admins; only the parties act. */
+/** PRD D1, D2, D7, FR-03, FR-24: a deal for its two parties and admins; only the parties act here (an admin settles disputes in {@link AdminDealController}). */
 @RestController
 class DealController {
 
     private static final String PARTY = "hasAnyRole('BRAND', 'CREATOR')";
 
     private final DealService service;
+    private final DisputeService disputes;
 
-    DealController(DealService service) {
+    DealController(DealService service, DisputeService disputes) {
         this.service = service;
+        this.disputes = disputes;
     }
 
     /** The signed-in brand's or creator's deals; an admin gets every deal. */
@@ -80,7 +82,21 @@ class DealController {
         return service.cancel(dealId(id));
     }
 
-    private static UUID dealId(String id) {
+    /** FR-24: either side of a deal that is active or in review; the deal becomes disputed and the admins are told. */
+    @PostMapping("/api/v1/deals/{id}/dispute")
+    @PreAuthorize(PARTY)
+    DealDetailView raiseDispute(@PathVariable String id, @RequestBody(required = false) DisputeService.RaiseRequest body) {
+        return disputes.raise(dealId(id), body);
+    }
+
+    /** The side that raised the dispute takes it back; the deal returns to the state it had. */
+    @PostMapping("/api/v1/deals/{id}/dispute/withdraw")
+    @PreAuthorize(PARTY)
+    DealDetailView withdrawDispute(@PathVariable String id) {
+        return disputes.withdraw(dealId(id));
+    }
+
+    static UUID dealId(String id) {
         try {
             return UUID.fromString(id);
         } catch (IllegalArgumentException e) {

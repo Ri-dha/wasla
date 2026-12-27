@@ -93,7 +93,7 @@ class MessageRlsIT extends DealRlsSupport {
     }
 
     @Test
-    @DisplayName("FR-23: a party writes only while the deal is negotiating, active or in review")
+    @DisplayName("FR-23, FR-24: a party writes only while the deal is negotiating, active, in review or disputed")
     void onlyWhileTheDealIsOpen() {
         UUID deal = lockedDeal();
         signInAs(creator);
@@ -103,11 +103,11 @@ class MessageRlsIT extends DealRlsSupport {
             assertThat(update(SEND, deal, creator.getId(), "CREATOR")).isOne();
         }
         asSystem("update deals set state = 'DISPUTED' where id = ?", deal);
-        assertThatThrownBy(() -> update(SEND, deal, creator.getId(), "CREATOR")).rootCause().hasMessageContaining("row-level security");
+        assertThat(update(SEND, deal, creator.getId(), "CREATOR")).isOne();
         asSystem("update deals set state = 'ACTIVE' where id = ?", deal);
         asSystem("update deals set state = 'COMPLETED', completed_at = now() where id = ?", deal);
         assertThatThrownBy(() -> update(SEND, deal, creator.getId(), "CREATOR")).rootCause().hasMessageContaining("row-level security");
-        assertThat(userMessages(deal)).isEqualTo(2);
+        assertThat(userMessages(deal)).isEqualTo(3);
     }
 
     @Test

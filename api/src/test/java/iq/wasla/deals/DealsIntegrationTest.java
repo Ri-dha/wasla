@@ -239,6 +239,62 @@ public abstract class DealsIntegrationTest extends CampaignsIntegrationTest {
                 .andReturn().getResponse().getContentAsString(), "$.messages[?(@.kind == 'system')].system.event");
     }
 
+    protected static final String REASON = "The reel was posted without the product in it.";
+
+    protected ResultActions raiseDispute(Account account, String dealId, String reason) throws Exception {
+        return mvc.perform(post("/api/v1/deals/" + dealId + "/dispute").header(HttpHeaders.AUTHORIZATION, account.auth())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(reason == null ? "{}" : "{\"reason\":\"" + reason + "\"}"));
+    }
+
+    protected ResultActions withdrawDispute(Account account, String dealId) throws Exception {
+        return mvc.perform(post("/api/v1/deals/" + dealId + "/dispute/withdraw").header(HttpHeaders.AUTHORIZATION, account.auth()));
+    }
+
+    /** {@code outcome} is return_to_active, complete or cancel. */
+    protected ResultActions settle(Account admin, String dealId, String outcome, String note) throws Exception {
+        return mvc.perform(post("/api/v1/admin/deals/" + dealId + "/settle").header(HttpHeaders.AUTHORIZATION, admin.auth())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"outcome\":%s,\"note\":%s}".formatted(outcome == null ? null : '"' + outcome + '"',
+                        note == null ? null : '"' + note + '"')));
+    }
+
+    /** A new admin, named as given. */
+    protected Account admin(String name) {
+        UUID id = RlsContext.asSystem(tx, () -> jdbc.queryForObject(
+                "insert into users (email, role, display_name, review_status) values (?, 'ADMIN', ?, 'APPROVED') returning id",
+                UUID.class, "admin-" + UUID.randomUUID() + "@example.com", name));
+        java.time.Instant now = java.time.Instant.now();
+        var claims = org.springframework.security.oauth2.jwt.JwtClaimsSet.builder().subject(id.toString()).claim("role", "ADMIN")
+                .issuedAt(now).expiresAt(now.plusSeconds(300)).build();
+        return new Account(id.toString(), "Bearer " + jwtEncoder.encode(org.springframework.security.oauth2.jwt.JwtEncoderParameters.from(
+                org.springframework.security.oauth2.jwt.JwsHeader.with(org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256).build(),
+                claims)).getTokenValue());
+    }
+
+    protected ResultActions adminGet(Account account, String path, String... query) throws Exception {
+        var request = get("/api/v1/admin/" + path).header(HttpHeaders.AUTHORIZATION, account.auth());
+        for (int i = 0; i < query.length; i += 2) {
+            request.param(query[i], query[i + 1]);
+        }
+        return mvc.perform(request);
+    }
+
+    /** The deal's disputes as rows of reason, state before, outcome and note, oldest first. */
+    protected List<org.assertj.core.groups.Tuple> disputes(String dealId) {
+        return RlsContext.asSystem(tx, () -> jdbc.query(
+                "select reason, state_before, outcome, note from deal_disputes where deal_id = ?::uuid order by raised_at",
+                (row, n) -> new org.assertj.core.groups.Tuple(row.getString(1), row.getString(2), row.getString(3), row.getString(4)),
+                dealId));
+    }
+
+    /** The kinds of the notices {@code userId} has about the deal, oldest first. */
+    protected List<String> noticeKinds(String userId, String dealId) {
+        return RlsContext.asSystem(tx, () -> jdbc.queryForList(
+                "select kind from notifications where user_id = ?::uuid and deal_id = ?::uuid order by event_at, created_at",
+                String.class, userId, dealId));
+    }
+
     protected static void refused(ResultActions result, int status, String code) throws Exception {
         result.andExpect(status().is(status)).andExpect(jsonPath("$.code").value(code));
     }
