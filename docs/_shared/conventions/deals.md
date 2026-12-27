@@ -27,19 +27,29 @@ description: "How a deal is opened, negotiated, locked and read; what later slic
   the system makes either move (`DealCompletion`, `CampaignCompletion`), in its own transaction
   after the user's move commits.
 - Each deal has one message thread. Its two parties read it and write in it while the deal is
-  negotiating, active or in review; afterwards it is read-only. An admin reads it only while the
-  deal is disputed, and each opening is audited. Messages are never changed or deleted. Every move
+  negotiating, active, in review or disputed; once completed or cancelled it is read-only. An admin
+  reads it only while the deal is disputed, never writes in it, and each opening is audited. Messages are never changed or deleted. Every move
   on a deal writes a system line through the triggers of `V027__system_lines.sql`: a slice that
   adds a move adds its line there. Unread counts leave out what the viewer's own side caused and
   the opening line.
 - Rules for terms: at least one deliverable, a type its platform offers, whole dinars, 0 to 5
   revisions, payments that add up to the price, no past dates (Asia/Baghdad).
 - Either side cancels while negotiating. An active deal is not cancelled; it ends through a
-  dispute, which arrives with THE-23 (the columns and state already exist).
+  dispute.
+- Disputes (THE-23): either side raises one on an active or in-review deal; the side that raised
+  it may take it back; an admin settles it as back to work, completed or cancelled, with a note.
+  The three moves are made only by `app.raise_dispute`, `app.withdraw_dispute` and
+  `app.settle_dispute`, not by `DealStateMachine.canMoveTo`. Each dispute is a row of
+  `deal_disputes`; the dispute columns on `deals` describe only the open one.
+- While a deal is disputed every terms, deliverable and payment action is refused and the jobs
+  skip it; the thread stays open. On return to work the auto-confirm count starts again in full.
+- A settlement as completed or cancelled closes each unconfirmed payment as it stands
+  (`payments.closed_by_admin_at`): no action, no reminder, left out of owed and overdue totals,
+  shown as `pending_closed` or `marked_paid_closed` in the CSV.
 - Allowed state moves live in `DealStateMachine` and again in the database guard. A slice that adds
   a move adds it to both, in a new migration.
 - Every move writes an audit row: entity `deal` or `contract_terms`.
 - Admins read deals and never act on them outside dispute settlement.
 
-Source: `api/src/main/java/iq/wasla/{deals,payments}/`, `V017` to `V020`, `V022` to `V027`,
+Source: `api/src/main/java/iq/wasla/{deals,payments}/`, `V017` to `V020`, `V022` to `V027`, `V033`,
 `web/src/lib/data/api/{deals,deliverables,payments,messages}.ts`.
