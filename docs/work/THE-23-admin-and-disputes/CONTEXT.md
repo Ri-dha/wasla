@@ -1,7 +1,7 @@
 ---
 title: "THE-23 Admin and disputes"
 description: "Either side of a deal can raise a dispute, and the admin sees the whole platform, reads any deal and settles disputes"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-23
 pr:
 ---
