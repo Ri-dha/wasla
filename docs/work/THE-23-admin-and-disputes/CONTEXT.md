@@ -1,9 +1,9 @@
 ---
 title: "THE-23 Admin and disputes"
 description: "Either side of a deal can raise a dispute, and the admin sees the whole platform, reads any deal and settles disputes"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-23
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/71
 ---
 # THE-23 Admin and disputes
 
@@ -58,3 +58,25 @@ None open. Answered by Ridha on 2026-12-27:
 - A dispute is possible only while the deal is active or in review. A completed deal stays final.
 
 ## Built
+Merged into `dev` in pull request 71 (D-07, AD-01 to AD-07).
+
+- Migration: `V033` adds `deal_disputes` with its RLS, `deals.work_resumed_at`, `payments.closed_by_admin_at`, `campaigns.closing_note`, the three dispute functions, the redefined guards, and the notice to a brand whose campaign an admin closes.
+- As briefed, with these differences:
+  - An admin had no campaign page to open, so one was added (`AdminCampaign`: the brief, History, Close campaign with its note). The admin reaches it from the campaign's name in the deal panel or from a notice.
+  - A dispute taken back is recorded with the outcome `withdrawn`.
+  - After a dispute the full auto-confirm period counts again from the return to work.
+  - A settlement as completed or cancelled writes one notice and one thread line (dispute settled), not a second for the deal ending.
+  - A party's dispute emails follow the "terms" switch in Settings; an admin's are always sent; the campaign-closed email follows "applications".
+  - The dispute columns on `deals` are cleared when a dispute ends; the last dispute is read from `deal_disputes`.
+  - History shows action names as the API records them, untranslated, and a deal's history includes its terms, deliverables and payments.
+  - The `hasDisputes` switch is removed. `WASLA_PILOT_GATE` (default 20) is a new setting.
+- Checked end to end against the API in Compose on 2026-12-27, with the confirm job run every minute and its period set to 0 days:
+  - Raise: refused while negotiating, for a stranger, an admin and a short reason; the deal disputed with its earlier state remembered; a second raise refused.
+  - Frozen: marking paid, submitting, cancelling refused; both sides still write in the thread; the admin reads it and cannot write.
+  - Take back: refused for the other side; the deal back where it was.
+  - Settle: refused for a brand, without a note, with an unknown outcome and on a deal not disputed; back to work returns to in review; completed and cancelled are final, the thread closes, an unconfirmed payment is closed and refuses every action, and the totals and dashboards leave it out; the CSV shows `pending_closed`.
+  - The confirm job left a marked payment alone for four minutes while disputed and confirmed it after the return to work.
+  - Admin: the overview numbers, the filters, the detail with only "settle" allowed, 403 for a brand and a creator on every admin call; closing a campaign with a note, which then completed because its only deal had ended; the history of a deal, a campaign and a user.
+  - RLS: another brand reads no dispute; a party reads its own and changes none.
+  - Notices and emails: each one to the right person in their language.
+- Left open: the order of the admin deals list and the thread's system lines rest on the tests, not on my run; the export of my data does not include disputes or the closed mark; the dispute and admin campaign pages were not viewed in Kurdish; the Arabic and Kurdish texts need a native review.
