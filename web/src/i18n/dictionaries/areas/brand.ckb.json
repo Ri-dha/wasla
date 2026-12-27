@@ -277,7 +277,9 @@
     "briefContentDue": "وادەی ناوەڕۆک",
     "briefPublished": "بڵاوکرایەوە",
     "briefClosed": "داخرا",
-    "briefDeals": "گرێبەستەکان"
+    "briefDeals": "گرێبەستەکان",
+    "closedByAdmin": "بەڕێوەبەری وەسڵە ئەم کەمپینەی داخست.",
+    "closedByAdminNote": "تێبینیی بەڕێوەبەر:"
   },
   "brandSearch": {
     "subtitle": "لە هەموو ئەوانەی لە وەسڵە هەژماری بەستراوەیان هەیە بگەڕێ، پاشان بانگهێشتیان بکە بۆ کەمپینێک.",

@@ -98,7 +98,9 @@
     "detailRejected": "ارفع مستنداً جديداً أو تواصل مع الدعم.",
     "detailApproved": "يمكنك الآن نشر الحملات أو التقدّم إليها.",
     "detailToReview": "تحقق من مستند التسجيل.",
-    "detailStale": "أعد ربط الحساب من ملفك الشخصي لتحديثها."
+    "detailStale": "أعد ربط الحساب من ملفك الشخصي لتحديثها.",
+    "title_dispute_withdrawn": "{name} سحب النزاع",
+    "title_campaign_closed_by_admin": "أغلقت وصلة حملتك"
   },
   "shellSettings": {
     "intro": "حسابك ولغتك وإشعاراتك.",

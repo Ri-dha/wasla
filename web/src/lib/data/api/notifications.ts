@@ -14,7 +14,9 @@ function toTarget(target: Schemas["TargetView"] | undefined): Notification["targ
     case "deal":
       return { type: "deal", id, tab: dealTabs.find((tab) => tab === target.tab) ?? "terms" };
     case "applicants":
-      return { type: "applicants", id };
+    case "campaign":
+    case "admin_deal":
+      return { type: target.type, id };
     case "applications":
     case "payments":
     case "profile":

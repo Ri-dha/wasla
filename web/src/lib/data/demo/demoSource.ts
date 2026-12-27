@@ -66,7 +66,9 @@ import {
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 /** FR-23: the two sides write while the deal is negotiating, active or in review. */
-const THREAD_OPEN: DealState[] = ["negotiating", "active", "in_review"];
+/** The thread closes when the deal is completed or cancelled; a disputed deal's two sides keep writing. */
+const THREAD_OPEN: DealState[] = ["negotiating", "active", "in_review", "disputed"];
+const DISPUTABLE: DealState[] = ["active", "in_review"];
 const ATTACHMENT_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 const OPEN_DEAL_STATES: DealState[] = ["negotiating", "active", "in_review", "disputed"];
 
@@ -311,7 +313,9 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         editTerms: !!party && deal.state === "negotiating",
         acceptTerms: !!party && deal.state === "negotiating" && !iAccepted,
         cancel: !!party && deal.state === "negotiating",
-        raiseDispute: !!party && ["negotiating", "active", "in_review"].includes(deal.state),
+        raiseDispute: !!party && DISPUTABLE.includes(deal.state),
+        withdrawDispute: !!party && deal.state === "disputed" && deal.dispute?.raisedByUserId === user.id,
+        settleDispute: user.role === "ADMIN" && deal.state === "disputed",
         sendMessage: !!party && THREAD_OPEN.includes(deal.state),
       },
       history: db()
@@ -1332,8 +1336,8 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
       },
       raiseDispute(dealId, reason) {
         const { deal, user, party } = actOnDeal(dealId);
-        if (!["negotiating", "active", "in_review"].includes(deal.state)) fail("invalid_state", { state: deal.state });
-        if (!reason.trim()) fail("note_required");
+        if (!DISPUTABLE.includes(deal.state)) fail("invalid_state", { state: deal.state });
+        if (reason.trim().length < 20 || reason.trim().length > 1000) fail("validation", { field: "reason" });
         deal.dispute = {
           raisedBy: party,
           raisedByUserId: user.id,
@@ -1348,9 +1352,24 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         systemLine(deal, "dispute_raised", { actor: nameOf(user) }, user);
         // FR-24: the admin is told, and so is the other side.
         for (const admin of db().users.filter((u) => u.role === "ADMIN")) {
-          notify(admin.id, "dispute_raised", "terms", { type: "admin_deal", id: deal.id }, { actorName: shortNameOf(user), ...dealContext(deal) });
+          notify(admin.id, "dispute_raised", "account", { type: "admin_deal", id: deal.id }, { actorName: shortNameOf(user), ...dealContext(deal) });
         }
         notify(otherSide(deal, party).id, "dispute_raised", "terms", { type: "deal", id: deal.id, tab: "terms" }, { actorName: shortNameOf(user), ...dealContext(deal) });
+        return dealDetail(deal, user);
+      },
+      withdrawDispute(dealId) {
+        const { deal, user, party } = actOnDeal(dealId);
+        const dispute = deal.dispute;
+        if (deal.state !== "disputed" || !dispute) return fail("invalid_state", { state: deal.state });
+        if (dispute.raisedByUserId !== user.id) fail("not_allowed");
+        dispute.settledAt = now();
+        dispute.outcome = "withdrawn";
+        setDealState(deal, dispute.previousState, user);
+        systemLine(deal, "dispute_withdrawn", { actor: nameOf(user) }, user);
+        for (const admin of db().users.filter((u) => u.role === "ADMIN")) {
+          notify(admin.id, "dispute_withdrawn", "account", { type: "admin_deal", id: deal.id }, { actorName: shortNameOf(user), ...dealContext(deal) });
+        }
+        notify(otherSide(deal, party).id, "dispute_withdrawn", "terms", { type: "deal", id: deal.id, tab: "terms" }, { actorName: shortNameOf(user), ...dealContext(deal) });
         return dealDetail(deal, user);
       },
     },
@@ -1993,6 +2012,12 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         meAs("ADMIN");
         return db()
           .deals.filter((d) => (!query.disputesOnly || d.state === "disputed") && (!query.state || d.state === query.state))
+          .filter((d) => {
+            const text = query.text?.trim().toLowerCase();
+            if (!text) return true;
+            const names = [campaignOf(d).title, find(db().brands, d.brandId).name, creatorOf(d.creatorId).displayName];
+            return names.some((name) => name.toLowerCase().includes(text));
+          })
           .sort(
             (a, b) =>
               Number(b.state === "disputed") - Number(a.state === "disputed") ||
@@ -2015,21 +2040,23 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         const deal = find(db().deals, dealId);
         if (deal.state !== "disputed" || !deal.dispute) fail("invalid_state", { state: deal.state });
         if (!input.note.trim()) fail("note_required");
+        if (input.note.trim().length > 1000) fail("note_too_long");
         const dispute = deal.dispute!;
         dispute.settledAt = now();
         dispute.outcome = input.outcome;
         dispute.adminNote = input.note.trim();
-        if (input.outcome === "cancel") {
-          setDealState(deal, "cancelled", admin);
-          deal.cancelledAt = dispute.settledAt;
-        } else if (input.outcome === "complete") {
-          setDealState(deal, "completed", admin);
-          deal.completedAt = dispute.settledAt;
-        } else if (deal.lockedVersion === null) {
-          setDealState(deal, "negotiating", admin);
-        } else {
-          setDealState(deal, "active", admin);
+        if (input.outcome === "return_to_active") {
+          setDealState(deal, dispute.previousState, admin);
           settleDeal(deal, admin);
+        } else {
+          // Each payment not yet confirmed is closed as it stands.
+          for (const payment of db().payments.filter((p) => p.dealId === deal.id && p.state !== "confirmed")) {
+            audit(deal, "payment", payment.id, payment.state, payment.state, admin);
+            payment.closedByAdminAt = dispute.settledAt;
+          }
+          setDealState(deal, input.outcome === "cancel" ? "cancelled" : "completed", admin);
+          if (input.outcome === "cancel") deal.cancelledAt = dispute.settledAt;
+          else deal.completedAt = dispute.settledAt;
         }
         systemLine(deal, "dispute_settled", { outcome: input.outcome, note: dispute.adminNote! }, admin);
         for (const user of [userOfBrand(deal.brandId), userOfCreator(deal.creatorId)]) {
@@ -2037,6 +2064,47 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
         }
         settleCampaign(deal.campaignId);
         return dealDetail(deal, admin);
+      },
+      closeCampaign(campaignId, note) {
+        meAs("ADMIN");
+        const campaign = find(db().campaigns, campaignId);
+        if (!note.trim()) fail("note_required");
+        if (note.trim().length > 1000) fail("note_too_long");
+        if (campaign.state !== "open") fail("invalid_state", { state: campaign.state });
+        campaign.state = "closed";
+        campaign.closedAt = now();
+        campaign.closingNote = note.trim();
+        notify(userOfBrand(campaign.brandId).id, "campaign_closed_by_admin", "applications", { type: "campaign", id: campaign.id }, {
+          campaignId: campaign.id,
+          campaignTitle: campaign.title,
+          detail: campaign.closingNote,
+        });
+        settleCampaign(campaign.id);
+        return campaign;
+      },
+      history(subject, id) {
+        meAs("ADMIN");
+        // The demo keeps a trail for deals only.
+        if (subject !== "deal") return [];
+        const roleOf = (userId: string | null) => {
+          const role = db().users.find((u) => u.id === userId)?.role;
+          return role ? (role.toLowerCase() as "admin" | "brand" | "creator") : null;
+        };
+        return db()
+          .audit.filter((entry) => entry.dealId === id)
+          .sort((a, b) => a.at.localeCompare(b.at))
+          .map((entry) => ({
+            id: entry.id,
+            entityType: entry.entity === "terms" ? "contract_terms" : entry.entity,
+            entityId: entry.entityId,
+            action: entry.entity === "deal" && entry.to === "disputed" ? "dispute_raised" : "changed",
+            from: entry.from,
+            to: entry.to,
+            actorId: entry.byUserId,
+            actorName: entry.byUserId ? entry.byName : null,
+            actorRole: roleOf(entry.byUserId),
+            at: entry.at,
+          }));
       },
     },
 

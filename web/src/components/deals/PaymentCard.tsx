@@ -152,6 +152,7 @@ export function PaymentCard({
             {t("dealsWork.paymentOf", { n: format.count(payment.sequence), total: format.count(deal.payments.length) })}
           </h3>
           <StatusBadge kind="payment" state={payment.state} />
+          {payment.closedByAdminAt && <span className="badge badge-soft badge-neutral whitespace-nowrap">{t("dealsPayments.closedByAdmin")}</span>}
         </div>
         <div className="text-2xl font-bold">
           <Money amount={payment.amount} />

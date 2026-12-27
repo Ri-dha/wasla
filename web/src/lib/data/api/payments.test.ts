@@ -49,7 +49,7 @@ describe("payments.markPaid (THE-20 PY-02, FR-26)", () => {
     fetchMock.mockImplementation(async () => json(200, view));
     const result = await apiSource.payments.markPaid("p-1", { reference: " ZC-88 ", receipt });
     expect(await sent()).toEqual({ method: "POST", path: "/api/v1/payments/p-1/mark-paid", auth: "Bearer token-1", body: { reference: "ZC-88", receiptFileId: "f-1" } });
-    expect(result).toEqual(view);
+    expect(result).toEqual({ ...view, closedByAdminAt: null });
   });
 
   it("sends neither without a reference and a receipt", async () => {

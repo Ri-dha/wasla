@@ -92,6 +92,18 @@ describe("notifications.list (THE-22 N-04, FR-30)", () => {
     expect(page.items.map((n) => n.target)).toEqual([{ type: "notifications" }, { type: "payments" }]);
   });
 
+  it("reads where a dispute's notice leads an admin and where a closed campaign's leads its brand (THE-23)", async () => {
+    const raised = { ...applied, kind: "dispute_raised", topic: "account", dealId: "d-1", target: { type: "admin_deal", id: "d-1", tab: null } };
+    const closed = { ...applied, kind: "campaign_closed_by_admin", detail: "The brief asks for ID numbers.", target: { type: "campaign", id: "c-1", tab: null } };
+    fetchMock.mockImplementation(async () => json(200, { items: [raised, closed], page: 1, pageSize: 20, total: 2, pageCount: 1, unread: 2 }));
+    const page = await apiSource.notifications.list();
+    expect(page.items.map((n) => [n.kind, n.topic, n.target])).toEqual([
+      ["dispute_raised", "account", { type: "admin_deal", id: "d-1" }],
+      ["campaign_closed_by_admin", "applications", { type: "campaign", id: "c-1" }],
+    ]);
+    expect(page.items[1].detail).toBe("The brief asks for ID numbers.");
+  });
+
   it("reports a signed-out caller", async () => {
     fetchMock.mockImplementation(async () => new Response(null, { status: 401 }));
     expect(await codeOf(apiSource.notifications.list())).toBe("not_signed_in");

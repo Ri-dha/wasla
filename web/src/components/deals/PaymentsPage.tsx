@@ -56,6 +56,7 @@ export function PaymentsPage() {
         </span>
       ) : null;
     }
+    if (payment.closedByAdminAt) return muted(t("dealsPayments.closedByAdmin"));
     if (!isLive(row)) return muted(row.deal.state === "disputed" ? t("dealsPayments.pausedDispute") : t("dealsPayments.dealClosed"));
     if (payment.can.confirm) {
       return (

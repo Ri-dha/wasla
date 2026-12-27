@@ -13,12 +13,14 @@ import { getDataSource, textOf, type DealDetail, type DisputeOutcome, type Payme
 import { useAction, useData } from "@/lib/data/hooks";
 import { routes } from "@/lib/routes";
 import { ErrorAlert, SuccessAlert } from "./adminBits";
+import { HistoryPanel } from "./HistoryPanel";
 
 const OUTCOMES: DisputeOutcome[] = ["return_to_active", "complete", "cancel"];
-const OUTCOME_LABEL: Record<DisputeOutcome, I18nKey> = {
+const OUTCOME_LABEL: Record<DisputeOutcome | "withdrawn", I18nKey> = {
   return_to_active: "adminDeals.outcomeReturn",
   complete: "adminDeals.outcomeComplete",
   cancel: "adminDeals.outcomeCancel",
+  withdrawn: "adminDeals.outcomeWithdrawn",
 };
 const OUTCOME_DONE: Record<DisputeOutcome, I18nKey> = {
   return_to_active: "adminDeals.settledReturn",
@@ -38,6 +40,7 @@ export function DealPanel({ dealId, onSettled }: { dealId: string; onSettled: ()
   const ds = getDataSource();
   const deal = useData(`admin-deal:${dealId}`, () => ds.admin.getDeal(dealId), [dealId]);
   const [justSettled, setJustSettled] = useState<DisputeOutcome | null>(null);
+  const [changes, setChanges] = useState(0);
 
   if (deal.error && !deal.data) return <ErrorAlert error={deal.error} />;
   if (!deal.data) return <div role="status" aria-label={t("common.loading")} className="h-80 w-full skeleton" />;
@@ -45,16 +48,18 @@ export function DealPanel({ dealId, onSettled }: { dealId: string; onSettled: ()
     <>
       {justSettled && <SuccessAlert>{t(OUTCOME_DONE[justSettled])}</SuccessAlert>}
       <DealFacts detail={deal.data} />
-      {deal.data.deal.state === "disputed" && (
+      {deal.data.can.settleDispute && (
         <SettleForm
           deal={deal.data}
           onSettled={(outcome) => {
             setJustSettled(outcome);
+            setChanges((n) => n + 1);
             void deal.reload();
             onSettled();
           }}
         />
       )}
+      <HistoryPanel subject="deal" id={dealId} refresh={changes} />
     </>
   );
 }
@@ -97,7 +102,11 @@ function DealFacts({ detail }: { detail: DealDetail }) {
       )}
       <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
         <dt className="text-base-content/70">{t("adminDeals.factCampaign")}</dt>
-        <dd>{textOf(detail.campaign, "title", locale)}</dd>
+        <dd>
+          <Link href={routes.campaign(locale, detail.campaign.id)} className="link link-hover">
+            {textOf(detail.campaign, "title", locale)}
+          </Link>
+        </dd>
         <dt className="text-base-content/70">{t("adminDeals.factTerms")}</dt>
         <dd>
           {terms.lockedAt
@@ -118,6 +127,7 @@ function DealFacts({ detail }: { detail: DealDetail }) {
           <PaymentFact key={payment.id} label={t("adminDeals.factPayment", { n: format.number(payment.sequence) })}>
             <Money amount={payment.amount} /> · {t(PAYMENT_LABEL[payment.state])}
             {payment.state === "marked_paid" && <>, {t("adminDeals.notConfirmed")}</>}
+            {payment.closedByAdminAt && <>, {t("adminDeals.paymentClosed")}</>}
             <span className="block text-base-content/70">{t("adminDeals.due", { when: format.day(payment.dueDate) })}</span>
           </PaymentFact>
         ))}

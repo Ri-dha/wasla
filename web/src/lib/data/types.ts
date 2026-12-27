@@ -400,6 +400,8 @@ export interface Campaign {
   createdAt: string;
   publishedAt: string | null;
   closedAt: string | null;
+  /** What the admin who closed the campaign wrote to its brand; absent when the brand or the deadline closed it. */
+  closingNote?: string | null;
   i18n?: Translations<"title" | "summary" | "brief">;
 }
 
@@ -614,8 +616,10 @@ export interface TermsInput {
   payments: TermsPayment[];
 }
 
+/** What an admin may decide on a dispute. */
 export type DisputeOutcome = "return_to_active" | "complete" | "cancel";
 
+/** The open dispute of a deal, or the last one it had. A deal can be disputed again after it went back to work. */
 export interface DealDispute {
   raisedBy: Party;
   raisedByUserId: string;
@@ -623,8 +627,10 @@ export interface DealDispute {
   raisedAt: string;
   /** The state the deal was in, so the admin can return it there. */
   previousState: DealState;
+  /** When the admin settled it, or the side that raised it took it back; null while it is open. */
   settledAt: string | null;
-  outcome: DisputeOutcome | null;
+  /** The admin's decision, or `withdrawn` when the side that raised it took it back. */
+  outcome: DisputeOutcome | "withdrawn" | null;
   adminNote: string | null;
 }
 
@@ -713,12 +719,19 @@ export interface Payment {
   confirmedAt: string | null;
   /** What the creator wrote when reporting the last marking as not received; cleared when it is marked paid again. */
   notReceivedNote: string | null;
+  /** See `DealPayment.closedByAdminAt`. */
+  closedByAdminAt?: string | null;
 }
 
 /** A payment as its viewer sees it, with what is worked out for them. */
 export interface DealPayment extends Payment {
-  /** The day (in Baghdad) the system confirms a marked payment if the creator does nothing; null unless marked paid on a running deal. */
+  /** The day (in Baghdad) the system confirms a marked payment if the creator does nothing; null unless marked paid on a running deal. After a dispute the days count again from the return to work. */
   autoConfirmsOn: string | null;
+  /**
+   * Set when an admin settled the deal's dispute as completed or cancelled before this payment was
+   * confirmed: it keeps its state, is never overdue, takes no further action and counts in no total.
+   */
+  closedByAdminAt: string | null;
   /** What the viewer may do right now; all false for an admin. */
   can: { markPaid: boolean; unmark: boolean; confirm: boolean; reportNotReceived: boolean };
 }
@@ -816,7 +829,12 @@ export interface DealDetail extends DealSummary {
     editTerms: boolean;
     acceptTerms: boolean;
     cancel: boolean;
+    /** Either side, while the deal is active or in review. */
     raiseDispute: boolean;
+    /** The user who raised the open dispute. */
+    withdrawDispute: boolean;
+    /** An admin, while the deal is disputed. */
+    settleDispute: boolean;
     sendMessage: boolean;
   };
   /** Who changed what and when, newest first. */
@@ -853,6 +871,7 @@ export type SystemEvent =
   | "deal_completed"
   | "deal_cancelled"
   | "dispute_raised"
+  | "dispute_withdrawn"
   | "dispute_settled";
 
 export interface Message {
@@ -915,7 +934,9 @@ export type NotificationKind =
   | "deal_completed"
   | "deal_cancelled"
   | "dispute_raised"
+  | "dispute_withdrawn"
   | "dispute_settled"
+  | "campaign_closed_by_admin"
   | "account_approved"
   | "account_rejected"
   | "account_to_review"
@@ -941,7 +962,7 @@ export interface Notification {
   amount: number | null;
   /** For grouped notices such as "5 new applications". */
   count: number | null;
-  /** Extra text: a deliverable title, a message preview, "version 2", a platform, a due date, the day a marked payment confirms itself. */
+  /** Extra text: a deliverable title, a message preview, "version 2", a platform, a due date, the day a marked payment confirms itself, a dispute's outcome, the note of the admin who closed a campaign. */
   detail: string | null;
   /** Where the notice leads. */
   target:
@@ -1074,6 +1095,27 @@ export interface AdminUserRow {
 export interface AdminDealQuery {
   disputesOnly?: boolean;
   state?: DealState;
+  /** Looked for in the campaign's title and the two names. */
+  text?: string;
+}
+
+export type AuditSubject = "deal" | "campaign" | "user";
+
+/** One row of the audit trail an admin reads: who, from, to, when. */
+export interface AuditRow {
+  id: string;
+  /** deal, contract_terms, deliverable, payment, campaign, user or account_document. */
+  entityType: string;
+  entityId: string;
+  /** What happened, as the API names it, e.g. `dispute_raised`. */
+  action: string;
+  from: string | null;
+  to: string | null;
+  /** Null when the system did it. */
+  actorId: string | null;
+  actorName: string | null;
+  actorRole: "admin" | "brand" | "creator" | null;
+  at: string;
 }
 
 export interface AdminDealRow extends DealSummary {
