@@ -996,6 +996,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/reports/creator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["creatorReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reports/campaigns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["campaignReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reports/brand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["brandReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/payments": {
         parameters: {
             query?: never;
@@ -1308,6 +1356,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adminReport"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2068,6 +2132,204 @@ export interface components {
             /** Format: int64 */
             price?: number;
         };
+        CreatorReportBrandRow: {
+            brand?: components["schemas"]["BrandRefView"];
+            /** Format: int64 */
+            deals?: number;
+            /** Format: int64 */
+            agreed?: number;
+            /** Format: int64 */
+            confirmed?: number;
+            /** Format: int64 */
+            stillOwed?: number;
+            /** Format: int64 */
+            paidOnTime?: number;
+            /** Format: int64 */
+            paymentsPaid?: number;
+        };
+        CreatorReportPostRow: {
+            /** Format: uuid */
+            deliverableId?: string;
+            title?: string;
+            /** @enum {string} */
+            type?: "post" | "reel" | "story" | "video";
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            brand?: components["schemas"]["BrandRefView"];
+            /** Format: date-time */
+            postedAt?: string;
+        };
+        CreatorReportSummary: {
+            /** Format: int64 */
+            earned?: number;
+            /** Format: int64 */
+            paymentsConfirmed?: number;
+            /** Format: int64 */
+            stillOwed?: number;
+            /** Format: int64 */
+            overdue?: number;
+            /** Format: int64 */
+            dealsCompleted?: number;
+            /** Format: int64 */
+            dealsTotal?: number;
+            /** Format: int64 */
+            brands?: number;
+            /** Format: int64 */
+            deliveredOnTime?: number;
+            /** Format: int64 */
+            delivered?: number;
+            /** Format: int64 */
+            avgDaysToBePaid?: number;
+            /** Format: int64 */
+            avgDaysLate?: number;
+        };
+        CreatorReportTotals: {
+            /** Format: int64 */
+            deals?: number;
+            /** Format: int64 */
+            agreed?: number;
+            /** Format: int64 */
+            confirmed?: number;
+            /** Format: int64 */
+            stillOwed?: number;
+            /** Format: int64 */
+            paidOnTime?: number;
+            /** Format: int64 */
+            paymentsPaid?: number;
+        };
+        CreatorReportView: {
+            range?: components["schemas"]["ReportRangeView"];
+            summary?: components["schemas"]["CreatorReportSummary"];
+            earningsByMonth?: components["schemas"]["ReportMonthAmount"][];
+            byBrand?: components["schemas"]["CreatorReportBrandRow"][];
+            totals?: components["schemas"]["CreatorReportTotals"];
+            posts?: components["schemas"]["CreatorReportPostRow"][];
+        };
+        ReportMonthAmount: {
+            month?: string;
+            /** Format: int64 */
+            amount?: number;
+        };
+        ReportRangeView: {
+            period?: string;
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+        };
+        CampaignReportFunnel: {
+            /** Format: int64 */
+            applications?: number;
+            /** Format: int64 */
+            shortlisted?: number;
+            /** Format: int64 */
+            dealsSigned?: number;
+            /** Format: int64 */
+            postsApproved?: number;
+        };
+        CampaignReportPaymentRow: {
+            creator?: components["schemas"]["CreatorRefView"];
+            /** Format: int64 */
+            agreed?: number;
+            /** Format: int64 */
+            confirmed?: number;
+            /** Format: int64 */
+            paidOnTime?: number;
+            /** Format: int64 */
+            paymentsTotal?: number;
+        };
+        CampaignReportPostRow: {
+            /** Format: uuid */
+            deliverableId?: string;
+            creator?: components["schemas"]["CreatorRefView"];
+            title?: string;
+            /** @enum {string} */
+            type?: "post" | "reel" | "story" | "video";
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            /** Format: date-time */
+            postedAt?: string;
+            postUrl?: string;
+        };
+        CampaignReportSummary: {
+            /** Format: int64 */
+            spend?: number;
+            /** Format: int64 */
+            agreed?: number;
+            /** Format: int64 */
+            posts?: number;
+        };
+        CampaignReportView: {
+            campaign?: components["schemas"]["CampaignView"];
+            /** Format: int64 */
+            creators?: number;
+            /** Format: date */
+            ranFrom?: string;
+            /** Format: date */
+            ranTo?: string;
+            summary?: components["schemas"]["CampaignReportSummary"];
+            funnel?: components["schemas"]["CampaignReportFunnel"];
+            posts?: components["schemas"]["CampaignReportPostRow"][];
+            payments?: components["schemas"]["CampaignReportPaymentRow"][];
+        };
+        BrandReportCampaignRow: {
+            /** Format: uuid */
+            campaignId?: string;
+            title?: string;
+            /** @enum {string} */
+            state?: "draft" | "open" | "closed" | "completed";
+            /** Format: int64 */
+            creators?: number;
+            /** Format: int64 */
+            postsApproved?: number;
+            /** Format: int64 */
+            postsTotal?: number;
+            /** Format: int64 */
+            spend?: number;
+        };
+        BrandReportCreatorRow: {
+            creator?: components["schemas"]["CreatorRefView"];
+            /** Format: int64 */
+            deals?: number;
+            /** Format: int64 */
+            paid?: number;
+            /** Format: int64 */
+            onTime?: number;
+            /** Format: int64 */
+            delivered?: number;
+            /** Format: int64 */
+            revisionsUsed?: number;
+        };
+        BrandReportSummary: {
+            /** Format: int64 */
+            spend?: number;
+            /** Format: int64 */
+            paymentsConfirmed?: number;
+            /** Format: int64 */
+            dealsCompleted?: number;
+            /** Format: int64 */
+            dealsStarted?: number;
+            /** Format: int64 */
+            postsApproved?: number;
+        };
+        BrandReportTotals: {
+            /** Format: int64 */
+            creators?: number;
+            /** Format: int64 */
+            postsApproved?: number;
+            /** Format: int64 */
+            postsTotal?: number;
+            /** Format: int64 */
+            spend?: number;
+        };
+        BrandReportView: {
+            range?: components["schemas"]["ReportRangeView"];
+            summary?: components["schemas"]["BrandReportSummary"];
+            spendByMonth?: components["schemas"]["ReportMonthAmount"][];
+            byCampaign?: components["schemas"]["BrandReportCampaignRow"][];
+            totals?: components["schemas"]["BrandReportTotals"];
+            byCreator?: components["schemas"]["BrandReportCreatorRow"][];
+        };
         DealRef: {
             /** Format: uuid */
             id?: string;
@@ -2448,6 +2710,71 @@ export interface components {
             total?: number;
             /** Format: int32 */
             pageCount?: number;
+        };
+        AdminReportFunnel: {
+            /** Format: int64 */
+            campaignsPublished?: number;
+            /** Format: int64 */
+            applications?: number;
+            /** Format: int64 */
+            dealsStarted?: number;
+            /** Format: int64 */
+            termsSigned?: number;
+            /** Format: int64 */
+            dealsCompleted?: number;
+        };
+        AdminReportNicheRow: {
+            nicheId?: string;
+            /** Format: int64 */
+            campaigns?: number;
+            /** Format: int64 */
+            applications?: number;
+            /** Format: int64 */
+            deals?: number;
+            /** Format: int64 */
+            averageDeal?: number;
+            /** Format: int64 */
+            disputes?: number;
+        };
+        AdminReportReviewRow: {
+            kind?: string;
+            /** Format: int64 */
+            waiting?: number;
+            /** Format: int64 */
+            approved?: number;
+            /** Format: int64 */
+            rejected?: number;
+        };
+        AdminReportSummary: {
+            /** Format: int64 */
+            signedContracts?: number;
+            /** Format: int32 */
+            pilotGate?: number;
+            /** Format: int64 */
+            activeBrands?: number;
+            /** Format: int64 */
+            brands?: number;
+            /** Format: int64 */
+            creators?: number;
+            /** Format: int64 */
+            paymentsTracked?: number;
+            /** Format: int64 */
+            paidLatePercent?: number;
+        };
+        AdminReportView: {
+            range?: components["schemas"]["ReportRangeView"];
+            summary?: components["schemas"]["AdminReportSummary"];
+            newAccountsByMonth?: components["schemas"]["ReportMonthCount"][];
+            funnel?: components["schemas"]["AdminReportFunnel"];
+            reviews?: components["schemas"]["AdminReportReviewRow"][];
+            /** Format: int64 */
+            medianReviewHours?: number;
+            byNiche?: components["schemas"]["AdminReportNicheRow"][];
+        };
+        ReportMonthCount: {
+            month?: string;
+            /** Format: int64 */
+            count?: number;
         };
         CampaignCounts: {
             /** Format: int64 */
@@ -4210,6 +4537,81 @@ export interface operations {
             };
         };
     };
+    creatorReport: {
+        parameters: {
+            query?: {
+                /** @description this_month, last_6_months (default), this_year or custom */
+                period?: "this_month" | "last_6_months" | "this_year" | "custom";
+                from?: string;
+                to?: string;
+                platform?: "instagram" | "tiktok" | "youtube";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatorReportView"];
+                };
+            };
+        };
+    };
+    campaignReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CampaignReportView"];
+                };
+            };
+        };
+    };
+    brandReport: {
+        parameters: {
+            query?: {
+                /** @description this_month, last_6_months (default), this_year or custom */
+                period?: "this_month" | "last_6_months" | "this_year" | "custom";
+                from?: string;
+                to?: string;
+                campaignId?: string;
+                platform?: "instagram" | "tiktok" | "youtube";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BrandReportView"];
+                };
+            };
+        };
+    };
     list_4: {
         parameters: {
             query?: {
@@ -4659,6 +5061,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AdminUserRow"];
+                };
+            };
+        };
+    };
+    adminReport: {
+        parameters: {
+            query?: {
+                /** @description this_month, last_6_months (default), this_year or custom */
+                period?: "this_month" | "last_6_months" | "this_year" | "custom";
+                from?: string;
+                to?: string;
+                cityId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReportView"];
                 };
             };
         };

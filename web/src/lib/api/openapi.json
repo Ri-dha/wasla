@@ -2187,6 +2187,176 @@
         }
       }
     },
+    "/api/v1/me/reports/creator": {
+      "get": {
+        "tags": [
+          "report-controller"
+        ],
+        "operationId": "creatorReport",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "description": "this_month, last_6_months (default), this_year or custom",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "this_month",
+                "last_6_months",
+                "this_year",
+                "custom"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "instagram",
+                "tiktok",
+                "youtube"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorReportView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/reports/campaigns/{id}": {
+      "get": {
+        "tags": [
+          "report-controller"
+        ],
+        "operationId": "campaignReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignReportView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/reports/brand": {
+      "get": {
+        "tags": [
+          "report-controller"
+        ],
+        "operationId": "brandReport",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "description": "this_month, last_6_months (default), this_year or custom",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "this_month",
+                "last_6_months",
+                "this_year",
+                "custom"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "campaignId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "instagram",
+                "tiktok",
+                "youtube"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandReportView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/payments": {
       "get": {
         "tags": [
@@ -2981,6 +3151,67 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminUserRow"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports": {
+      "get": {
+        "tags": [
+          "report-controller"
+        ],
+        "operationId": "adminReport",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "description": "this_month, last_6_months (default), this_year or custom",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "this_month",
+                "last_6_months",
+                "this_year",
+                "custom"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cityId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReportView"
                 }
               }
             }
@@ -5181,6 +5412,494 @@
           }
         }
       },
+      "CreatorReportBrandRow": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "$ref": "#/components/schemas/BrandRefView"
+          },
+          "deals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "agreed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "confirmed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "stillOwed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paidOnTime": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paymentsPaid": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CreatorReportPostRow": {
+        "type": "object",
+        "properties": {
+          "deliverableId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "post",
+              "reel",
+              "story",
+              "video"
+            ]
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "brand": {
+            "$ref": "#/components/schemas/BrandRefView"
+          },
+          "postedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreatorReportSummary": {
+        "type": "object",
+        "properties": {
+          "earned": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paymentsConfirmed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "stillOwed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "overdue": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dealsCompleted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dealsTotal": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "brands": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deliveredOnTime": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "delivered": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "avgDaysToBePaid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "avgDaysLate": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CreatorReportTotals": {
+        "type": "object",
+        "properties": {
+          "deals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "agreed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "confirmed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "stillOwed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paidOnTime": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paymentsPaid": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CreatorReportView": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/ReportRangeView"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/CreatorReportSummary"
+          },
+          "earningsByMonth": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportMonthAmount"
+            }
+          },
+          "byBrand": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatorReportBrandRow"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CreatorReportTotals"
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatorReportPostRow"
+            }
+          }
+        }
+      },
+      "ReportMonthAmount": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ReportRangeView": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "CampaignReportFunnel": {
+        "type": "object",
+        "properties": {
+          "applications": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "shortlisted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dealsSigned": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "postsApproved": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CampaignReportPaymentRow": {
+        "type": "object",
+        "properties": {
+          "creator": {
+            "$ref": "#/components/schemas/CreatorRefView"
+          },
+          "agreed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "confirmed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paidOnTime": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paymentsTotal": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CampaignReportPostRow": {
+        "type": "object",
+        "properties": {
+          "deliverableId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "creator": {
+            "$ref": "#/components/schemas/CreatorRefView"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "post",
+              "reel",
+              "story",
+              "video"
+            ]
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "postedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "postUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "CampaignReportSummary": {
+        "type": "object",
+        "properties": {
+          "spend": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "agreed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "posts": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CampaignReportView": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "$ref": "#/components/schemas/CampaignView"
+          },
+          "creators": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ranFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "ranTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/CampaignReportSummary"
+          },
+          "funnel": {
+            "$ref": "#/components/schemas/CampaignReportFunnel"
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignReportPostRow"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignReportPaymentRow"
+            }
+          }
+        }
+      },
+      "BrandReportCampaignRow": {
+        "type": "object",
+        "properties": {
+          "campaignId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "open",
+              "closed",
+              "completed"
+            ]
+          },
+          "creators": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "postsApproved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "postsTotal": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "spend": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "BrandReportCreatorRow": {
+        "type": "object",
+        "properties": {
+          "creator": {
+            "$ref": "#/components/schemas/CreatorRefView"
+          },
+          "deals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "onTime": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "delivered": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revisionsUsed": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "BrandReportSummary": {
+        "type": "object",
+        "properties": {
+          "spend": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paymentsConfirmed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dealsCompleted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dealsStarted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "postsApproved": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "BrandReportTotals": {
+        "type": "object",
+        "properties": {
+          "creators": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "postsApproved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "postsTotal": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "spend": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "BrandReportView": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/ReportRangeView"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/BrandReportSummary"
+          },
+          "spendByMonth": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportMonthAmount"
+            }
+          },
+          "byCampaign": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrandReportCampaignRow"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/BrandReportTotals"
+          },
+          "byCreator": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrandReportCreatorRow"
+            }
+          }
+        }
+      },
       "DealRef": {
         "type": "object",
         "properties": {
@@ -6168,6 +6887,160 @@
           "pageCount": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "AdminReportFunnel": {
+        "type": "object",
+        "properties": {
+          "campaignsPublished": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "applications": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dealsStarted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "termsSigned": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dealsCompleted": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AdminReportNicheRow": {
+        "type": "object",
+        "properties": {
+          "nicheId": {
+            "type": "string"
+          },
+          "campaigns": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "applications": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "averageDeal": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "disputes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AdminReportReviewRow": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "waiting": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "approved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rejected": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AdminReportSummary": {
+        "type": "object",
+        "properties": {
+          "signedContracts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pilotGate": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeBrands": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "brands": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "creators": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paymentsTracked": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paidLatePercent": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AdminReportView": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/ReportRangeView"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AdminReportSummary"
+          },
+          "newAccountsByMonth": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportMonthCount"
+            }
+          },
+          "funnel": {
+            "$ref": "#/components/schemas/AdminReportFunnel"
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminReportReviewRow"
+            }
+          },
+          "medianReviewHours": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "byNiche": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminReportNicheRow"
+            }
+          }
+        }
+      },
+      "ReportMonthCount": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

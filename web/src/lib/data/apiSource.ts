@@ -11,6 +11,7 @@ import { notifications } from "./api/notifications";
 import { payments } from "./api/payments";
 import { profiles } from "./api/profiles";
 import { reference } from "./api/reference";
+import { reports } from "./api/reports";
 import { session } from "./api/session";
 import { settings } from "./api/settings";
 import { DataError, type DataSource } from "./source";
@@ -35,6 +36,7 @@ const implemented: { [Group in keyof DataSource]?: Partial<DataSource[Group]> } 
   settings,
   dashboards,
   admin,
+  reports,
 };
 
 const notImplemented = () => Promise.reject(new DataError("not_implemented"));
