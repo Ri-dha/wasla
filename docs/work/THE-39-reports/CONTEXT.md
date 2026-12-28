@@ -1,7 +1,7 @@
 ---
 title: "THE-39 Reports from payments and deals"
 description: "Brands see what they spent and on whom, creators what they earned and how promptly they were paid, and the admin how the pilot is going"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-39
 pr:
 ---
