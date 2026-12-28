@@ -35,7 +35,7 @@ Fourteenth backend slice behind the demo pages: the four report pages move to th
   - `GET /api/v1/me/reports/campaigns/{id}`: the brand's own campaign, 404 otherwise
   - `GET /api/v1/me/reports/creator?period=&from=&to=&platform=`
   - `GET /api/v1/admin/reports?period=&from=&to=&cityId=`
-- Web: `reports.*` in a new `web/src/lib/data/api/reports.ts`; the four pages run in API mode. How the platform numbers appear until stats exist follows the answer below.
+- Web: `reports.*` in a new `web/src/lib/data/api/reports.ts`; the four pages run in API mode. The parts that need platform numbers are hidden while `hasCreatorStats` is off.
 
 ## Tests
 - `BrandReportIT`, `CreatorReportIT` (FR-03, FR-25): each number against seeded deals across several months; the month boundary in Baghdad time; each filter; another brand's or creator's rows never counted; a closed payment and a cancelled deal handled as stated; the wrong role refused.
@@ -45,8 +45,8 @@ Fourteenth backend slice behind the demo pages: the four report pages move to th
 - Web: mocked-fetch tests per method; by hand in API mode: a deal taken to a confirmed payment appears in both sides' reports with the same amount, and the CSV of a table matches the screen.
 
 ## Open questions
-For Ridha:
-1. Which date puts a payment into a month: the day the creator confirmed it, or the day the brand marked it paid?
-2. Until platform stats exist, how should the columns and sections that need them (views, engagement, cost per 1,000 views, follower growth) appear: hidden, or shown as "Not available"?
+None open. Answered by Ridha on 2026-12-28:
+- A payment counts in the month it was confirmed, by the creator or by the 14-day rule. A month's total does not change afterwards.
+- Until platform stats exist, the columns and sections that need them are hidden: views, engagement, cost per 1,000 views, views by day, follower growth, post performance against average and platform connections. The pages show them again through the existing `hasCreatorStats` switch when stats arrive; nothing reads "Not available".
 
 ## Built
