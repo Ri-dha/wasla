@@ -15,3 +15,4 @@
 - [THE-23 Admin and disputes](THE-23-admin-and-disputes/CONTEXT.md) - Either side of a deal can raise a dispute, and the admin sees the whole platform, reads any deal and settles disputes (done)
 - [THE-37 Sign-up documents and account review](THE-37-signup-documents/CONTEXT.md) - A new brand or creator attaches one document at sign-up and an admin approves it before they can publish or apply (done)
 - [THE-38 Dashboards and Settings](THE-38-dashboards-and-settings/CONTEXT.md) - Each side opens a dashboard of real numbers and things to act on, and manages their language, email, password, data export and account deletion (done)
+- [THE-39 Reports from payments and deals](THE-39-reports/CONTEXT.md) - Brands see what they spent and on whom, creators what they earned and how promptly they were paid, and the admin how the pilot is going (briefed)
