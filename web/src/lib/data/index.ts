@@ -7,7 +7,8 @@ export const isDemoMode = process.env.NEXT_PUBLIC_WASLA_DEMO === "true";
 /**
  * Whether creators come with follower and engagement numbers. Only the demo has them until
  * platforms connect (THE-24 to THE-28); without them pages hide the platform, follower and
- * engagement filters and sorts and the "verified first" line.
+ * engagement filters and sorts and the "verified first" line, and the reports hide every column,
+ * tile, chart and table that shows views, engagement, followers or platform connections.
  */
 export const hasCreatorStats = isDemoMode;
 

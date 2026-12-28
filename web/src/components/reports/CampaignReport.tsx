@@ -8,9 +8,11 @@ import { Money } from "@/components/shared/Money";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nProvider";
-import { getDataSource, textOf, type CampaignReport as CampaignReportData, type CampaignReportPostRow } from "@/lib/data";
+import { getDataSource, hasCreatorStats, textOf, type CampaignReport as CampaignReportData, type CampaignReportPostRow } from "@/lib/data";
 import { useData } from "@/lib/data/hooks";
+import { baghdadToday } from "@/lib/format";
 import { routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { BarChart } from "./charts/BarChart";
 import { ProgressRows } from "./charts/ProgressRows";
 import { useFormat } from "./format";
@@ -82,11 +84,12 @@ function CampaignReportBody({ report }: { report: CampaignReportData }) {
       ),
       csv: (row) => row.title,
     },
-    { id: "posted", header: t("reportsCommon.posted"), numeric: true, cell: (row) => (row.postedAt ? format.day(row.postedAt) : none), csv: (row) => row.postedAt?.slice(0, 10) },
+    { id: "posted", header: t("reportsCommon.posted"), numeric: true, cell: (row) => (row.postedAt ? format.day(row.postedAt) : none), csv: (row) => (row.postedAt ? baghdadToday(new Date(row.postedAt)) : undefined) },
     {
       id: "views",
       header: t("reportsCommon.views"),
       numeric: true,
+      hidden: !hasCreatorStats,
       cell: (row) => (row.views === null ? <Muted>{t("reportsCommon.notAvailable")}</Muted> : format.number(row.views)),
       csv: (row) => row.views,
     },
@@ -94,6 +97,7 @@ function CampaignReportBody({ report }: { report: CampaignReportData }) {
       id: "likes",
       header: t("reportsCampaign.colLikes"),
       numeric: true,
+      hidden: !hasCreatorStats,
       cell: (row) =>
         row.likes !== null ? (
           format.number(row.likes)
@@ -106,6 +110,7 @@ function CampaignReportBody({ report }: { report: CampaignReportData }) {
       id: "comments",
       header: t("reportsCampaign.colComments"),
       numeric: true,
+      hidden: !hasCreatorStats,
       cell: (row) =>
         row.comments !== null ? (
           format.number(row.comments)
@@ -114,7 +119,7 @@ function CampaignReportBody({ report }: { report: CampaignReportData }) {
         ),
       csv: (row) => row.comments,
     },
-    { id: "engagement", header: t("reportsCommon.engagement"), numeric: true, cell: (row) => (row.engagement === null ? none : format.percent(row.engagement)), csv: (row) => row.engagement },
+    { id: "engagement", header: t("reportsCommon.engagement"), numeric: true, hidden: !hasCreatorStats, cell: (row) => (row.engagement === null ? none : format.percent(row.engagement)), csv: (row) => row.engagement },
     {
       id: "post",
       header: t("reportsCampaign.colPost"),
@@ -170,39 +175,46 @@ function CampaignReportBody({ report }: { report: CampaignReportData }) {
       <StatRow
         stats={[
           { label: t("reportsCampaign.statSpend"), value: <Money amount={summary.spend} />, hint: <>{t("reportsCampaign.statOfAgreed")} <Money amount={summary.agreed} /></> },
-          { label: t("reportsCommon.views"), value: format.number(summary.views), hint: t("reportsCampaign.statPosts", { count: format.number(summary.posts) }) },
-          {
-            label: t("reportsCampaign.statInteractions"),
-            value: format.number(summary.likesAndComments),
-            hint: summary.engagement === null ? t("reportsCampaign.statNoEngagement") : t("reportsCampaign.statEngagement", { percent: format.percent(summary.engagement) }),
-          },
-          {
-            label: t("reportsCommon.costPerThousand"),
-            value: summary.costPerThousandViews === null ? none : <Money amount={summary.costPerThousandViews} />,
-            hint:
-              summary.brandAvgCostPerThousandViews === null ? undefined : (
-                <>{t("reportsCampaign.statYourAverage")} <Money amount={summary.brandAvgCostPerThousandViews} /></>
-              ),
-          },
+          // Views, likes and comments and cost per 1,000 views need platform stats (THE-24 to THE-28).
+          ...(hasCreatorStats
+            ? [
+                { label: t("reportsCommon.views"), value: format.number(summary.views ?? 0), hint: t("reportsCampaign.statPosts", { count: format.number(summary.posts) }) },
+                {
+                  label: t("reportsCampaign.statInteractions"),
+                  value: format.number(summary.likesAndComments ?? 0),
+                  hint: summary.engagement === null ? t("reportsCampaign.statNoEngagement") : t("reportsCampaign.statEngagement", { percent: format.percent(summary.engagement) }),
+                },
+                {
+                  label: t("reportsCommon.costPerThousand"),
+                  value: summary.costPerThousandViews === null ? none : <Money amount={summary.costPerThousandViews} />,
+                  hint:
+                    summary.brandAvgCostPerThousandViews === null ? undefined : (
+                      <>{t("reportsCampaign.statYourAverage")} <Money amount={summary.brandAvgCostPerThousandViews} /></>
+                    ),
+                },
+              ]
+            : [{ label: t("reportsCampaign.funnelApproved"), value: format.number(summary.posts) }]),
         ]}
       />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <ChartCard
-          title={t("reportsCampaign.viewsPerDay")}
-          subtitle={t("reportsCampaign.viewsPerDayHint", { count: format.number(summary.posts) })}
-          numbers={summary.views > 0 ? days.map((day, i) => ({ label: t("reportsCampaign.dayFirst", { day: format.number(i + 1) }), value: format.number(day.value) })) : undefined}
-        >
-          <BarChart
-            bars={days}
-            ariaLabel={t("reportsCommon.chartLabel", { title: t("reportsCampaign.viewsPerDay"), readings: format.list(days.map((day) => day.title)) })}
-            empty={<ChartEmpty>{t("reportsCampaign.viewsEmpty")}</ChartEmpty>}
-          />
-        </ChartCard>
+      <div className={cn("grid grid-cols-1 gap-4", hasCreatorStats && "md:grid-cols-2")}>
+        {hasCreatorStats && (
+          <ChartCard
+            title={t("reportsCampaign.viewsPerDay")}
+            subtitle={t("reportsCampaign.viewsPerDayHint", { count: format.number(summary.posts) })}
+            numbers={(summary.views ?? 0) > 0 ? days.map((day, i) => ({ label: t("reportsCampaign.dayFirst", { day: format.number(i + 1) }), value: format.number(day.value) })) : undefined}
+          >
+            <BarChart
+              bars={days}
+              ariaLabel={t("reportsCommon.chartLabel", { title: t("reportsCampaign.viewsPerDay"), readings: format.list(days.map((day) => day.title)) })}
+              empty={<ChartEmpty>{t("reportsCampaign.viewsEmpty")}</ChartEmpty>}
+            />
+          </ChartCard>
+        )}
         <ChartCard
           title={t("reportsCampaign.funnel")}
           subtitle={t("reportsCampaign.funnelHint")}
           note={
-            funnel.applications > 0
+            funnel.applications > 0 && funnel.withConnectedAccount !== null
               ? t("reportsCampaign.funnelConnected", { x: format.number(funnel.withConnectedAccount), y: format.number(funnel.applications) })
               : undefined
           }
@@ -226,7 +238,7 @@ function CampaignReportBody({ report }: { report: CampaignReportData }) {
         rowKey={(row) => row.deliverableId}
         csvName="wasla-campaign-posts"
         empty={<ChartEmpty>{t("reportsCampaign.postsEmpty")}</ChartEmpty>}
-        note={report.posts.length > 0 ? t("reportsCampaign.postsFootnote", { when: format.dayTime(report.metricsReadAt) }) : undefined}
+        note={report.posts.length > 0 && report.metricsReadAt ? t("reportsCampaign.postsFootnote", { when: format.dayTime(report.metricsReadAt) }) : undefined}
       />
       <ReportTable
         title={t("reportsCampaign.payments")}

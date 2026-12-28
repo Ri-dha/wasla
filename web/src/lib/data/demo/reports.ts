@@ -117,7 +117,7 @@ export function brandReport(db: DemoDb, brandId: string, filter: ReportFilter = 
   const byCampaign: BrandReportCampaignRow[] = db.campaigns
     .filter((c) => deals.some((d) => d.campaignId === c.id))
     .map((c) => ({ campaignId: c.id, title: c.title, state: c.state, ...campaignRow(deals.filter((d) => d.campaignId === c.id)) }))
-    .sort((a, b) => b.views - a.views || b.spend - a.spend);
+    .sort((a, b) => (b.views ?? 0) - (a.views ?? 0) || b.spend - a.spend);
   const totals = campaignRow(deals);
 
   const byCreator = [...new Set(deals.map((d) => d.creatorId))]

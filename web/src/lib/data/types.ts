@@ -1162,7 +1162,8 @@ export interface BrandReportCampaignRow {
   creators: number;
   postsApproved: number;
   postsTotal: number;
-  views: number;
+  /** Null, like every number read from a platform, while `hasCreatorStats` is off. */
+  views: number | null;
   /** Percent; null when no approved post reports likes. */
   engagement: number | null;
   /** Payments the creator confirmed. */
@@ -1173,7 +1174,7 @@ export interface BrandReportCampaignRow {
 export interface BrandReportCreatorRow {
   creator: CreatorRef;
   deals: number;
-  views: number;
+  views: number | null;
   engagement: number | null;
   paid: number;
   /** Deliverables submitted on or before their due date, of those submitted. */
@@ -1189,7 +1190,7 @@ export interface BrandReport {
     paymentsConfirmed: number;
     dealsCompleted: number;
     dealsStarted: number;
-    views: number;
+    views: number | null;
     postsApproved: number;
     costPerThousandViews: number | null;
     avgEngagement: number | null;
@@ -1226,17 +1227,17 @@ export interface CampaignReport {
   summary: {
     spend: number;
     agreed: number;
-    views: number;
+    views: number | null;
     posts: number;
-    likesAndComments: number;
+    likesAndComments: number | null;
     engagement: number | null;
     costPerThousandViews: number | null;
     /** The brand's cost per 1,000 views across all its campaigns. */
     brandAvgCostPerThousandViews: number | null;
   };
-  /** Seven numbers: views on day 1 to day 7 after posting, all approved posts together. */
+  /** Seven numbers: views on day 1 to day 7 after posting, all approved posts together. Empty without platform stats. */
   viewsByDay: number[];
-  funnel: { applications: number; withConnectedAccount: number; shortlisted: number; dealsSigned: number; postsApproved: number };
+  funnel: { applications: number; withConnectedAccount: number | null; shortlisted: number; dealsSigned: number; postsApproved: number };
   posts: CampaignReportPostRow[];
   payments: {
     creator: CreatorRef;
@@ -1246,7 +1247,7 @@ export interface CampaignReport {
     paidOnTime: number;
     paymentsTotal: number;
   }[];
-  metricsReadAt: string;
+  metricsReadAt: string | null;
 }
 
 export interface CreatorReportBrandRow {
@@ -1305,7 +1306,8 @@ export interface AdminReport {
     pilotGate: number;
     activeBrands: number;
     brands: number;
-    verifiedCreators: number;
+    /** Null until platforms connect: a creator is verified through a connected account. */
+    verifiedCreators: number | null;
     creators: number;
     paymentsTracked: number;
     /** Percent of paid payments that were marked paid after their due date. */

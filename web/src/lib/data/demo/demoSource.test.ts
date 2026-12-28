@@ -107,7 +107,7 @@ describe("totals add up from the rows", () => {
     expect(sum(report.spendByMonth.map((m) => m.amount))).toBe(report.summary.spend);
     expect(sum(report.byCampaign.map((c) => c.spend))).toBe(report.summary.spend);
     expect(sum(report.byCreator.map((c) => c.paid))).toBe(report.summary.spend);
-    expect(sum(report.byCampaign.map((c) => c.views))).toBe(report.summary.views);
+    expect(sum(report.byCampaign.map((c) => c.views ?? 0))).toBe(report.summary.views);
     expect(sum(report.byCampaign.map((c) => c.postsApproved))).toBe(report.summary.postsApproved);
   });
 

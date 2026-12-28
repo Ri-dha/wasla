@@ -9,8 +9,9 @@ import { StatRow } from "@/components/layout/StatRow";
 import { InitialsAvatar } from "@/components/shared/InitialsAvatar";
 import { Money } from "@/components/shared/Money";
 import { useI18n } from "@/i18n/I18nProvider";
-import { getDataSource, textOf, type CreatorReport, type CreatorReportBrandRow, type CreatorReportPostRow, type ReportFilter } from "@/lib/data";
+import { getDataSource, hasCreatorStats, textOf, type CreatorReport, type CreatorReportBrandRow, type CreatorReportPostRow, type ReportFilter } from "@/lib/data";
 import { useData } from "@/lib/data/hooks";
+import { baghdadToday } from "@/lib/format";
 import { formatIqd } from "@/lib/money";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -42,18 +43,19 @@ export function CreatorReports() {
   return (
     <PageContainer>
       <ReportPrintStyles />
-      <PageHeader title={t("pages.creatorReports")} description={t("reportsCreator.description")} />
+      <PageHeader title={t("pages.creatorReports")} description={t(hasCreatorStats ? "reportsCreator.description" : "reportsCreator.descriptionNoStats")} />
       <ReportFilterBar filter={filter} onChange={setFilter} range={report.data?.range}>
         <PlatformSelect value={filter.platform} onChange={(platform) => setFilter({ ...filter, platform })} />
       </ReportFilterBar>
+      {report.error && report.data && <ReportError error={report.error} />}
       {report.error && !report.data ? (
         <ReportError error={report.error} />
       ) : !report.data ? (
         <ReportLoading />
-      ) : report.data.summary.dealsTotal === 0 && report.data.followers.length === 0 ? (
+      ) : report.data.byBrand.length === 0 && report.data.followers.length === 0 ? (
         <EmptyState
           title={t("reportsCreator.emptyTitle")}
-          description={t("reportsCreator.emptyBody")}
+          description={t(hasCreatorStats ? "reportsCreator.emptyBody" : "reportsCreator.emptyBodyNoStats")}
           action={
             <Link href={routes.campaigns(locale)} className="btn min-h-11 btn-outline">
               {t("reportsCreator.emptyAction")}
@@ -144,16 +146,17 @@ function CreatorReportBody({ report }: { report: CreatorReport }) {
       csv: (row) => row.title,
     },
     { id: "brand", header: t("reportsCommon.brand"), cell: brandName, csv: brandName },
-    { id: "posted", header: t("reportsCommon.posted"), numeric: true, cell: (row) => (row.postedAt ? format.day(row.postedAt) : none), csv: (row) => row.postedAt?.slice(0, 10) },
+    { id: "posted", header: t("reportsCommon.posted"), numeric: true, cell: (row) => (row.postedAt ? format.day(row.postedAt) : none), csv: (row) => (row.postedAt ? baghdadToday(new Date(row.postedAt)) : undefined) },
     {
       id: "views",
       header: t("reportsCommon.views"),
       numeric: true,
+      hidden: !hasCreatorStats,
       cell: (row) => (row.views === null ? <Muted>{t("reportsCommon.notAvailable")}</Muted> : format.number(row.views)),
       csv: (row) => row.views,
     },
-    { id: "engagement", header: t("reportsCommon.engagement"), numeric: true, cell: (row) => (row.engagement === null ? none : format.percent(row.engagement)), csv: (row) => row.engagement },
-    { id: "against", header: t("reportsCreator.colAgainst"), cell: against, csv: (row) => row.againstAverage },
+    { id: "engagement", header: t("reportsCommon.engagement"), numeric: true, hidden: !hasCreatorStats, cell: (row) => (row.engagement === null ? none : format.percent(row.engagement)), csv: (row) => row.engagement },
+    { id: "against", header: t("reportsCreator.colAgainst"), hidden: !hasCreatorStats, cell: against, csv: (row) => row.againstAverage },
   ];
 
   return (
@@ -184,7 +187,7 @@ function CreatorReportBody({ report }: { report: CreatorReport }) {
           },
         ]}
       />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className={cn("grid grid-cols-1 gap-4", hasCreatorStats && "md:grid-cols-2")}>
         <ChartCard
           title={t("reportsCreator.earningsByMonth")}
           subtitle={t("reportsCreator.earningsByMonthHint")}
@@ -196,7 +199,7 @@ function CreatorReportBody({ report }: { report: CreatorReport }) {
             empty={<ChartEmpty>{t("reportsCreator.earningsEmpty")}</ChartEmpty>}
           />
         </ChartCard>
-        {report.followers.length === 0 && (
+        {hasCreatorStats && report.followers.length === 0 && (
           <ChartCard title={t("reportsCreator.followersTitle")} subtitle={t("reportsCreator.followersHint")}>
             <ChartEmpty>
               <span>
@@ -208,7 +211,7 @@ function CreatorReportBody({ report }: { report: CreatorReport }) {
             </ChartEmpty>
           </ChartCard>
         )}
-        {report.followers.map((series) => {
+        {(hasCreatorStats ? report.followers : []).map((series) => {
           const platform = t(PLATFORM_LABEL[series.platform]);
           const points = series.history.map((point) => ({
             label: format.monthShort(point.month),
@@ -266,7 +269,7 @@ function CreatorReportBody({ report }: { report: CreatorReport }) {
         rowKey={(row) => row.deliverableId}
         csvName="wasla-sponsored-posts"
         empty={<ChartEmpty>{t("reportsCreator.postsEmpty")}</ChartEmpty>}
-        note={t("reportsCreator.footnote")}
+        note={t(hasCreatorStats ? "reportsCreator.footnote" : "reportsCreator.footnoteNoStats")}
       />
     </>
   );

@@ -24,6 +24,14 @@ export const TYPE_LABEL: Record<DeliverableType, I18nKey> = {
   video: "reportsCommon.typeVideo",
 };
 
+/** A custom range covers at most 24 months: the day that many months from `iso`, less (or plus) one day. */
+function monthsAway(iso: string | undefined, months: number): string | undefined {
+  if (!iso) return undefined;
+  const [year, month, day] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1 + months, day - Math.sign(months)));
+  return date.toISOString().slice(0, 10);
+}
+
 const PERIODS: ReportPeriod[] = ["last_6_months", "this_month", "this_year", "custom"];
 const PERIOD_LABEL: Record<ReportPeriod, I18nKey> = {
   last_6_months: "reportsCommon.periodLast6Months",
@@ -123,6 +131,7 @@ export function ReportFilterBar({
               type="date"
               className="input h-11 w-auto"
               value={filter.from ?? ""}
+              min={monthsAway(filter.to, -24)}
               max={filter.to}
               onChange={(event) => onChange({ ...filter, from: event.target.value || undefined })}
             />
@@ -134,6 +143,7 @@ export function ReportFilterBar({
               className="input h-11 w-auto"
               value={filter.to ?? ""}
               min={filter.from}
+              max={monthsAway(filter.from, 24)}
               onChange={(event) => onChange({ ...filter, to: event.target.value || undefined })}
             />
           </label>
@@ -261,6 +271,8 @@ export interface ReportColumn<Row> {
   numeric?: boolean;
   rowHeader?: boolean;
   className?: string;
+  /** Left out of the table, its totals row and the CSV file. */
+  hidden?: boolean;
 }
 
 /**
@@ -288,9 +300,10 @@ export function ReportTable<Row>({
   note?: ReactNode;
 }) {
   const { t } = useI18n();
-  const hasTotals = columns.some((column) => column.total !== undefined);
+  const shown = columns.filter((column) => !column.hidden);
+  const hasTotals = shown.some((column) => column.total !== undefined);
   const exportCsv = () => {
-    const exported = columns.filter((column) => column.csv);
+    const exported = shown.filter((column) => column.csv);
     const lines: CsvCell[][] = [exported.map((column) => column.header), ...rows.map((row) => exported.map((column) => column.csv!(row)))];
     if (hasTotals) lines.push(exported.map((column) => column.csvTotal));
     downloadCsv(csvName, lines);
@@ -309,7 +322,7 @@ export function ReportTable<Row>({
       {rows.length === 0 ? (
         empty
       ) : (
-        <DataTable columns={columns.map((column) => ({ ...column, footer: column.total }))} rows={rows} rowKey={rowKey} caption={title} />
+        <DataTable columns={shown.map((column) => ({ ...column, footer: column.total }))} rows={rows} rowKey={rowKey} caption={title} />
       )}
       {note && <p className="text-sm text-base-content/70">{note}</p>}
     </section>
