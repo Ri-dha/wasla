@@ -1,9 +1,9 @@
 ---
 title: "THE-39 Reports from payments and deals"
 description: "Brands see what they spent and on whom, creators what they earned and how promptly they were paid, and the admin how the pilot is going"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-39
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/74
 ---
 # THE-39 Reports from payments and deals
 
@@ -50,3 +50,17 @@ None open. Answered by Ridha on 2026-12-28:
 - Until platform stats exist, the columns and sections that need them are hidden: views, engagement, cost per 1,000 views, views by day, follower growth, post performance against average and platform connections. The pages show them again through the existing `hasCreatorStats` switch when stats arrive; nothing reads "Not available".
 
 ## Built
+Merged into `dev` in pull request 74 (RP-01, RP-02, RP-04 to RP-06, RP-10 in part). No migration and no new table; a new `iq.wasla.reports` package.
+
+- A deal counts once its terms are signed, whatever its state now, so a deal cancelled through a dispute keeps its confirmed money. Money is counted by the confirmation time in Baghdad; deals, posts and accounts by the date of their own event in the period. Rows for campaigns, creators and brands list every signed deal that matches the filters, even with nothing in the period.
+- As briefed, with these differences:
+  - The first submission of a deliverable is not recorded, so "on time" compares the latest submission with the due date.
+  - A creator's deals, brands and confirmed amounts are counted within the period, where the demo counts them for all time; agreed and still owed are as of today, so a row need not add up inside a period.
+  - Sign-up reviews count decisions in the period; "waiting" is as of today.
+  - In the campaign funnel "shortlisted" means on the shortlist now, so an applicant who was shortlisted and then accepted no longer counts there.
+  - With the city filter an account counts when its profile is in the city, a campaign when its brand is, a deal when either side is.
+  - Beyond hiding: a refused date range now shows its error above the last good report; the custom dates are limited to 24 months on the page; the CSV's "Posted" day is the Baghdad day.
+- Hidden while `hasCreatorStats` is off, on screen, in the CSV and in print: every views, engagement and cost column and tile, the views charts, the follower cards, "against your usual", the connected-account funnel note and the platform connections table. "Verified creators" reads "Creators signed up".
+- Checked end to end against the API in Compose on 2026-12-29: three deals (one completed, one with a payment only marked, one settled through a dispute with a payment closed) gave the same amounts in the brand, creator, campaign and admin reports; the closed payment counted as neither paid nor owed; the campaign and platform filters; another brand saw nothing and got 404 on the campaign report; every wrong role refused; each period and each refused custom range; a payment moved to 22:30 UTC on 30 November counted in December and one at 20:30 UTC in November; a deleted creator kept the name in the brand's report.
+- Timing in CI's style of run, 3,000 payments on 1,500 deals: every report under 400 ms against a 1 second limit.
+- Left open: an admin's reads pay for the party checks in the deals, campaigns and applications policies before the admin check, which a policy change would speed up; the pages were viewed by the build agent in English, Arabic (creator page) and at phone width (admin page), not in Kurdish and not printed; the new Arabic and Kurdish texts need a native review.
