@@ -10,7 +10,7 @@ pr:
 Fourteenth backend slice behind the demo pages: the four report pages move to the API for everything that payments, deals, campaigns and accounts can answer. Numbers that need a connected platform account (views, engagement, cost per 1,000 views, follower growth) wait for platform stats and come with the plan's phase 15b.
 
 ## Requirements
-- Reports were added by the approved designs, not the PRD; decision 3 in `../../_shared/plan/decisions.md` puts the payment-based reports before the pilot.
+- Reports were added by the approved designs, not the PRD; the Reports row of `../../_shared/plan/decisions.md` puts the payment-based reports before the pilot.
 - FR-03 a user sees only their own: a brand's report holds only its campaigns and deals, a creator's only theirs, the platform report is for admins. FR-25 payment states are the source of every amount. See `../../_shared/product/srs.md` § Functional requirements.
 - NFR-03: no new table is expected; reports read existing rows under the caller's RLS.
 
