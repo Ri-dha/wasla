@@ -116,8 +116,10 @@
   },
   "reportsCreator": {
     "description": "What you earned, how your sponsored posts did, and how your audience is growing.",
+    "descriptionNoStats": "What you earned and how promptly you were paid.",
     "emptyTitle": "Nothing to report yet",
     "emptyBody": "Your report starts with your first signed deal. Connect a platform account to see your follower growth here too.",
+    "emptyBodyNoStats": "Your report starts with your first signed deal.",
     "emptyAction": "Browse campaigns",
     "statEarned": "Earned, confirmed by you",
     "statOwed": "Still owed to you",
@@ -150,7 +152,8 @@
     "viewsBelow": "Views {percent} below your average",
     "viewsSame": "Views match your average",
     "notConnected": "{platform} is not connected",
-    "footnote": "Brands see the same post numbers in their own reports. Your earnings are visible only to you."
+    "footnote": "Brands see the same post numbers in their own reports. Your earnings are visible only to you.",
+    "footnoteNoStats": "Your earnings are visible only to you."
   },
   "reportsAdmin": {
     "description": "How the platform is doing against the pilot targets.",
@@ -161,6 +164,8 @@
     "statActiveBrands": "Active brands",
     "statOfSignedUp": "of {count} signed up",
     "statVerifiedCreators": "Verified creators",
+    "statCreators": "Creators",
+    "statSignedUp": "signed up",
     "statPayments": "Payments tracked",
     "statPaymentsHint": "confirmed by creators",
     "statPaidLate": "Paid late",

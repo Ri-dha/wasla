@@ -6,8 +6,9 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { StatRow } from "@/components/layout/StatRow";
 import { Money } from "@/components/shared/Money";
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
-import { getDataSource, type AdminReport, type DocumentKind, type ReferenceLists, type ReportFilter } from "@/lib/data";
+import { getDataSource, hasCreatorStats, type AdminReport, type DocumentKind, type ReferenceLists, type ReportFilter } from "@/lib/data";
 import { useData } from "@/lib/data/hooks";
+import { cn } from "@/lib/utils";
 import { BarChart } from "./charts/BarChart";
 import { ProgressRows } from "./charts/ProgressRows";
 import { useFormat } from "./format";
@@ -55,6 +56,7 @@ export function AdminReports() {
           onChange={(cityId) => setFilter({ ...filter, cityId })}
         />
       </ReportFilterBar>
+      {report.error && report.data && <ReportError error={report.error} />}
       {report.error && !report.data ? (
         <ReportError error={report.error} />
       ) : !report.data ? (
@@ -125,7 +127,10 @@ function AdminReportBody({ report, lists }: { report: AdminReport; lists: Refere
             hint: t("reportsAdmin.statPilotGate"),
           },
           { label: t("reportsAdmin.statActiveBrands"), value: format.number(summary.activeBrands), hint: t("reportsAdmin.statOfSignedUp", { count: format.number(summary.brands) }) },
-          { label: t("reportsAdmin.statVerifiedCreators"), value: format.number(summary.verifiedCreators), hint: t("reportsAdmin.statOfSignedUp", { count: format.number(summary.creators) }) },
+          // A creator is verified through a connected platform account (THE-24); until then, the creators who signed up.
+          hasCreatorStats && summary.verifiedCreators !== null
+            ? { label: t("reportsAdmin.statVerifiedCreators"), value: format.number(summary.verifiedCreators), hint: t("reportsAdmin.statOfSignedUp", { count: format.number(summary.creators) }) }
+            : { label: t("reportsAdmin.statCreators"), value: format.number(summary.creators), hint: t("reportsAdmin.statSignedUp") },
           { label: t("reportsAdmin.statPayments"), value: <Money amount={summary.paymentsTracked} />, hint: t("reportsAdmin.statPaymentsHint") },
           { label: t("reportsAdmin.statPaidLate"), value: format.percent(summary.paidLatePercent), hint: t("reportsAdmin.statPaidLateHint") },
         ]}
@@ -156,7 +161,7 @@ function AdminReportBody({ report, lists }: { report: AdminReport; lists: Refere
           />
         </ChartCard>
       </div>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div className={cn("grid grid-cols-1 gap-6", hasCreatorStats && "md:grid-cols-2")}>
         <ReportTable
           title={t("reportsAdmin.reviews")}
           columns={reviewColumns}
@@ -166,14 +171,16 @@ function AdminReportBody({ report, lists }: { report: AdminReport; lists: Refere
           empty={null}
           note={report.medianReviewHours === null ? t("reportsAdmin.medianNone") : t("reportsAdmin.median", { hours: format.number(report.medianReviewHours) })}
         />
-        <ReportTable
-          title={t("reportsAdmin.connections")}
-          columns={connectionColumns}
-          rows={report.platformConnections}
-          rowKey={(row) => row.platform}
-          csvName="wasla-platform-connections"
-          empty={null}
-        />
+        {hasCreatorStats && (
+          <ReportTable
+            title={t("reportsAdmin.connections")}
+            columns={connectionColumns}
+            rows={report.platformConnections}
+            rowKey={(row) => row.platform}
+            csvName="wasla-platform-connections"
+            empty={null}
+          />
+        )}
       </div>
       <ReportTable
         title={t("reportsAdmin.byNiche")}

@@ -41,8 +41,8 @@ afterEach(() => {
 
 describe("apiSource structure", () => {
   it("answers not_implemented for a group or a method that is not wired yet", async () => {
-    expect(await codeOf(apiSource.reports.brand())).toBe("not_implemented");
-    expect(await codeOf(apiSource.reports.admin())).toBe("not_implemented");
+    expect(await codeOf(apiSource.social.list())).toBe("not_implemented");
+    expect(await codeOf(apiSource.social.connect("instagram"))).toBe("not_implemented");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
