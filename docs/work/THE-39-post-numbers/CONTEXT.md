@@ -17,11 +17,11 @@ Sixteenth backend slice, and the second half of the reports (the plan's phase 15
 ## Scope
 - In, as tasks from `../../_shared/plan/tasks.md` phase 15b, in this order:
   1. RP-08 a `post_stats` table and a read of one post through the adapter: views, likes, comments, and the day it was posted
-  2. The reading schedule: once when the brand approves the deliverable, then daily with the stats sync for as long as the answer below says
+  2. The reading schedule: once when the brand approves the deliverable, then daily with the stats sync for 30 days after the post went up
   3. RP-09 views, engagement and cost per 1,000 views in the brand report: tiles, the views by campaign chart, and the columns per campaign and per creator
   4. RP-10 the rest of the campaign report: views, likes and comments, cost per 1,000 views against the brand's average, views on day 1 to 7 after posting, a row of numbers per post, and when the numbers were last read
   5. RP-11 the rest of the creator report: views and engagement per sponsored post and how each did against the creator's usual views on that platform
-- A post is read from the creator's connected account on the deliverable's platform. When there is no such account, the account is disconnected, or the platform does not find the post under that account, the post shows "Not available" and counts in no total; its row says which of the three it is.
+- A post is read from the creator's connected account on the deliverable's platform. When there is no such account, the account is disconnected, or the platform does not find the post under that account, a post never read shows "Not available", counts in no total, and its row says which of the three it is; a post read before keeps its last numbers.
 - Engagement of a post is likes plus comments over views. Cost per 1,000 views is confirmed spend over views, shown only where there are views. A campaign's or creator's figures are sums over their posts that have numbers.
 - A post's numbers are those of its latest read; the first seven days are also kept one per day for the views-by-day chart.
 - Shown whenever the post's platform can be connected; with no adapter switched on the report pages look as they do today. This replaces the `hasPostStats` build switch.
@@ -42,8 +42,8 @@ Sixteenth backend slice, and the second half of the reports (the plan's phase 15
 - Web: mocked-fetch tests for the mapping; by hand in API mode with the fake adapter: approve a post and see its numbers in the campaign report, the brand report and the creator's report, and a post with a `missing` address shown as not available.
 
 ## Open questions
-For Ridha:
-1. For how long after a post is approved should Wasla keep reading its numbers?
-2. When a creator disconnects their account, or deletes their Wasla account, what happens to the numbers already read for their past sponsored posts?
+None open. Answered by Ridha on 2026-12-29:
+- A post is read daily for 30 days after it went up, then its last numbers stand as final. A post approved more than 30 days after it went up is read once.
+- When the creator disconnects the account or deletes their Wasla account, the numbers already read stay in both sides' reports with the day they were read, and nothing more is read. The account's own stats (followers, audience) are still deleted. A reconnected account resumes reading posts still inside their 30 days.
 
 ## Built
