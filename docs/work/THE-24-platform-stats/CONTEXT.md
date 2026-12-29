@@ -52,7 +52,7 @@ Fifteenth backend slice behind the demo pages, covering THE-24 and THE-25 togeth
 - Web: mocked-fetch tests per method; by hand in API mode with the fake adapter: connect from the profile, see the numbers on the public page and in a brand's search, run the job with a failing token and see the account disconnected with its notice, reconnect, disconnect.
 
 ## Open questions
-For Ridha:
-1. Until the real platform apps are approved, a creator on the live site has no way to show numbers. Should a creator be able to type their own follower count per platform, shown as "self-reported" and never Verified, or should the site show no numbers until accounts can be connected?
+None open. Answered by Ridha on 2026-12-29:
+- Until a platform can be connected the site shows no numbers for it, and no creator types their own. Every creator is Unverified until then; stats parts of pages stay hidden.
 
 ## Built
