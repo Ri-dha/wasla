@@ -1,7 +1,7 @@
 ---
 title: "THE-24 Platform stats: connect, daily sync and verified numbers"
 description: "A creator connects a platform account, Wasla reads its numbers every day, and brands see verified stats on profiles, in search and on applicants"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-24
 pr:
 ---
