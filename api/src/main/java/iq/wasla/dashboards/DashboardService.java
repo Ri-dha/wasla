@@ -232,7 +232,8 @@ class DashboardService {
                 .map(campaign -> CampaignDashboardReads.listing(campaign, others.get(campaign.brandId()), today)).toList();
         Counts counts = loaded.counts();
         BrandRefView inviter = counts.invitationBrand() == null ? null : others.get(counts.invitationBrand());
-        return new CreatorDashboardView(profile, List.of(),
+        return new CreatorDashboardView(profile,
+                profile.accounts().stream().filter(account -> account.connected() && account.stale()).toList(),
                 new CreatorStats(counts.waiting(), counts.shortlisted(), counts.invitations(),
                         inviter == null ? null : inviter.name(), counts.activeDeals(), counts.dueThisWeek(), counts.owed(),
                         counts.markedPaid()),

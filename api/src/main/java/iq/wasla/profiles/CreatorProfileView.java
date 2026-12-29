@@ -5,11 +5,16 @@ import java.util.List;
 import java.util.UUID;
 
 import iq.wasla.files.FileView;
+import iq.wasla.stats.SocialAccountViews.SocialAccountView;
 
-/** A creator's profile as the website shows it. Connected accounts and stats come with THE-24. */
+/**
+ * A creator's profile as the website shows it. {@code accounts}: every account for the creator
+ * and admins, only the connected ones for anyone else. {@code verified} (FR-07): at least one
+ * connected account synced in the last 7 days.
+ */
 public record CreatorProfileView(
         CreatorDetails profile,
-        List<Object> accounts,
+        List<SocialAccountView> accounts,
         List<CreatorRateCardView> rateCards,
         boolean verified,
         CreatorCompleteness completeness,

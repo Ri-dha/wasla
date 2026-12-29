@@ -41,6 +41,15 @@ class CreatorSearchTimingIT extends CreatorIntegrationTest {
             searches.put("text", new String[] {"text", "street food"});
             searches.put("text and niche, page 3", new String[] {"text", "creator", "niche", "food", "page", "3"});
             searches.put("last page", new String[] {"page", "" + CREATORS});
+            // THE-24, FR-15: the platform, follower and engagement filters and the two stats sorts.
+            searches.put("platform", new String[] {"platform", "instagram"});
+            searches.put("followers range", new String[] {"followersMin", "20000", "followersMax", "60000"});
+            searches.put("engagement, sorted by engagement", new String[] {"engagementMin", "5", "sort", "engagement"});
+            searches.put("sorted by followers", new String[] {"sort", "followers"});
+            searches.put("platform, followers, engagement, niche and price, sorted by followers",
+                    new String[] {"platform", "tiktok", "followersMin", "10000", "engagementMin", "3", "niche", "food",
+                            "priceMax", "900000", "sort", "followers"});
+            searches.put("platform and text, last page", new String[] {"platform", "instagram", "text", "creator", "page", "" + CREATORS});
 
             for (var search : searches.entrySet()) {
                 var request = get("/api/v1/creators").header(HttpHeaders.AUTHORIZATION, brand.auth());
@@ -91,6 +100,26 @@ class CreatorSearchTimingIT extends CreatorIntegrationTest {
                     + " select p.id, case when s.n % 2 = 0 then 'ar' else 'en' end" + seeded);
             jdbc.update("insert into rate_cards (creator_profile_id, platform, format, price)"
                     + " select p.id, 'INSTAGRAM', 'REEL', 100000 + (s.n % 50) * 20000" + seeded);
+            // Four creators in five have Instagram, one in two TikTok; one account in ten is stale.
+            for (String[] platform : new String[][] {{"INSTAGRAM", "s.n % 5 <> 0", "97"}, {"TIKTOK", "s.n % 2 = 0", "53"}}) {
+                jdbc.update("""
+                        insert into social_accounts (creator_profile_id, platform, platform_account_id, handle, connected_at,
+                            last_synced_at, followers, avg_views, engagement_rate)
+                        select p.id, '%1$s', 'seed-%1$s-' || s.n, '@seed' || s.n, now(),
+                               now() - case when s.n %% 10 = 3 then interval '9 days' else interval '1 hour' end,
+                               1000 + (s.n * %3$s) %% 99000, 500 + (s.n * %3$s) %% 40000, ((s.n * %3$s) %% 120) / 10.0
+                        """.formatted(platform[0], platform[1], platform[2]) + seeded + " and " + platform[1]);
+            }
+            jdbc.update("""
+                    update creator_profiles p
+                    set verified = exists (select 1 from social_accounts a where a.creator_profile_id = p.id
+                                           and a.last_synced_at > now() - interval '7 days'),
+                        top_followers = (select a.followers from social_accounts a where a.creator_profile_id = p.id
+                                         order by a.followers desc limit 1),
+                        top_engagement = (select a.engagement_rate from social_accounts a where a.creator_profile_id = p.id
+                                          order by a.followers desc limit 1)
+                    where p.public_handle like 'seed-timing-%'
+                    """);
             return null;
         });
     }

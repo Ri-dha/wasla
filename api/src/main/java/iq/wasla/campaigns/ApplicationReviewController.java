@@ -6,6 +6,7 @@ import java.util.function.Function;
 import iq.wasla.campaigns.ApplicationReviewService.Sort;
 import iq.wasla.campaigns.ApplicationReviewService.Tab;
 import iq.wasla.common.web.ApiException;
+import iq.wasla.profiles.Platform;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -37,7 +38,9 @@ class ApplicationReviewController {
             @Parameter(schema = @Schema(allowableValues = {"applicants", "shortlist", "invited", "rejected"}))
             @RequestParam(required = false) String tab,
             @RequestParam(required = false) String text,
-            @Parameter(schema = @Schema(allowableValues = {"newest", "price"}))
+            @Parameter(schema = @Schema(allowableValues = {"instagram", "tiktok", "youtube"}))
+            @RequestParam(required = false) String platform,
+            @Parameter(schema = @Schema(allowableValues = {"newest", "price", "followers", "engagement"}))
             @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "" + ApplicationReviewService.DEFAULT_PAGE_SIZE) int pageSize) {
@@ -50,10 +53,14 @@ class ApplicationReviewController {
                     default -> throw ApiException.invalidField("tab", "Choose applicants, shortlist, invited or rejected");
                 },
                 text,
+                blank(platform) ? null : Platform.parse(platform.strip())
+                        .orElseThrow(() -> ApiException.invalidField("platform", "Choose instagram, tiktok or youtube")),
                 blank(sort) ? Sort.NEWEST : switch (sort.strip()) {
                     case "newest" -> Sort.NEWEST;
                     case "price" -> Sort.PRICE;
-                    default -> throw ApiException.invalidField("sort", "Choose newest or price");
+                    case "followers" -> Sort.FOLLOWERS;
+                    case "engagement" -> Sort.ENGAGEMENT;
+                    default -> throw ApiException.invalidField("sort", "Choose newest, price, followers or engagement");
                 },
                 page, pageSize));
     }

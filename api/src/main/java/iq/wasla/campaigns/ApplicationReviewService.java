@@ -23,6 +23,7 @@ import iq.wasla.profiles.BrandProfileRepository;
 import iq.wasla.profiles.CreatorCardView;
 import iq.wasla.profiles.CreatorProfileRepository;
 import iq.wasla.profiles.CreatorProfileService;
+import iq.wasla.profiles.Platform;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -52,9 +53,12 @@ class ApplicationReviewService {
         }
     }
 
+    /** {@code %1$s} and {@code %2$s}: the follower and engagement numbers the row is ranked by. */
     enum Sort {
         NEWEST("a.applied_at desc, a.id"),
-        PRICE("a.proposed_price nulls last, a.applied_at desc, a.id");
+        PRICE("a.proposed_price nulls last, a.applied_at desc, a.id"),
+        FOLLOWERS("coalesce(%1$s, 0) desc, a.applied_at desc, a.id"),
+        ENGAGEMENT("coalesce(%2$s, 0) desc, a.applied_at desc, a.id");
 
         private final String sql;
 
@@ -63,7 +67,8 @@ class ApplicationReviewService {
         }
     }
 
-    record Query(Tab tab, String text, Sort sort, int page, int pageSize) {
+    /** {@code platform}: only applicants with a connected account there, ranked by that account's numbers. */
+    record Query(Tab tab, String text, Platform platform, Sort sort, int page, int pageSize) {
     }
 
     private record Found(List<ApplicationView> applications, long total, int page, int pageSize, CampaignCountsView counts) {
@@ -107,7 +112,7 @@ class ApplicationReviewService {
         UUID userId = CurrentUser.id();
         Found found = tx.execute(s -> find(campaignId, query, userId));
         Map<UUID, CreatorCardView> cards = creators.cards(
-                found.applications().stream().map(ApplicationView::creatorId).collect(Collectors.toSet()));
+                found.applications().stream().map(ApplicationView::creatorId).collect(Collectors.toSet()), query.platform());
         List<ApplicantRowView> items = found.applications().stream()
                 .map(application -> new ApplicantRowView(application, cards.get(application.creatorId())))
                 .toList();
@@ -178,16 +183,18 @@ class ApplicationReviewService {
                 select a.campaign_id,
                        count(*) filter (where a.state in ('APPLIED', 'SHORTLISTED', 'ACCEPTED')) as applicants,
                        count(*) filter (where a.state in ('APPLIED', 'SHORTLISTED') and not a.seen_by_brand) as new_applicants,
+                       count(*) filter (where a.state in ('APPLIED', 'SHORTLISTED') and not a.seen_by_brand and p.verified) as new_verified,
                        count(*) filter (where a.state = 'SHORTLISTED') as shortlisted,
                        count(*) filter (where a.state = 'INVITED') as invited,
                        count(*) filter (where a.state = 'REJECTED') as rejected,
                        count(d.id) as deals,
                        count(d.id) filter (where d.state in ('NEGOTIATING', 'ACTIVE', 'IN_REVIEW')) as deals_in_progress
                 from applications a left join deals d on d.application_id = a.id
+                left join creator_profiles p on p.id = a.creator_profile_id
                 where a.campaign_id in (:ids) group by a.campaign_id
                 """, Map.of("ids", campaignIds), row -> {
                     counts.put(row.getObject("campaign_id", UUID.class), new CampaignCountsView(row.getLong("applicants"),
-                            row.getLong("new_applicants"), 0, row.getLong("shortlisted"), row.getLong("invited"),
+                            row.getLong("new_applicants"), row.getLong("new_verified"), row.getLong("shortlisted"), row.getLong("invited"),
                             row.getLong("rejected"), row.getLong("deals"), row.getLong("deals_in_progress")));
                 });
         return counts;
@@ -201,8 +208,17 @@ class ApplicationReviewService {
         // Row-level security hides the profile of a creator who is no longer active and approved,
         // so such a row has no name here and a name search leaves it out.
         StringBuilder where = new StringBuilder(" from applications a"
-                + " left join creator_profiles p on p.id = a.creator_profile_id"
-                + " where a.campaign_id = :campaign and a.state in (:states)");
+                + " left join creator_profiles p on p.id = a.creator_profile_id");
+        String followers = "p.top_followers";
+        String engagement = "p.top_engagement";
+        if (query.platform() != null) {
+            where.append(" join social_accounts sa on sa.creator_profile_id = p.id and sa.platform = :platform"
+                    + " and sa.status = 'CONNECTED' and sa.followers is not null");
+            params.put("platform", query.platform().name());
+            followers = "sa.followers";
+            engagement = "sa.engagement_rate";
+        }
+        where.append(" where a.campaign_id = :campaign and a.state in (:states)");
         if (query.text() != null && !query.text().isBlank()) {
             where.append(" and p.display_name ilike :text escape '!'");
             params.put("text", "%" + CampaignBrowseService.escapeLike(query.text().strip()) + "%");
@@ -214,8 +230,9 @@ class ApplicationReviewService {
         int page = Math.min(Math.max(query.page(), 1), pageCount);
         params.put("limit", size);
         params.put("offset", (page - 1) * size);
-        List<UUID> ids = jdbc.queryForList("select a.id" + where + " order by " + query.sort().sql
-                + " limit :limit offset :offset", params, UUID.class);
+        // FR-16: verified creators first, then the chosen sort; a creator who is no longer visible comes last.
+        List<UUID> ids = jdbc.queryForList("select a.id" + where + " order by coalesce(p.verified, false) desc, "
+                + query.sort().sql.formatted(followers, engagement) + " limit :limit offset :offset", params, UUID.class);
 
         Map<UUID, Application> byId = applications.findAllById(ids).stream()
                 .collect(Collectors.toMap(Application::getId, Function.identity()));

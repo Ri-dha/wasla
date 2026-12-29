@@ -10,6 +10,7 @@ import iq.wasla.deals.TermsChangeView;
 import iq.wasla.files.FileView;
 import iq.wasla.profiles.BrandProfileDtos.BrandProfileView;
 import iq.wasla.profiles.CreatorProfileView;
+import iq.wasla.stats.SocialAccountViews.SocialAccountView;
 
 /** What the dashboard endpoints answer with. Money is whole IQD. */
 public final class DashboardViews {
@@ -55,8 +56,8 @@ public final class DashboardViews {
             long activeDeals, long deliverablesDueThisWeek, long owedToYou, long markedPaidToConfirm) {
     }
 
-    /** {@code staleAccounts} stays empty until platforms connect (THE-24). */
-    public record CreatorDashboardView(CreatorProfileView profile, List<Object> staleAccounts, CreatorStats stats,
+    /** {@code staleAccounts}: the creator's connected accounts last synced more than 7 days ago. */
+    public record CreatorDashboardView(CreatorProfileView profile, List<SocialAccountView> staleAccounts, CreatorStats stats,
             List<AttentionView> attention, List<CampaignListingView> suggestedCampaigns) {
     }
 }

@@ -59,6 +59,19 @@ wasla:
     notification-reminders:
       # Every 15 minutes: overdue notices, payment reminders, grouped application emails, emails still waiting.
       cron: ${WASLA_NOTIFICATION_REMINDERS_CRON:0 */15 * * * *}
+    stats-sync:
+      # Early morning in Asia/Baghdad: reads every connected platform account and writes its snapshot of the day.
+      cron: ${WASLA_STATS_SYNC_CRON:0 30 3 * * *}
+  stats:
+    # NFR-04: the AES key platform tokens are encrypted with, base64 of 32 bytes (openssl rand -base64 32).
+    token-key: ${WASLA_TOKEN_KEY}
+    # Development only: platforms served by the fake adapter (instagram,tiktok,youtube). Empty: none.
+    # A platform with no adapter cannot be connected, and the website hides its stats parts.
+    fake-platforms: ${WASLA_FAKE_PLATFORMS:}
+    # IF-02: the waits before the second and third attempt at an account whose read failed.
+    retry-waits: ${WASLA_STATS_RETRY_WAITS:2s,10s}
+    # FR-28: how long a platform sign-in may take before it must be started again.
+    state-ttl: 10m
   notifications:
     # FR-30: false sends no notice email and drops the waiting ones; in-app notices stay.
     email-enabled: ${WASLA_NOTIFICATION_EMAILS:true}

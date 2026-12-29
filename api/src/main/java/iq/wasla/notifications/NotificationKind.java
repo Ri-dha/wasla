@@ -18,8 +18,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Every kind the triggers of V029, the reminders of V031 and the functions of V033 write, with its
- * topic and where it leads. A notice written for an admin about a deal (V033) is of the account
+ * Every kind the triggers of V029, the reminders of V031 and the functions of V033 and V038 write,
+ * with its topic and where it leads. A notice written for an admin about a deal (V033) is of the account
  * topic and opens the admin's deals page instead: see {@link NotificationFacts#forAdmin}.
  */
 public enum NotificationKind {
@@ -53,7 +53,9 @@ public enum NotificationKind {
     MESSAGE_RECEIVED(NotificationTopic.MESSAGES, DEAL_MESSAGES),
     ACCOUNT_APPROVED(NotificationTopic.ACCOUNT, PROFILE),
     ACCOUNT_REJECTED(NotificationTopic.ACCOUNT, PROFILE),
-    ACCOUNT_TO_REVIEW(NotificationTopic.ACCOUNT, ADMIN_USERS);
+    ACCOUNT_TO_REVIEW(NotificationTopic.ACCOUNT, ADMIN_USERS),
+    /** FR-29 (V038): a platform refused a connected account's token; {@code detail} is the platform. Always emailed. */
+    PLATFORM_DISCONNECTED(NotificationTopic.ACCOUNT, PROFILE);
 
     /** The page a notice opens; the website's {@code Notification.target}. */
     public enum Target {

@@ -2,19 +2,24 @@ package iq.wasla.reports;
 
 import java.sql.Types;
 import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import iq.wasla.campaigns.CampaignRules;
+import iq.wasla.profiles.Platform;
 import iq.wasla.reference.ReferenceData;
 import iq.wasla.reports.ReportViews.AdminReportFunnel;
 import iq.wasla.reports.ReportViews.AdminReportNicheRow;
+import iq.wasla.reports.ReportViews.AdminReportPlatformRow;
 import iq.wasla.reports.ReportViews.AdminReportReviewRow;
 import iq.wasla.reports.ReportViews.AdminReportSummary;
 import iq.wasla.reports.ReportViews.AdminReportView;
 import iq.wasla.reports.ReportViews.ReportMonthCount;
+import iq.wasla.stats.StatsRules;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -66,9 +71,11 @@ class AdminReportService {
     }
 
     AdminReportView report(String period, String from, String to, String cityId) {
-        ReportRange range = ReportRange.resolve(period, from, to, CampaignRules.today(clock));
+        LocalDate today = CampaignRules.today(clock);
+        ReportRange range = ReportRange.resolve(period, from, to, today);
         String city = cityId == null || cityId.isBlank() ? null : reference.requireCity(cityId.strip());
-        MapSqlParameterSource params = ReportService.params(range).addValue("city", city, Types.VARCHAR);
+        MapSqlParameterSource params = ReportService.params(range).addValue("city", city, Types.VARCHAR)
+                .addValue("today", today).addValue("freshSince", StatsRules.freshSince(today));
         return tx.execute(s -> {
             // A published campaign always has a first niche, so the niche rows add up to the funnel's first steps.
             List<AdminReportNicheRow> byNiche = byNiche(params);
@@ -79,7 +86,7 @@ class AdminReportService {
                     byNiche.stream().mapToLong(AdminReportNicheRow::deals).sum(),
                     counts.signed(), counts.completed());
             return new AdminReportView(range.view(), counts.summary(), newAccounts(range, params), funnel,
-                    reviews(params), medianReviewHours(params), byNiche);
+                    reviews(params), medianReviewHours(params), platformConnections(params), byNiche);
         });
     }
 
@@ -90,6 +97,8 @@ class AdminReportService {
                         where u.status <> 'DELETED' and (%1$s or b.city_id = :city)) as brands,
                        (select count(*) from creator_profiles k join users u on u.id = k.user_id
                         where u.status <> 'DELETED' and (%1$s or k.city_id = :city)) as creators,
+                       (select count(*) from creator_profiles k join users u on u.id = k.user_id
+                        where u.status <> 'DELETED' and k.verified and (%1$s or k.city_id = :city)) as verified_creators,
                        (select count(*) from brand_profiles b join users u on u.id = b.user_id
                         where u.status <> 'DELETED' and (%1$s or b.city_id = :city)
                           and (exists (select 1 from campaigns c where c.brand_profile_id = b.id and c.published_at %2$s)
@@ -111,7 +120,8 @@ class AdminReportService {
                     long paid = row.getLong("paid");
                     return new Counts(
                             new AdminReportSummary(row.getLong("signed"), pilotGate, row.getLong("active_brands"),
-                                    row.getLong("brands"), row.getLong("creators"), row.getLong("tracked"),
+                                    row.getLong("brands"), row.getLong("verified_creators"), row.getLong("creators"),
+                                    row.getLong("tracked"),
                                     paid == 0 ? 0 : Math.round(100.0 * row.getLong("paid_late") / paid)),
                             row.getLong("signed"), row.getLong("completed"));
                 });
@@ -146,6 +156,27 @@ class AdminReportService {
                             row.getLong("approved"), row.getLong("rejected")));
                 });
         return DOCUMENT_KINDS.stream().map(kind -> rows.getOrDefault(kind, new AdminReportReviewRow(kind, 0, 0, 0))).toList();
+    }
+
+    /** A row for every platform, as the accounts stand today. */
+    private List<AdminReportPlatformRow> platformConnections(MapSqlParameterSource params) {
+        Map<String, AdminReportPlatformRow> rows = new HashMap<>();
+        jdbc.query("""
+                select a.platform, count(*) filter (where a.status = 'CONNECTED') as connected,
+                       count(*) filter (where a.status = 'CONNECTED'
+                                        and (a.last_synced_at at time zone %1$s)::date < :freshSince) as stale,
+                       count(*) filter (where (a.last_failure_at at time zone %1$s)::date = :today) as failures
+                from social_accounts a
+                where (%2$s or %3$s)
+                group by a.platform
+                """.formatted(ZONE, NO_CITY, CREATOR_IN_CITY.formatted("a.creator_profile_id")), params,
+                row -> {
+                    Platform platform = Platform.valueOf(row.getString("platform"));
+                    rows.put(platform.name(), new AdminReportPlatformRow(platform, row.getLong("connected"),
+                            row.getLong("stale"), row.getLong("failures")));
+                });
+        return Arrays.stream(Platform.values())
+                .map(platform -> rows.getOrDefault(platform.name(), new AdminReportPlatformRow(platform, 0, 0, 0))).toList();
     }
 
     private Long medianReviewHours(MapSqlParameterSource params) {

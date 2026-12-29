@@ -51,6 +51,8 @@ public class NotificationEmails {
     private static final Logger log = LoggerFactory.getLogger(NotificationEmails.class);
 
     private static final int BATCH = 50;
+    private static final Map<String, String> PLATFORM_NAMES = Map.of("instagram", "Instagram", "tiktok", "TikTok",
+            "youtube", "YouTube");
     static final int EXCERPT_LENGTH = 140;
 
     private static final String CLAIM = """
@@ -274,6 +276,9 @@ public class NotificationEmails {
         vars.put("amount", facts.amount() == null ? "" : String.format(Locale.ROOT, "%,d IQD", facts.amount()));
         vars.put("count", facts.count() == null ? "" : facts.count().toString());
         vars.put("detail", facts.detail() == null ? "" : facts.detail());
+        if (kind == NotificationKind.PLATFORM_DISCONNECTED) {
+            vars.put("detail", PLATFORM_NAMES.getOrDefault(facts.detail(), vars.get("detail")));
+        }
         vars.put("settings", site + NotificationLinks.SETTINGS_PATH);
         vars.put(EmailTemplates.LINK, site + NotificationLinks.path(target));
         if (kind == NotificationKind.MESSAGE_RECEIVED && facts.detail() != null) {
@@ -283,7 +288,9 @@ public class NotificationEmails {
         if (facts.note() != null) {
             vars.put(EmailTemplates.NOTE, facts.note());
         }
-        return templates.render(templateKey, "notice", "notice.footer." + facts.topic(kind).json(), locale, vars);
+        // The account footer is worded for admins; a creator's own platform notice has its own.
+        String footer = kind == NotificationKind.PLATFORM_DISCONNECTED ? "platforms" : facts.topic(kind).json();
+        return templates.render(templateKey, "notice", "notice.footer." + footer, locale, vars);
     }
 
     /** A settled dispute has one email per outcome; an admin's notice of a dispute has its own wording. */
