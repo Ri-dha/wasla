@@ -1,7 +1,7 @@
 ---
 title: "THE-39 Numbers per post in reports"
 description: "Brands see the views and engagement each sponsored post got and what 1,000 views cost them; creators see how their sponsored posts did"
-status: briefed   # briefed -> approved -> built -> in-review -> done
+status: approved   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-39
 pr:
 ---
