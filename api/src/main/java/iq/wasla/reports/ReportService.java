@@ -54,10 +54,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * THE-39 RP-01, RP-02, RP-10, FR-03, FR-25: the brand's, the creator's and one campaign's report.
+ * THE-39 RP-01, RP-02, RP-09 to RP-11, FR-03, FR-25: the brand's, the creator's and one campaign's report.
  * Everything is read as the signed-in user, so row-level security already keeps it to their own;
  * the queries name the profile as well. A deal counts once its terms are signed, whatever its
  * state now. Money is what the payment rows say: confirmed in the month of {@code confirmed_at}.
+ * A post's numbers are those of its latest row in {@code post_stats} (RP-09 to RP-11).
  */
 @Service
 class ReportService {
@@ -80,9 +81,35 @@ class ReportService {
             group by 1
             """;
 
+    /** The latest row of a post's numbers, or its reason; {@code %s} is the deliverable's alias. */
+    private static final String LATEST_NUMBERS = """
+            left join lateral (select s.views, s.likes, s.comments, s.read_at, s.unavailable from post_stats s
+                               where s.deliverable_id = %s.id order by s.day desc limit 1) s on true
+            """;
+
     private record BrandDeal(UUID campaignId, String title, CampaignState campaignState, UUID creatorId, String keptName,
             long revisionsUsed, boolean started, boolean completed, long spend, long confirmed, long postsTotal,
-            long postsApproved, long delivered, long onTime) {
+            long postsApproved, long delivered, long onTime, long views, long interactions, long measured) {
+    }
+
+    /** Sums over posts that have numbers. */
+    private record Reach(long views, long interactions, long measured) {
+
+        Long viewsOrNull() {
+            return measured == 0 ? null : views;
+        }
+
+        Long interactionsOrNull() {
+            return measured == 0 ? null : interactions;
+        }
+
+        Double engagement() {
+            return ReportService.engagement(interactions, views);
+        }
+
+        Long costPerThousand(long spend) {
+            return views <= 0 ? null : Math.round(spend * 1000.0 / views);
+        }
     }
 
     private record CreatorDeal(UUID brandId, String keptName, long price, boolean started, boolean completed,
@@ -91,11 +118,18 @@ class ReportService {
     }
 
     private record CampaignDeal(UUID creatorId, String keptName, long price, Instant startedAt, long confirmed,
-            long paidOnTime, long paymentsTotal, long postsApproved, LocalDate lastDue) {
+            long paidOnTime, long paymentsTotal, long postsApproved, LocalDate lastDue, long views, long interactions,
+            long measured, Instant lastRead) {
     }
 
+    /** {@code usualViews} and {@code connected} are read for the creator's report only. */
     private record Post(UUID id, UUID otherId, String keptName, String title, DeliverableFormat type, Platform platform,
-            Instant submittedAt, String postUrl) {
+            Instant submittedAt, String postUrl, Long views, Long likes, Long comments, PostUnavailable unavailable,
+            Long usualViews, boolean connected) {
+
+        Double engagement() {
+            return views == null ? null : ReportService.engagement(likes + comments, views);
+        }
     }
 
     private final BrandProfileService brands;
@@ -132,7 +166,8 @@ class ReportService {
                            d.revisions_used,
                            coalesce(d.started_at %1$s, false) as started,
                            coalesce(d.state = 'COMPLETED' and d.completed_at %2$s, false) as completed,
-                           p.spend, p.confirmed, x.total, x.approved, x.delivered, x.on_time
+                           p.spend, p.confirmed, x.total, x.approved, x.delivered, x.on_time,
+                           x.views, x.interactions, x.measured
                     from deals d
                     join campaigns c on c.id = d.campaign_id
                     cross join lateral (
@@ -144,43 +179,62 @@ class ReportService {
                                count(*) filter (where x.state = 'APPROVED' and x.approved_at %4$s) as approved,
                                count(*) filter (where x.submitted_at %5$s) as delivered,
                                count(*) filter (where x.submitted_at %5$s
-                                                and (x.submitted_at at time zone %6$s)::date <= x.due_date) as on_time
+                                                and (x.submitted_at at time zone %6$s)::date <= x.due_date) as on_time,
+                               coalesce(sum(s.views) filter (where x.state = 'APPROVED' and x.approved_at %4$s), 0) as views,
+                               coalesce(sum(s.likes + s.comments)
+                                        filter (where x.state = 'APPROVED' and x.approved_at %4$s), 0) as interactions,
+                               count(s.views) filter (where x.state = 'APPROVED' and x.approved_at %4$s) as measured
                         from deliverables x
+                        %8$s
                         where x.deal_id = d.id and (cast(:platform as text) is null or x.platform = :platform)) x
                     where %7$s
                     """.formatted(in("d.started_at"), in("d.completed_at"), in("p.confirmed_at"), in("x.approved_at"),
-                            in("x.submitted_at"), ZONE, scope),
+                            in("x.submitted_at"), ZONE, scope, LATEST_NUMBERS.formatted("x")),
                     params, (row, n) -> new BrandDeal(row.getObject("campaign_id", UUID.class), row.getString("title"),
                             CampaignState.valueOf(row.getString("campaign_state")),
                             row.getObject("creator_profile_id", UUID.class), row.getString("kept_creator_name"),
                             row.getLong("revisions_used"), row.getBoolean("started"), row.getBoolean("completed"),
                             row.getLong("spend"), row.getLong("confirmed"), row.getLong("total"), row.getLong("approved"),
-                            row.getLong("delivered"), row.getLong("on_time")));
+                            row.getLong("delivered"), row.getLong("on_time"), row.getLong("views"),
+                            row.getLong("interactions"), row.getLong("measured")));
             return new Loaded(deals, confirmedByMonth(scope, params));
         });
         List<BrandDeal> deals = loaded.deals();
         Map<UUID, CreatorRefView> refs = creators.refs(deals.stream().map(BrandDeal::creatorId).collect(Collectors.toSet()));
 
         List<BrandReportCampaignRow> byCampaign = groups(deals, BrandDeal::campaignId).values().stream()
-                .map(rows -> new BrandReportCampaignRow(rows.getFirst().campaignId(), rows.getFirst().title(),
-                        rows.getFirst().campaignState(), distinct(rows, BrandDeal::creatorId),
-                        sum(rows, BrandDeal::postsApproved), sum(rows, BrandDeal::postsTotal), sum(rows, BrandDeal::spend)))
+                .map(rows -> {
+                    Reach reach = reach(rows);
+                    long spend = sum(rows, BrandDeal::spend);
+                    return new BrandReportCampaignRow(rows.getFirst().campaignId(), rows.getFirst().title(),
+                            rows.getFirst().campaignState(), distinct(rows, BrandDeal::creatorId),
+                            sum(rows, BrandDeal::postsApproved), sum(rows, BrandDeal::postsTotal), spend,
+                            reach.viewsOrNull(), reach.engagement(), reach.costPerThousand(spend));
+                })
                 .sorted(Comparator.comparingLong(BrandReportCampaignRow::spend).reversed()
                         .thenComparing(BrandReportCampaignRow::title).thenComparing(BrandReportCampaignRow::campaignId))
                 .toList();
         List<BrandReportCreatorRow> byCreator = groups(deals, BrandDeal::creatorId).values().stream()
-                .map(rows -> new BrandReportCreatorRow(shown(refs.get(rows.getFirst().creatorId()), rows.getFirst().keptName()),
-                        rows.size(), sum(rows, BrandDeal::spend), sum(rows, BrandDeal::onTime),
-                        sum(rows, BrandDeal::delivered), sum(rows, BrandDeal::revisionsUsed)))
+                .map(rows -> {
+                    Reach reach = reach(rows);
+                    long paid = sum(rows, BrandDeal::spend);
+                    return new BrandReportCreatorRow(shown(refs.get(rows.getFirst().creatorId()), rows.getFirst().keptName()),
+                            rows.size(), paid, sum(rows, BrandDeal::onTime), sum(rows, BrandDeal::delivered),
+                            sum(rows, BrandDeal::revisionsUsed), reach.viewsOrNull(), reach.engagement(),
+                            reach.costPerThousand(paid));
+                })
                 .sorted(Comparator.comparingLong(BrandReportCreatorRow::paid).reversed()
                         .thenComparing(row -> row.creator().displayName()).thenComparing(row -> row.creator().id()))
                 .toList();
+        Reach reach = reach(deals);
+        long spend = sum(deals, BrandDeal::spend);
         BrandReportTotals totals = new BrandReportTotals(distinct(deals, BrandDeal::creatorId),
-                sum(deals, BrandDeal::postsApproved), sum(deals, BrandDeal::postsTotal), sum(deals, BrandDeal::spend));
+                sum(deals, BrandDeal::postsApproved), sum(deals, BrandDeal::postsTotal), spend, reach.viewsOrNull(),
+                reach.engagement(), reach.costPerThousand(spend));
         return new BrandReportView(range.view(),
                 new BrandReportSummary(totals.spend(), sum(deals, BrandDeal::confirmed),
                         deals.stream().filter(BrandDeal::completed).count(), deals.stream().filter(BrandDeal::started).count(),
-                        totals.postsApproved()),
+                        totals.postsApproved(), totals.views(), totals.costPerThousandViews(), totals.engagement()),
                 months(range, loaded.months()), byCampaign, totals, byCreator);
     }
 
@@ -240,11 +294,15 @@ class ReportService {
                             row.getLong("late_days")));
             List<Post> posts = jdbc.query("""
                     select x.id, d.brand_profile_id as other, d.kept_brand_name as kept_name, x.title, x.type, x.platform,
-                           x.submitted_at, x.post_url
+                           x.submitted_at, x.post_url, s.views, s.likes, s.comments, s.unavailable,
+                           a.avg_views as usual_views, a.id is not null as connected
                     from deliverables x join deals d on d.id = x.deal_id
+                    %s
+                    left join social_accounts a on a.creator_profile_id = d.creator_profile_id and a.platform = x.platform
+                                                   and a.status = 'CONNECTED'
                     where %s and (cast(:platform as text) is null or x.platform = :platform) and x.submitted_at %s
                     order by x.submitted_at desc, x.id
-                    """.formatted(scope, in("x.submitted_at")), params, ReportService::post);
+                    """.formatted(LATEST_NUMBERS.formatted("x"), scope, in("x.submitted_at")), params, ReportService::post);
             return new Loaded(deals, confirmedByMonth(scope, params), posts,
                     socialAccounts.followersByMonth(me, range.from(), range.to()));
         });
@@ -270,7 +328,9 @@ class ReportService {
                 paid == 0 ? 0 : Math.round((double) sum(deals, CreatorDeal::lateDays) / paid));
         List<CreatorReportPostRow> posts = loaded.posts().stream()
                 .map(post -> new CreatorReportPostRow(post.id(), post.title(), post.type(), post.platform(),
-                        shown(refs.get(post.otherId()), post.keptName()), post.submittedAt()))
+                        shown(refs.get(post.otherId()), post.keptName()), post.submittedAt(), post.views(),
+                        post.engagement(), againstUsual(post.views(), post.usualViews()), !post.connected(),
+                        post.unavailable()))
                 .toList();
         List<CreatorReportFollowers> followers = loaded.followers().entrySet().stream()
                 .filter(entry -> only == null || entry.getKey() == only)
@@ -285,7 +345,7 @@ class ReportService {
         UUID campaignId = Optional.ofNullable(parse(id)).orElseThrow(CampaignReportReads::notFound);
         MapSqlParameterSource params = new MapSqlParameterSource("campaign", campaignId);
         record Loaded(CampaignView campaign, long applications, long withAccount, long shortlisted, List<CampaignDeal> deals,
-                List<Post> posts) {
+                List<Post> posts, List<Long> viewsByDay, Long brandCost) {
         }
         Loaded loaded = tx.execute(s -> {
             UUID me = myProfile("brand_profiles");
@@ -301,7 +361,8 @@ class ReportService {
                             row.getLong("shortlisted")});
             List<CampaignDeal> deals = jdbc.query("""
                     select d.creator_profile_id, d.kept_creator_name, t.price, d.started_at,
-                           p.confirmed, p.paid_on_time, p.total, x.approved, x.last_due
+                           p.confirmed, p.paid_on_time, p.total, x.approved, x.last_due,
+                           x.views, x.interactions, x.measured, x.last_read
                     from deals d
                     join contract_terms t on t.deal_id = d.id and t.version = d.locked_version
                     cross join lateral (
@@ -311,23 +372,31 @@ class ReportService {
                                count(*) as total
                         from payments p where p.deal_id = d.id) p
                     cross join lateral (
-                        select count(*) filter (where x.state = 'APPROVED') as approved, max(x.due_date) as last_due
-                        from deliverables x where x.deal_id = d.id) x
+                        select count(*) filter (where x.state = 'APPROVED') as approved, max(x.due_date) as last_due,
+                               coalesce(sum(s.views), 0) as views, coalesce(sum(s.likes + s.comments), 0) as interactions,
+                               count(s.views) as measured, max(s.read_at) filter (where s.views is not null) as last_read
+                        from deliverables x
+                        %2$s
+                        where x.deal_id = d.id) x
                     where d.campaign_id = :campaign and d.locked_version is not null
                     order by d.started_at, d.created_at, d.id
-                    """.formatted(ZONE), params, (row, n) -> new CampaignDeal(
+                    """.formatted(ZONE, LATEST_NUMBERS.formatted("x")), params, (row, n) -> new CampaignDeal(
                             row.getObject("creator_profile_id", UUID.class), row.getString("kept_creator_name"),
                             row.getLong("price"), row.getTimestamp("started_at").toInstant(), row.getLong("confirmed"),
                             row.getLong("paid_on_time"), row.getLong("total"), row.getLong("approved"),
-                            row.getObject("last_due", LocalDate.class)));
+                            row.getObject("last_due", LocalDate.class), row.getLong("views"), row.getLong("interactions"),
+                            row.getLong("measured"), instant(row.getTimestamp("last_read"))));
             List<Post> posts = jdbc.query("""
                     select x.id, d.creator_profile_id as other, d.kept_creator_name as kept_name, x.title, x.type, x.platform,
-                           x.submitted_at, x.post_url
+                           x.submitted_at, x.post_url, s.views, s.likes, s.comments, s.unavailable,
+                           null::bigint as usual_views, false as connected
                     from deliverables x join deals d on d.id = x.deal_id
+                    %s
                     where d.campaign_id = :campaign and d.locked_version is not null and x.submitted_at is not null
                     order by d.started_at, d.created_at, d.id, x.submitted_at, x.id
-                    """, params, ReportService::post);
-            return new Loaded(campaign, applications[0], applications[1], applications[2], deals, posts);
+                    """.formatted(LATEST_NUMBERS.formatted("x")), params, ReportService::post);
+            return new Loaded(campaign, applications[0], applications[1], applications[2], deals, posts,
+                    viewsByDay(params), brandCostPerThousand(me));
         });
         List<CampaignDeal> deals = loaded.deals();
         CampaignView campaign = loaded.campaign();
@@ -337,18 +406,63 @@ class ReportService {
                 : deals.isEmpty() ? null : LocalDate.ofInstant(deals.getFirst().startedAt(), CampaignRules.BAGHDAD);
         LocalDate ranTo = deals.stream().map(CampaignDeal::lastDue).filter(Objects::nonNull).max(Comparator.naturalOrder())
                 .orElse(campaign.contentDueDate());
+        Reach reach = new Reach(sum(deals, CampaignDeal::views), sum(deals, CampaignDeal::interactions),
+                sum(deals, CampaignDeal::measured));
+        long spend = sum(deals, CampaignDeal::confirmed);
         return new CampaignReportView(campaign, distinct(deals, CampaignDeal::creatorId), ranFrom, ranTo,
-                new CampaignReportSummary(sum(deals, CampaignDeal::confirmed), sum(deals, CampaignDeal::price), postsApproved),
+                new CampaignReportSummary(spend, sum(deals, CampaignDeal::price), postsApproved, reach.viewsOrNull(),
+                        reach.interactionsOrNull(), reach.engagement(), reach.costPerThousand(spend), loaded.brandCost()),
+                loaded.viewsByDay(),
                 new CampaignReportFunnel(loaded.applications(), loaded.withAccount(), loaded.shortlisted(), deals.size(),
                         postsApproved),
                 loaded.posts().stream()
                         .map(post -> new CampaignReportPostRow(post.id(), shown(refs.get(post.otherId()), post.keptName()),
-                                post.title(), post.type(), post.platform(), post.submittedAt(), post.postUrl()))
+                                post.title(), post.type(), post.platform(), post.submittedAt(), post.postUrl(),
+                                post.views(), post.likes(), post.comments(), post.engagement(), post.unavailable()))
                         .toList(),
                 deals.stream()
                         .map(deal -> new CampaignReportPaymentRow(shown(refs.get(deal.creatorId()), deal.keptName()),
                                 deal.price(), deal.confirmed(), deal.paidOnTime(), deal.paymentsTotal()))
-                        .toList());
+                        .toList(),
+                deals.stream().map(CampaignDeal::lastRead).filter(Objects::nonNull).max(Comparator.naturalOrder())
+                        .orElse(null));
+    }
+
+    /**
+     * Views gained on each of the 7 days after posting, all the campaign's posts together. Day n is
+     * the read n Baghdad days after the post went up, less the read of the day before (nothing, for
+     * day 1); a post without both reads is left out of that day.
+     */
+    private List<Long> viewsByDay(MapSqlParameterSource params) {
+        long[] days = new long[7];
+        jdbc.query("""
+                select g.n, sum(greatest(g.views - g.before, 0)) as gained
+                from (select s.day - (s.posted_at at time zone %1$s)::date as n, s.views,
+                             case when s.day - (s.posted_at at time zone %1$s)::date = 1 then 0
+                                  when lag(s.day) over post = s.day - 1 then lag(s.views) over post end as before
+                      from post_stats s
+                      join deliverables x on x.id = s.deliverable_id
+                      join deals d on d.id = x.deal_id
+                      where d.campaign_id = :campaign and d.locked_version is not null and s.unavailable is null
+                      window post as (partition by s.deliverable_id order by s.day)) g
+                where g.n between 1 and 7 and g.before is not null
+                group by g.n
+                """.formatted(ZONE), params, row -> {
+                    days[row.getInt("n") - 1] = row.getLong("gained");
+                });
+        return java.util.Arrays.stream(days).boxed().toList();
+    }
+
+    /** The brand's confirmed spend over the views of its approved posts, all campaigns and all time. */
+    private Long brandCostPerThousand(UUID brandProfileId) {
+        return jdbc.queryForObject("""
+                select (select coalesce(sum(p.amount), 0) from payments p join deals d on d.id = p.deal_id
+                        where d.brand_profile_id = :me and d.locked_version is not null and p.state = 'CONFIRMED') as spend,
+                       (select coalesce(sum(s.views), 0) from deliverables x join deals d on d.id = x.deal_id
+                        %s
+                        where d.brand_profile_id = :me and d.locked_version is not null and x.state = 'APPROVED') as views
+                """.formatted(LATEST_NUMBERS.formatted("x")), Map.of("me", brandProfileId),
+                (row, n) -> new Reach(row.getLong("views"), 0, 0).costPerThousand(row.getLong("spend")));
     }
 
     private Map<String, Long> confirmedByMonth(String scope, MapSqlParameterSource params) {
@@ -369,9 +483,32 @@ class ReportService {
 
     private static Post post(java.sql.ResultSet row, int n) throws java.sql.SQLException {
         Timestamp submitted = row.getTimestamp("submitted_at");
+        String unavailable = row.getString("unavailable");
         return new Post(row.getObject("id", UUID.class), row.getObject("other", UUID.class), row.getString("kept_name"),
                 row.getString("title"), DeliverableFormat.valueOf(row.getString("type")),
-                Platform.valueOf(row.getString("platform")), submitted.toInstant(), row.getString("post_url"));
+                Platform.valueOf(row.getString("platform")), submitted.toInstant(), row.getString("post_url"),
+                row.getObject("views", Long.class), row.getObject("likes", Long.class), row.getObject("comments", Long.class),
+                unavailable == null ? null : PostUnavailable.valueOf(unavailable), row.getObject("usual_views", Long.class),
+                row.getBoolean("connected"));
+    }
+
+    private static Instant instant(Timestamp value) {
+        return value == null ? null : value.toInstant();
+    }
+
+    private static Reach reach(List<BrandDeal> deals) {
+        return new Reach(sum(deals, BrandDeal::views), sum(deals, BrandDeal::interactions), sum(deals, BrandDeal::measured));
+    }
+
+    /** Likes plus comments over views, in percent to one decimal; null without views. */
+    static Double engagement(long interactions, long views) {
+        return views <= 0 ? null : Math.round(interactions * 1000.0 / views) / 10.0;
+    }
+
+    /** Percent above (+) or below (-) the creator's usual views; null when either is unknown. */
+    static Long againstUsual(Long views, Long usualViews) {
+        return views == null || usualViews == null || usualViews <= 0 ? null
+                : Math.round((views.doubleValue() / usualViews - 1) * 100);
     }
 
     static MapSqlParameterSource params(ReportRange range) {

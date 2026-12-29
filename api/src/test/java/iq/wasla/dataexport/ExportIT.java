@@ -102,6 +102,42 @@ class ExportIT extends AccountIntegrationTest {
     }
 
     @Test
+    @DisplayName("NFR-06, RP-08: a creator's export carries the latest numbers of each of their posts, or why there are none; a brand's carries none")
+    void exportCarriesTheCreatorsPostNumbers() throws Exception {
+        Account brand = approved("BRAND", "Zain Cafe");
+        Account creator = approved("CREATOR", "Ali Eats");
+        String dealId = activeDeal(brand, creator);
+        deliver(brand, creator, dealId);
+        String post = deliverable(dealId, 1);
+
+        String unread = export(creator).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(JsonPath.<List<String>>read(unread, "$.postNumbers[*].notAvailable")).containsExactly("no_account");
+        assertThat(JsonPath.<List<Object>>read(unread, "$.postNumbers[*].views")).containsOnlyNulls();
+
+        asSystem("delete from post_stats where deliverable_id = ?::uuid", post);
+        for (int day = 1; day <= 2; day++) {
+            asSystem("insert into post_stats (deliverable_id, day, views, likes, comments, posted_at, read_at)"
+                    + " values (?::uuid, current_date + ?, ?, 90, 12, now(), now())", post, day, 1_000 * day);
+        }
+        String mine = export(creator).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(JsonPath.<List<Object>>read(mine, "$.postNumbers")).hasSize(1);
+        assertThat(JsonPath.<String>read(mine, "$.postNumbers[0].dealId")).isEqualTo(dealId);
+        assertThat(JsonPath.<String>read(mine, "$.postNumbers[0].postUrl")).isEqualTo(REEL_LINK);
+        assertThat(JsonPath.<String>read(mine, "$.postNumbers[0].platform")).isEqualTo("instagram");
+        assertThat(JsonPath.<Integer>read(mine, "$.postNumbers[0].views")).isEqualTo(2_000);
+        assertThat(JsonPath.<Integer>read(mine, "$.postNumbers[0].likes")).isEqualTo(90);
+        assertThat(JsonPath.<Integer>read(mine, "$.postNumbers[0].comments")).isEqualTo(12);
+        assertThat(JsonPath.<String>read(mine, "$.postNumbers[0].readAt")).isNotBlank();
+        assertThat(JsonPath.<Object>read(mine, "$.postNumbers[0].notAvailable")).isNull();
+
+        String theirs = export(brand).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(JsonPath.<List<Object>>read(theirs, "$.postNumbers")).isEmpty();
+    }
+
+    @Test
     @DisplayName("NFR-05, NFR-06: the export is limited to 3 an hour per user and needs a signed-in user")
     void exportIsRateLimited() throws Exception {
         Account brand = signUp("BRAND", "Zain Cafe");

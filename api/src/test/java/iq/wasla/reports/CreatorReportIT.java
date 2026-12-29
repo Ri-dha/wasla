@@ -143,6 +143,55 @@ class CreatorReportIT extends ReportsIntegrationTest {
     }
 
     @Test
+    @DisplayName("RP-11, FR-03: views and engagement per sponsored post, how the post did against the creator's usual views on that platform, and whether the platform is connected; another creator sees none of it")
+    void postNumbers() throws Exception {
+        twoMonthsOfDeals();
+        String aliPost = one("select x.id::text from deliverables x join deals d on d.id = x.deal_id"
+                + " where d.campaign_id = ?::uuid and x.state = 'APPROVED'", String.class, campaignA);
+        numbers(aliPost, M0.atDay(21), M0.atDay(23), 6_000, 300, 60);
+        try {
+            report(ali, PATH, bothMonths()).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.posts", hasSize(1)))
+                    .andExpect(jsonPath("$.posts[0].views").value(6_000))
+                    .andExpect(jsonPath("$.posts[0].engagement").value(6.0))
+                    .andExpect(jsonPath("$.posts[0].unavailable").value(nullValue()))
+                    .andExpect(jsonPath("$.posts[0].againstAverage").value(nullValue()))
+                    .andExpect(jsonPath("$.posts[0].platformNotConnected").value(true));
+
+            asSystem("""
+                    insert into social_accounts (creator_profile_id, platform, platform_account_id, handle, connected_at, avg_views)
+                    values (?::uuid, 'INSTAGRAM', ?, '@ali', now(), 5000)
+                    """, creatorProfileId(ali), "report-" + java.util.UUID.randomUUID());
+            report(ali, PATH, bothMonths()).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.posts[0].againstAverage").value(20))
+                    .andExpect(jsonPath("$.posts[0].platformNotConnected").value(false));
+            asSystem("update social_accounts set avg_views = 8000 where creator_profile_id = ?::uuid", creatorProfileId(ali));
+            report(ali, PATH, bothMonths()).andExpect(jsonPath("$.posts[0].againstAverage").value(-25));
+            asSystem("update social_accounts set avg_views = null where creator_profile_id = ?::uuid", creatorProfileId(ali));
+            report(ali, PATH, bothMonths()).andExpect(jsonPath("$.posts[0].againstAverage").value(nullValue()))
+                    .andExpect(jsonPath("$.posts[0].platformNotConnected").value(false));
+
+            // Lost to the platform: the numbers already read stay, the comparison goes.
+            asSystem("update social_accounts set avg_views = 5000, status = 'DISCONNECTED' where creator_profile_id = ?::uuid",
+                    creatorProfileId(ali));
+            report(ali, PATH, bothMonths()).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.posts[0].views").value(6_000))
+                    .andExpect(jsonPath("$.posts[0].againstAverage").value(nullValue()))
+                    .andExpect(jsonPath("$.posts[0].platformNotConnected").value(true));
+        } finally {
+            asSystem("delete from social_accounts where creator_profile_id = ?::uuid", creatorProfileId(ali));
+        }
+
+        report(sara, PATH, bothMonths()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.posts", hasSize(1)))
+                .andExpect(jsonPath("$.posts[0].platform").value("tiktok"))
+                .andExpect(jsonPath("$.posts[0].views").value(nullValue()))
+                .andExpect(jsonPath("$.posts[0].engagement").value(nullValue()))
+                .andExpect(jsonPath("$.posts[0].unavailable").value("no_account"))
+                .andExpect(jsonPath("$.posts[0].platformNotConnected").value(true));
+    }
+
+    @Test
     @DisplayName("FR-03: only a creator reads the creator report; a deleted brand stays in it under the name kept on the deal")
     void rolesAndADeletedBrand() throws Exception {
         Account gone = approved("BRAND", "Gone Brand");
