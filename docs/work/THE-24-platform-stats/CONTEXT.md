@@ -1,9 +1,9 @@
 ---
 title: "THE-24 Platform stats: connect, daily sync and verified numbers"
 description: "A creator connects a platform account, Wasla reads its numbers every day, and brands see verified stats on profiles, in search and on applicants"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-24
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/77
 ---
 # THE-24 Platform stats: connect, daily sync and verified numbers
 
@@ -56,3 +56,24 @@ None open. Answered by Ridha on 2026-12-29:
 - Until a platform can be connected the site shows no numbers for it, and no creator types their own. Every creator is Unverified until then; stats parts of pages stay hidden.
 
 ## Built
+Merged into `dev` in pull request 77 (ST-01 to ST-09, RP-12, RP-11 in part), covering THE-24 and THE-25. The rules are now in `../../_shared/conventions/stats.md`.
+
+- Migrations: `V034` social accounts, `V035` their tokens (system only), `V036` snapshots, `V037` sign-in states, `V038` the derived columns on creator profiles, the disconnect notice and the account-emptying function extended.
+- As briefed, with these differences:
+  - The platform returns the browser to a page of the website, which posts the code to `POST /api/v1/social/callback/{platform}` with the user's session; the brief had the platform call the API directly.
+  - A creator whose only accounts are disconnected is left out of search until they reconnect, as the demo and the search page's footnote say.
+  - The disconnect notice is always emailed; it has no switch in Settings.
+  - A temporary failure on the very first read still connects the account, with the snapshot left to the next sync.
+  - Disconnecting deletes on Wasla's side only; the adapter has no call to revoke at the platform.
+  - The build switch `hasCreatorStats` is gone; `hasPostStats` hides numbers per post.
+- Settings: `WASLA_TOKEN_KEY` (required; the API does not start without it), `WASLA_FAKE_PLATFORMS`, `WASLA_STATS_SYNC_CRON` (03:30 Baghdad), `WASLA_STATS_RETRY_WAITS`.
+- Checked end to end against the API in Compose on 2026-12-29, the job run every minute:
+  - Connect: refused for a brand and an unknown platform; a bad code, a reused state, another user's state and the wrong platform all refused; a second account on a platform and an account already taken refused.
+  - Tokens: stored encrypted; the account's own creator and an admin read no token row; a creator can change neither a snapshot nor their own verified mark.
+  - Seen by others: the public profile and search carry accounts and numbers and no token; each filter and sort, verified first; applicants verified first with the count of new verified ones.
+  - Sync: a refused token disconnected the account with its notice and email, and the creator left search; a temporary failure was recorded and the account kept; one snapshot per account after two runs in a day.
+  - Verified: still verified 7 days after the last sync, stale and unverified at 8, with the dashboard warning and the public page showing it.
+  - Reconnect: another creator's account not found, a different platform account refused, the same one accepted. Disconnect and account deletion removed the account, tokens and snapshots.
+  - Reports and export: platform connections and verified creators for the admin, follower history for the creator, "with a connected account" in the campaign funnel; the export lists accounts and snapshots and no token.
+  - With no adapter switched on: no platform listed, connecting refused, search unchanged.
+- Left open: an existing `.env` needs the `WASLA_TOKEN_KEY` line from `.env.example` or the API will not start; a real return from a platform across sites is untested until a real adapter exists; if every adapter is switched off after accounts exist, search cards still show their numbers; a campaign's follower minimum is not enforced on applying; pages were viewed by the build agent in English, Arabic and at phone width, not Kurdish; the new Arabic and Kurdish texts need a native review.
