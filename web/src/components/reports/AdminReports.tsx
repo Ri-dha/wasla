@@ -6,8 +6,9 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { StatRow } from "@/components/layout/StatRow";
 import { Money } from "@/components/shared/Money";
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
-import { getDataSource, hasCreatorStats, type AdminReport, type DocumentKind, type ReferenceLists, type ReportFilter } from "@/lib/data";
+import { getDataSource, type AdminReport, type DocumentKind, type ReferenceLists, type ReportFilter } from "@/lib/data";
 import { useData } from "@/lib/data/hooks";
+import { useCreatorStats } from "@/lib/data/platforms";
 import { cn } from "@/lib/utils";
 import { BarChart } from "./charts/BarChart";
 import { ProgressRows } from "./charts/ProgressRows";
@@ -70,6 +71,8 @@ export function AdminReports() {
 
 function AdminReportBody({ report, lists }: { report: AdminReport; lists: ReferenceLists | undefined }) {
   const { t, locale } = useI18n();
+  // Verified creators and platform connections exist only when a platform can be connected.
+  const hasCreatorStats = useCreatorStats().on;
   const format = useFormat();
   const { summary, funnel } = report;
 

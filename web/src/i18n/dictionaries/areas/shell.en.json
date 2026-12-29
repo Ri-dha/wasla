@@ -100,7 +100,9 @@
     "detailToReview": "Check the sign-up document.",
     "detailStale": "Reconnect the account on your profile to refresh them.",
     "title_dispute_withdrawn": "{name} took back the dispute",
-    "title_campaign_closed_by_admin": "Wasla closed your campaign"
+    "title_campaign_closed_by_admin": "Wasla closed your campaign",
+    "title_platform_disconnected": "Your {platform} account was disconnected",
+    "detailDisconnected": "Reconnect it on your profile to show its stats again."
   },
   "shellSettings": {
     "intro": "Your account, language and notices.",

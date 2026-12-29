@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/I18nProvider";
-import { hasCreatorStats, type Platform, type ReferenceLists } from "@/lib/data";
+import type { Platform, ReferenceLists } from "@/lib/data";
 import { digitsOf, groupDigits, platformKey, PLATFORMS, useFormat } from "./shared";
 
 export interface Filters {
@@ -25,12 +25,15 @@ export const NO_FILTERS: Filters = { platform: "", followersMin: "", followersMa
 
 /** The filter panel of creator search. Filters apply as they change; the button jumps to the results. */
 export function SearchFilters({
+  withStats,
   filters,
   lists,
   total,
   onChange,
   onShow,
 }: {
+  /** Show the platform, follower and engagement filters: a platform can be connected. */
+  withStats: boolean;
   filters: Filters;
   lists: ReferenceLists | undefined;
   total: number | undefined;
@@ -52,7 +55,7 @@ export function SearchFilters({
         </Button>
       </div>
 
-      {hasCreatorStats && (
+      {withStats && (
         <>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-platform`}>{t("brandSearch.platform")}</Label>

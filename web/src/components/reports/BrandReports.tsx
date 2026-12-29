@@ -9,7 +9,7 @@ import { StatRow } from "@/components/layout/StatRow";
 import { InitialsAvatar } from "@/components/shared/InitialsAvatar";
 import { Money } from "@/components/shared/Money";
 import { useI18n } from "@/i18n/I18nProvider";
-import { getDataSource, hasCreatorStats, textOf, type BrandReport, type BrandReportCampaignRow, type BrandReportCreatorRow, type ReportFilter } from "@/lib/data";
+import { getDataSource, hasPostStats, textOf, type BrandReport, type BrandReportCampaignRow, type BrandReportCreatorRow, type ReportFilter } from "@/lib/data";
 import { useData } from "@/lib/data/hooks";
 import { formatIqd } from "@/lib/money";
 import { routes } from "@/lib/routes";
@@ -142,14 +142,14 @@ function BrandReportBody({ report, titles }: { report: BrandReport; titles: Map<
       total: t("reportsCommon.xOfY", { x: format.number(totals.postsApproved), y: format.number(totals.postsTotal) }),
       csvTotal: `${totals.postsApproved}/${totals.postsTotal}`,
     },
-    { id: "views", header: t("reportsCommon.views"), numeric: true, hidden: !hasCreatorStats, cell: (row) => format.number(row.views ?? 0), csv: (row) => row.views, total: format.number(totals.views ?? 0), csvTotal: totals.views },
-    { id: "engagement", header: t("reportsCommon.engagement"), numeric: true, hidden: !hasCreatorStats, cell: (row) => percent(row.engagement), csv: (row) => row.engagement, total: percent(totals.engagement), csvTotal: totals.engagement },
+    { id: "views", header: t("reportsCommon.views"), numeric: true, hidden: !hasPostStats, cell: (row) => format.number(row.views ?? 0), csv: (row) => row.views, total: format.number(totals.views ?? 0), csvTotal: totals.views },
+    { id: "engagement", header: t("reportsCommon.engagement"), numeric: true, hidden: !hasPostStats, cell: (row) => percent(row.engagement), csv: (row) => row.engagement, total: percent(totals.engagement), csvTotal: totals.engagement },
     { id: "spend", header: t("reportsBrand.colSpend"), numeric: true, cell: (row) => <Money amount={row.spend} />, csv: (row) => row.spend, total: <Money amount={totals.spend} />, csvTotal: totals.spend },
     {
       id: "cpm",
       header: t("reportsCommon.costPerThousand"),
       numeric: true,
-      hidden: !hasCreatorStats,
+      hidden: !hasPostStats,
       cell: (row) => money(row.costPerThousandViews),
       csv: (row) => row.costPerThousandViews,
       total: money(totals.costPerThousandViews),
@@ -172,8 +172,8 @@ function BrandReportBody({ report, titles }: { report: BrandReport; titles: Map<
       csv: creatorName,
     },
     { id: "deals", header: t("reportsCommon.deals"), numeric: true, cell: (row) => format.number(row.deals), csv: (row) => row.deals },
-    { id: "views", header: t("reportsCommon.views"), numeric: true, hidden: !hasCreatorStats, cell: (row) => format.number(row.views ?? 0), csv: (row) => row.views },
-    { id: "engagement", header: t("reportsCommon.engagement"), numeric: true, hidden: !hasCreatorStats, cell: (row) => percent(row.engagement), csv: (row) => row.engagement },
+    { id: "views", header: t("reportsCommon.views"), numeric: true, hidden: !hasPostStats, cell: (row) => format.number(row.views ?? 0), csv: (row) => row.views },
+    { id: "engagement", header: t("reportsCommon.engagement"), numeric: true, hidden: !hasPostStats, cell: (row) => percent(row.engagement), csv: (row) => row.engagement },
     { id: "paid", header: t("reportsBrand.colPaid"), numeric: true, cell: (row) => <Money amount={row.paid} />, csv: (row) => row.paid },
     {
       id: "onTime",
@@ -200,7 +200,7 @@ function BrandReportBody({ report, titles }: { report: BrandReport; titles: Map<
             { label: t("reportsBrand.statSpend"), value: <Money amount={summary.spend} />, hint: t("reportsCommon.payments", { count: format.number(summary.paymentsConfirmed) }) },
             { label: t("reportsCommon.dealsCompleted"), value: format.number(summary.dealsCompleted), hint: t("reportsBrand.statOfStarted", { count: format.number(summary.dealsStarted) }) },
             // Views, cost per 1,000 views and engagement need platform stats (THE-24 to THE-28).
-            ...(hasCreatorStats
+            ...(hasPostStats
               ? [
                   { label: t("reportsBrand.statViews"), value: format.number(summary.views ?? 0), hint: t("reportsBrand.statAcrossPosts", { count: format.number(summary.postsApproved) }) },
                   { label: t("reportsCommon.costPerThousand"), value: money(summary.costPerThousandViews), hint: t("reportsBrand.statCostHint") },
@@ -209,7 +209,7 @@ function BrandReportBody({ report, titles }: { report: BrandReport; titles: Map<
               : [{ label: t("reportsBrand.colPostsApproved"), value: format.number(summary.postsApproved) }]),
           ]}
         />
-        <div className={cn("grid grid-cols-1 gap-4", hasCreatorStats && "md:grid-cols-2")}>
+        <div className={cn("grid grid-cols-1 gap-4", hasPostStats && "md:grid-cols-2")}>
           <ChartCard
             title={t("reportsBrand.spendByMonth")}
             subtitle={t("reportsBrand.spendByMonthHint")}
@@ -221,7 +221,7 @@ function BrandReportBody({ report, titles }: { report: BrandReport; titles: Map<
               empty={<ChartEmpty>{t("reportsBrand.spendEmpty")}</ChartEmpty>}
             />
           </ChartCard>
-          {hasCreatorStats && (
+          {hasPostStats && (
             <ChartCard
               title={t("reportsBrand.viewsByCampaign")}
               subtitle={t("reportsBrand.viewsByCampaignHint")}
@@ -253,7 +253,7 @@ function BrandReportBody({ report, titles }: { report: BrandReport; titles: Map<
         rowKey={(row) => row.creator.id}
         csvName="wasla-results-by-creator"
         empty={null}
-        note={hasCreatorStats ? t("reportsBrand.footnote") : undefined}
+        note={hasPostStats ? t("reportsBrand.footnote") : undefined}
       />
     </>
   );

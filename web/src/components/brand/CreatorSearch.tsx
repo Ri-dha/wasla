@@ -9,8 +9,9 @@ import { Pagination } from "@/components/shared/Pagination";
 import { Button } from "@/components/ui/button";
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { getDataSource, hasCreatorStats, textOf, type CreatorCard, type CreatorSort } from "@/lib/data";
+import { getDataSource, textOf, type CreatorCard, type CreatorSort } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
+import { useCreatorStats } from "@/lib/data/platforms";
 import { CreatorResultCard } from "./CreatorResultCard";
 import { InviteToCampaignDialog } from "./InviteToCampaignDialog";
 import { NO_FILTERS, SearchFilters, type Filters } from "./SearchFilters";
@@ -33,7 +34,11 @@ export function CreatorSearch() {
   const isBrand = user?.role === "BRAND";
 
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [sort, setSort] = useState<CreatorSort>(hasCreatorStats ? "engagement" : "newest");
+  // Follower and engagement numbers exist only when a platform can be connected.
+  const stats = useCreatorStats();
+  const hasCreatorStats = stats.on;
+  const [pickedSort, setSort] = useState<CreatorSort | null>(null);
+  const sort = pickedSort ?? (hasCreatorStats ? "engagement" : "newest");
   const [page, setPage] = useState(1);
   const [view, setView] = useState<"search" | "saved">("search");
   const [inviting, setInviting] = useState<string | null>(null);
@@ -42,7 +47,7 @@ export function CreatorSearch() {
   const resultsRef = useRef<HTMLElement>(null);
 
   const search = useData(
-    "brand:search",
+    stats.ready ? "brand:search" : null,
     () =>
       ds.creators.search({
         platform: filters.platform || undefined,
@@ -164,6 +169,7 @@ export function CreatorSearch() {
           sideFirst
           side={
             <SearchFilters
+              withStats={hasCreatorStats}
               filters={filters}
               lists={reference.lists}
               total={total}

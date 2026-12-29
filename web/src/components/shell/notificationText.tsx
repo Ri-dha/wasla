@@ -43,6 +43,7 @@ const titleKeys: Record<NotificationKind, I18nKey> = {
   account_approved: "shellNotifications.title_account_approved",
   account_rejected: "shellNotifications.title_account_rejected",
   account_to_review: "shellNotifications.title_account_to_review",
+  platform_disconnected: "shellNotifications.title_platform_disconnected",
   stats_stale: "shellNotifications.title_stats_stale",
 };
 
@@ -124,6 +125,8 @@ export function notificationDetail(n: Notification, t: T, locale: Locale, role: 
     parts.push(t("shellNotifications.detailApproved"));
   } else if (n.kind === "account_to_review") {
     parts.push(t("shellNotifications.detailToReview"));
+  } else if (n.kind === "platform_disconnected") {
+    parts.push(t("shellNotifications.detailDisconnected"));
   } else if (n.kind === "stats_stale") {
     parts.push(t("shellNotifications.detailStale"));
   }
@@ -200,6 +203,7 @@ const looks: Record<NotificationKind, { icon: ReactNode; tone?: Tone }> = {
   account_approved: { icon: <ShieldIcon />, tone: "success" },
   account_rejected: { icon: <ShieldIcon />, tone: "error" },
   account_to_review: { icon: <ShieldIcon /> },
+  platform_disconnected: { icon: <ChartIcon />, tone: "error" },
   stats_stale: { icon: <ChartIcon /> },
 };
 

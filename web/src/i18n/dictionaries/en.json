@@ -206,7 +206,12 @@
     "deal_not_found": "We couldn't find this deal.",
     "deliverable_not_found": "We couldn't find this deliverable.",
     "payment_not_found": "We couldn't find this payment.",
-    "creator_unavailable": "This creator's account is not active, so the application can't be accepted."
+    "creator_unavailable": "This creator's account is not active, so the application can't be accepted.",
+    "already_connected": "You already have an account connected on this platform.",
+    "account_taken": "That platform account is connected to another Wasla creator.",
+    "account_mismatch": "Sign in with the same platform account that was connected before.",
+    "platform_unavailable": "This platform cannot be connected right now. Try again later.",
+    "social_account_not_found": "That connected account was not found. Reload the page."
   },
   "landing": {
     "badge": "Built for Iraq · Arabic, Kurdish and English",

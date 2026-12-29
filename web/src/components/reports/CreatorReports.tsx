@@ -9,8 +9,9 @@ import { StatRow } from "@/components/layout/StatRow";
 import { InitialsAvatar } from "@/components/shared/InitialsAvatar";
 import { Money } from "@/components/shared/Money";
 import { useI18n } from "@/i18n/I18nProvider";
-import { getDataSource, hasCreatorStats, textOf, type CreatorReport, type CreatorReportBrandRow, type CreatorReportPostRow, type ReportFilter } from "@/lib/data";
+import { getDataSource, hasPostStats, textOf, type CreatorReport, type CreatorReportBrandRow, type CreatorReportPostRow, type ReportFilter } from "@/lib/data";
 import { useData } from "@/lib/data/hooks";
+import { useCreatorStats } from "@/lib/data/platforms";
 import { baghdadToday } from "@/lib/format";
 import { formatIqd } from "@/lib/money";
 import { routes } from "@/lib/routes";
@@ -39,11 +40,16 @@ export function CreatorReports() {
   const ds = getDataSource();
   const [filter, setFilter] = useState<ReportFilter>({});
   const report = useData("reports-creator", () => ds.reports.creator(filter), [JSON.stringify(filter)]);
+  // Follower growth needs a platform that can be connected; a post's own numbers are still demo-only.
+  const accountStats = useCreatorStats().on;
 
   return (
     <PageContainer>
       <ReportPrintStyles />
-      <PageHeader title={t("pages.creatorReports")} description={t(hasCreatorStats ? "reportsCreator.description" : "reportsCreator.descriptionNoStats")} />
+      <PageHeader
+        title={t("pages.creatorReports")}
+        description={t(hasPostStats ? "reportsCreator.description" : accountStats ? "reportsCreator.descriptionFollowers" : "reportsCreator.descriptionNoStats")}
+      />
       <ReportFilterBar filter={filter} onChange={setFilter} range={report.data?.range}>
         <PlatformSelect value={filter.platform} onChange={(platform) => setFilter({ ...filter, platform })} />
       </ReportFilterBar>
@@ -52,10 +58,10 @@ export function CreatorReports() {
         <ReportError error={report.error} />
       ) : !report.data ? (
         <ReportLoading />
-      ) : report.data.byBrand.length === 0 && report.data.followers.length === 0 ? (
+      ) : report.data.byBrand.length === 0 && (!accountStats || report.data.followers.length === 0) ? (
         <EmptyState
           title={t("reportsCreator.emptyTitle")}
-          description={t(hasCreatorStats ? "reportsCreator.emptyBody" : "reportsCreator.emptyBodyNoStats")}
+          description={t(accountStats ? "reportsCreator.emptyBody" : "reportsCreator.emptyBodyNoStats")}
           action={
             <Link href={routes.campaigns(locale)} className="btn min-h-11 btn-outline">
               {t("reportsCreator.emptyAction")}
@@ -71,6 +77,7 @@ export function CreatorReports() {
 
 function CreatorReportBody({ report }: { report: CreatorReport }) {
   const { t, locale } = useI18n();
+  const accountStats = useCreatorStats().on;
   const format = useFormat();
   const { summary, totals } = report;
   const none = <Muted>{t("reportsCommon.none")}</Muted>;
@@ -151,12 +158,12 @@ function CreatorReportBody({ report }: { report: CreatorReport }) {
       id: "views",
       header: t("reportsCommon.views"),
       numeric: true,
-      hidden: !hasCreatorStats,
+      hidden: !hasPostStats,
       cell: (row) => (row.views === null ? <Muted>{t("reportsCommon.notAvailable")}</Muted> : format.number(row.views)),
       csv: (row) => row.views,
     },
-    { id: "engagement", header: t("reportsCommon.engagement"), numeric: true, hidden: !hasCreatorStats, cell: (row) => (row.engagement === null ? none : format.percent(row.engagement)), csv: (row) => row.engagement },
-    { id: "against", header: t("reportsCreator.colAgainst"), hidden: !hasCreatorStats, cell: against, csv: (row) => row.againstAverage },
+    { id: "engagement", header: t("reportsCommon.engagement"), numeric: true, hidden: !hasPostStats, cell: (row) => (row.engagement === null ? none : format.percent(row.engagement)), csv: (row) => row.engagement },
+    { id: "against", header: t("reportsCreator.colAgainst"), hidden: !hasPostStats, cell: against, csv: (row) => row.againstAverage },
   ];
 
   return (
@@ -187,7 +194,7 @@ function CreatorReportBody({ report }: { report: CreatorReport }) {
           },
         ]}
       />
-      <div className={cn("grid grid-cols-1 gap-4", hasCreatorStats && "md:grid-cols-2")}>
+      <div className={cn("grid grid-cols-1 gap-4", accountStats && "md:grid-cols-2")}>
         <ChartCard
           title={t("reportsCreator.earningsByMonth")}
           subtitle={t("reportsCreator.earningsByMonthHint")}
@@ -199,7 +206,7 @@ function CreatorReportBody({ report }: { report: CreatorReport }) {
             empty={<ChartEmpty>{t("reportsCreator.earningsEmpty")}</ChartEmpty>}
           />
         </ChartCard>
-        {hasCreatorStats && report.followers.length === 0 && (
+        {accountStats && report.followers.length === 0 && (
           <ChartCard title={t("reportsCreator.followersTitle")} subtitle={t("reportsCreator.followersHint")}>
             <ChartEmpty>
               <span>
@@ -211,7 +218,7 @@ function CreatorReportBody({ report }: { report: CreatorReport }) {
             </ChartEmpty>
           </ChartCard>
         )}
-        {(hasCreatorStats ? report.followers : []).map((series) => {
+        {(accountStats ? report.followers : []).map((series) => {
           const platform = t(PLATFORM_LABEL[series.platform]);
           const points = series.history.map((point) => ({
             label: format.monthShort(point.month),
@@ -269,7 +276,7 @@ function CreatorReportBody({ report }: { report: CreatorReport }) {
         rowKey={(row) => row.deliverableId}
         csvName="wasla-sponsored-posts"
         empty={<ChartEmpty>{t("reportsCreator.postsEmpty")}</ChartEmpty>}
-        note={t(hasCreatorStats ? "reportsCreator.footnote" : "reportsCreator.footnoteNoStats")}
+        note={t(hasPostStats ? "reportsCreator.footnote" : "reportsCreator.footnoteNoStats")}
       />
     </>
   );
