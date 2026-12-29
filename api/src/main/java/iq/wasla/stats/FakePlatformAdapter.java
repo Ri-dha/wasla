@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import iq.wasla.campaigns.CampaignRules;
@@ -20,6 +21,10 @@ import iq.wasla.profiles.Platform;
  * <p>An account whose name starts with {@code revoked} loses its token at the first sync after it
  * was connected; one that starts with {@code flaky} answers every later sync with a temporary
  * failure. TikTok shares no audience split, as the real one does not.
+ *
+ * <p>A post's numbers follow from its address: they grow over its first 7 days and stay as they
+ * are after. It went up 3 hours before it was submitted, or N days before when the address
+ * contains {@code days-N}. An address that contains {@code missing} is not found.
  */
 public final class FakePlatformAdapter implements PlatformAdapter {
 
@@ -43,6 +48,10 @@ public final class FakePlatformAdapter implements PlatformAdapter {
     private static final String REFRESH = "fake-refresh:";
     private static final String FRESH = ":0";
     private static final String REFRESHED = ":1";
+    private static final String MISSING = "missing";
+    private static final Pattern AGED = Pattern.compile("days-(\\d{1,3})");
+    private static final Duration POSTED_BEFORE_SUBMITTING = Duration.ofHours(3);
+    private static final int GROWS_FOR_DAYS = 7;
 
     private final Platform platform;
     private final String webBaseUrl;
@@ -103,6 +112,30 @@ public final class FakePlatformAdapter implements PlatformAdapter {
 
     @Override
     public Reading fetch(Tokens tokens, String platformAccountId) {
+        return reading(keyOf(tokens), CampaignRules.today(clock));
+    }
+
+    @Override
+    public PostRead fetchPost(Tokens tokens, String platformAccountId, PostRef post) {
+        keyOf(tokens);
+        String url = post.url();
+        if (url.contains(MISSING)) {
+            return new PostNotFound();
+        }
+        Matcher aged = AGED.matcher(url);
+        Instant postedAt = aged.find() ? post.submittedAt().minus(Duration.ofDays(Long.parseLong(aged.group(1))))
+                : post.submittedAt().minus(POSTED_BEFORE_SUBMITTING);
+        double days = Math.max(0, Duration.between(postedAt, clock.instant()).toMinutes()) / (24 * 60.0);
+        double grown = days >= GROWS_FOR_DAYS ? 1 : 1 - Math.pow(1 - days / GROWS_FOR_DAYS, 2);
+        int seed = Math.floorMod(url.hashCode(), 10_000);
+        long finalViews = (2_000 + (seed % 400) * 100L) * (platform == Platform.TIKTOK ? 2 : 1);
+        long views = Math.round(finalViews * grown);
+        long likes = Math.round(views * (0.06 + (seed % 5) / 100.0));
+        return new PostNumbers(views, likes, Math.round(likes * 0.06), postedAt);
+    }
+
+    /** The account the access token is for; refuses a token it did not give, and is busy for a flaky account. */
+    private static String keyOf(Tokens tokens) {
         String access = tokens.accessToken();
         if (access == null || !access.startsWith(ACCESS) || access.length() < ACCESS.length() + 3) {
             throw new TokenRefusedException("The fake platform does not know this access token");
@@ -114,7 +147,7 @@ public final class FakePlatformAdapter implements PlatformAdapter {
         if (behaviourOf(key) == Behaviour.TEMPORARY_FAILURE && access.endsWith(REFRESHED)) {
             throw new TemporaryPlatformException("The fake platform is busy");
         }
-        return reading(key, CampaignRules.today(clock));
+        return key;
     }
 
     /** What the sign-in page shows of an account before it is chosen. */

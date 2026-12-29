@@ -4,11 +4,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import iq.wasla.campaigns.CampaignRules;
-import iq.wasla.common.audit.AuditLogService;
 import iq.wasla.common.rls.RlsContext;
 import iq.wasla.notifications.NotificationEmails;
 import iq.wasla.stats.PlatformAdapter.Reading;
@@ -35,6 +36,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>A token the platform refuses disconnects the account at once; the creator gets a notice
  *       and an email.</li>
  *   <li>Afterwards a creator whose last fresh account has aged past 7 days loses the verified mark.</li>
+ *   <li>Last, the approved posts still inside their window are read ({@link PostReads}).</li>
  * </ul>
  */
 @Component
@@ -55,18 +57,20 @@ public class StatsSyncJob {
     private final PlatformAdapters adapters;
     private final SocialAccountStore store;
     private final StatsDerived derived;
-    private final AuditLogService audit;
+    private final TokenRefusals refusals;
+    private final PostReads posts;
     private final NotificationEmails emails;
     private final StatsProperties properties;
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    StatsSyncJob(PlatformAdapters adapters, SocialAccountStore store, StatsDerived derived, AuditLogService audit,
-            NotificationEmails emails, StatsProperties properties, TransactionTemplate tx, Clock clock) {
+    StatsSyncJob(PlatformAdapters adapters, SocialAccountStore store, StatsDerived derived, TokenRefusals refusals,
+            PostReads posts, NotificationEmails emails, StatsProperties properties, TransactionTemplate tx, Clock clock) {
         this.adapters = adapters;
         this.store = store;
         this.derived = derived;
-        this.audit = audit;
+        this.refusals = refusals;
+        this.posts = posts;
         this.emails = emails;
         this.properties = properties;
         this.tx = tx;
@@ -76,14 +80,13 @@ public class StatsSyncJob {
     @Scheduled(cron = "${wasla.jobs.stats-sync.cron:0 30 3 * * *}", zone = "Asia/Baghdad")
     @SchedulerLock(name = "stats-sync", lockAtMostFor = "PT2H", lockAtLeastFor = "PT30S")
     public void run() {
-        Result result = sync(clock);
-        log.info("Stats sync: {} account(s), {} synced, {} failed, {} disconnected, {} read(s)", result.accounts(),
-                result.synced(), result.failed(), result.disconnected(), result.attempts());
+        sync(clock);
     }
 
-    /** Everything above by {@code clock}; no lock. */
+    /** Everything above by {@code clock}, then the posts that are due ({@link PostReads}); no lock. */
     public Result sync(Clock clock) {
         List<UUID> ids = RlsContext.asSystem(tx, store::accountsToSync);
+        Set<UUID> failedAccounts = new HashSet<>();
         int synced = 0;
         int failed = 0;
         int disconnected = 0;
@@ -99,7 +102,10 @@ public class StatsSyncJob {
             attempts += attempted.attempts();
             switch (attempted.outcome()) {
                 case SYNCED -> synced++;
-                case FAILED -> failed++;
+                case FAILED -> {
+                    failed++;
+                    failedAccounts.add(id);
+                }
                 case DISCONNECTED -> disconnected++;
                 case SKIPPED -> { }
             }
@@ -110,10 +116,21 @@ public class StatsSyncJob {
             derived.reconcile(today);
             store.deleteStatesExpiredBefore(now.minus(Duration.ofDays(1)));
         });
+        Result result = new Result(ids.size(), synced, failed, disconnected, attempts);
+        log.info("Stats sync: {} account(s), {} synced, {} failed, {} disconnected, {} read(s)", result.accounts(),
+                result.synced(), result.failed(), result.disconnected(), result.attempts());
+        try {
+            PostReads.Result read = posts.readDue(clock, failedAccounts);
+            log.info("Post numbers: {} post(s) due, {} read, {} not available, {} failed, {} account(s) disconnected, {} read(s)",
+                    read.posts(), read.read(), read.unavailable(), read.failed(), read.disconnected(), read.attempts());
+            disconnected += read.disconnected();
+        } catch (RuntimeException e) {
+            log.warn("Post numbers not read in this run. reason={}", e.getClass().getSimpleName());
+        }
         if (disconnected > 0) {
             emails.wake();
         }
-        return new Result(ids.size(), synced, failed, disconnected, attempts);
+        return result;
     }
 
     private Attempted syncOne(UUID accountId, Clock clock) {
@@ -147,14 +164,7 @@ public class StatsSyncJob {
                 });
                 return new Attempted(Outcome.SYNCED, attempt);
             } catch (TokenRefusedException e) {
-                Instant now = clock.instant();
-                RlsContext.asSystem(tx, () -> {
-                    if (store.markDisconnected(accountId, now)) {
-                        audit.recordAsSystem("social_account", accountId, "disconnected_by_platform", "CONNECTED", "DISCONNECTED");
-                        derived.refresh(profileId, today);
-                    }
-                });
-                log.info("Account {} disconnected: the platform refused its token", accountId);
+                refusals.disconnect(accountId, profileId, clock.instant(), today);
                 return new Attempted(Outcome.DISCONNECTED, attempt);
             } catch (TemporaryPlatformException e) {
                 if (attempt < StatsProperties.MAX_ATTEMPTS && !pause(properties.waitAfter(attempt))) {

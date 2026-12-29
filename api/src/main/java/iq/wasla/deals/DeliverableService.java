@@ -35,13 +35,15 @@ class DeliverableService {
     private final FileService files;
     private final AuditLogService audit;
     private final DealCompletion completion;
+    private final ApprovedPosts approvedPosts;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     DeliverableService(DeliverableRepository deliverables, DealRepository deals, ContractTermsRepository terms,
             DealParties parties, DealStateMachine machine, FileService files, AuditLogService audit,
-            DealCompletion completion, TransactionTemplate tx, Clock clock) {
+            DealCompletion completion, ApprovedPosts approvedPosts, TransactionTemplate tx, Clock clock) {
         this.completion = completion;
+        this.approvedPosts = approvedPosts;
         this.deliverables = deliverables;
         this.deals = deals;
         this.terms = terms;
@@ -86,6 +88,8 @@ class DeliverableService {
             deliverable.approve(clock.instant());
             return DeliverableState.SUBMITTED.name();
         }, "approved");
+        // The approval is committed; the post's numbers are read off this thread.
+        approvedPosts.approved(deliverableId);
         completion.settle(approved.dealId());
         return approved;
     }

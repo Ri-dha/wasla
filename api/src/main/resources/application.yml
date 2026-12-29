@@ -70,6 +70,8 @@ wasla:
     fake-platforms: ${WASLA_FAKE_PLATFORMS:}
     # IF-02: the waits before the second and third attempt at an account whose read failed.
     retry-waits: ${WASLA_STATS_RETRY_WAITS:2s,10s}
+    # THE-39: an approved post's numbers are read daily until it has been up this many days.
+    post-window-days: ${WASLA_POST_STATS_DAYS:30}
     # FR-28: how long a platform sign-in may take before it must be started again.
     state-ttl: 10m
   notifications:

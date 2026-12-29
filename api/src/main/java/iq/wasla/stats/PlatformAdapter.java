@@ -27,6 +27,9 @@ public interface PlatformAdapter {
 
     Reading fetch(Tokens tokens, String platformAccountId);
 
+    /** One post of the account, by its address: its numbers, or that the account has no such post. */
+    PostRead fetchPost(Tokens tokens, String platformAccountId, PostRef post);
+
     /** {@code refreshToken} and {@code expiresAt} are null when the platform gives none. */
     record Tokens(String accessToken, String refreshToken, Instant expiresAt) {
 
@@ -53,6 +56,21 @@ public interface PlatformAdapter {
      */
     record Reading(long followers, List<Post> posts, List<AudienceShare> audienceByCountry,
             List<AudienceShare> audienceByAge) {
+    }
+
+    /** {@code url}: the post's address as the creator gave it. {@code submittedAt}: when they gave it; a platform has no use for it. */
+    record PostRef(String url, Instant submittedAt) {
+    }
+
+    sealed interface PostRead permits PostNumbers, PostNotFound {
+    }
+
+    /** {@code postedAt}: when the platform says the post went up. */
+    record PostNumbers(long views, long likes, long comments, Instant postedAt) implements PostRead {
+    }
+
+    /** The account the tokens are for has no post at this address. */
+    record PostNotFound() implements PostRead {
     }
 
     abstract sealed class PlatformException extends RuntimeException permits TokenRefusedException, TemporaryPlatformException {

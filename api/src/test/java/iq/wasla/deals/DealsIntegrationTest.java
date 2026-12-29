@@ -28,6 +28,9 @@ public abstract class DealsIntegrationTest extends CampaignsIntegrationTest {
     @Autowired
     protected AuditLogRepository auditRows;
 
+    @Autowired
+    protected iq.wasla.stats.PostReads postReads;
+
     /** A brand accepts a creator's application; returns the deal's id. */
     protected String dealBetween(Account brand, Account creator, String campaignId, long price) throws Exception {
         String application = applied(creator, campaignId, price);
@@ -113,8 +116,21 @@ public abstract class DealsIntegrationTest extends CampaignsIntegrationTest {
         return submit(account, deliverableId, REEL_LINK, null);
     }
 
+    /** Also waits for the read of the post that follows an approval, so a test never races it. */
     protected ResultActions approve(Account account, String deliverableId) throws Exception {
-        return act(account, deliverableId, "approve", null);
+        ResultActions result = act(account, deliverableId, "approve", null);
+        awaitPostReads();
+        return result;
+    }
+
+    protected void awaitPostReads() throws InterruptedException {
+        long giveUp = System.nanoTime() + java.time.Duration.ofSeconds(20).toNanos();
+        while (!postReads.idle()) {
+            if (System.nanoTime() > giveUp) {
+                throw new IllegalStateException("A post read started by an approval did not finish");
+            }
+            Thread.sleep(10);
+        }
     }
 
     protected ResultActions requestChanges(Account account, String deliverableId, String note) throws Exception {

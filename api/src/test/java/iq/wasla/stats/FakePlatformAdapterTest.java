@@ -11,6 +11,9 @@ import java.util.List;
 
 import iq.wasla.profiles.Platform;
 import iq.wasla.stats.PlatformAdapter.Connection;
+import iq.wasla.stats.PlatformAdapter.PostNotFound;
+import iq.wasla.stats.PlatformAdapter.PostNumbers;
+import iq.wasla.stats.PlatformAdapter.PostRef;
 import iq.wasla.stats.PlatformAdapter.Reading;
 import iq.wasla.stats.PlatformAdapter.TemporaryPlatformException;
 import iq.wasla.stats.PlatformAdapter.TokenRefusedException;
@@ -118,6 +121,49 @@ class FakePlatformAdapterTest {
         assertThat(fake.fetch(refreshed, connection.platformAccountId()))
                 .isEqualTo(fake.fetch(connection.tokens(), connection.platformAccountId()));
         assertThat(connection.tokens().toString()).doesNotContain("fake-access");
+    }
+
+    @Test
+    @DisplayName("IF-01, RP-08: a post's numbers follow from its address, grow over its first 7 days and stay as they are after")
+    void postNumbersGrowThenFlatten() {
+        Instant submitted = NOON;
+        Tokens tokens = fake(Platform.INSTAGRAM, NOON).exchange(FakePlatformAdapter.codeFor("noor.styles"), "").tokens();
+        PostRef post = new PostRef("https://www.instagram.com/reel/C8abc/", submitted);
+
+        long before = 0;
+        for (int day = 0; day <= 7; day++) {
+            FakePlatformAdapter then = fake(Platform.INSTAGRAM, submitted.plus(Duration.ofDays(day)));
+            PostNumbers numbers = (PostNumbers) then.fetchPost(tokens, "id", post);
+            assertThat(numbers).isEqualTo(then.fetchPost(tokens, "id", post));
+            assertThat(numbers.postedAt()).isEqualTo(submitted.minus(Duration.ofHours(3)));
+            assertThat(numbers.views()).as("day %d", day).isGreaterThan(before);
+            assertThat(numbers.likes()).isBetween(1L, numbers.views());
+            assertThat(numbers.comments()).isLessThanOrEqualTo(numbers.likes());
+            before = numbers.views();
+        }
+        PostNumbers week = (PostNumbers) fake(Platform.INSTAGRAM, submitted.plus(Duration.ofDays(7))).fetchPost(tokens, "id", post);
+        PostNumbers month = (PostNumbers) fake(Platform.INSTAGRAM, submitted.plus(Duration.ofDays(30))).fetchPost(tokens, "id", post);
+        assertThat(month).isEqualTo(week);
+        PostNumbers other = (PostNumbers) fake(Platform.INSTAGRAM, submitted.plus(Duration.ofDays(30)))
+                .fetchPost(tokens, "id", new PostRef("https://www.instagram.com/reel/Zzz999/", submitted));
+        assertThat(other.views()).isNotEqualTo(month.views());
+    }
+
+    @Test
+    @DisplayName("IF-01, RP-08: an address with 'missing' is not found, one with 'days-N' went up N days before it was submitted, and a post read fails as an account read does")
+    void postAddressesAndFailures() {
+        FakePlatformAdapter fake = fake(Platform.TIKTOK, NOON);
+        Tokens tokens = fake.exchange(FakePlatformAdapter.codeFor("ali.eats"), "").tokens();
+
+        assertThat(fake.fetchPost(tokens, "id", new PostRef("https://www.tiktok.com/@ali/video/missing-1", NOON)))
+                .isEqualTo(new PostNotFound());
+        PostNumbers old = (PostNumbers) fake.fetchPost(tokens, "id", new PostRef("https://www.tiktok.com/@ali/video/days-40", NOON));
+        assertThat(old.postedAt()).isEqualTo(NOON.minus(Duration.ofDays(40)));
+
+        PostRef post = new PostRef("https://www.tiktok.com/@ali/video/1", NOON);
+        assertThatThrownBy(() -> fake.fetchPost(new Tokens("forged", null, null), "id", post)).isInstanceOf(TokenRefusedException.class);
+        Tokens flaky = fake.refresh(fake.exchange(FakePlatformAdapter.codeFor("flaky.account"), "").tokens());
+        assertThatThrownBy(() -> fake.fetchPost(flaky, "id", post)).isInstanceOf(TemporaryPlatformException.class);
     }
 
     @Test
