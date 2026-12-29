@@ -9,7 +9,7 @@ description: How a platform account is connected, synced and shown, and what Ver
   and its settings; nothing else changes.
 - A platform with no adapter cannot be connected. `GET /api/v1/platforms` lists the ones that can;
   the website reads it at run time and hides the connect section and every account-level stat
-  when the list is empty. Numbers per post are a separate, later switch (`hasPostStats`).
+  when the list is empty; report pages show numbers per post by the same list.
 - The fake adapter is for development and tests only: on through `WASLA_FAKE_PLATFORMS`, refused
   under the production profile. Its sign-in is the dev-only page `/dev/platform-sign-in`; a sample
   account named `revoked…` loses its token at the next sync and `flaky…` fails temporarily.
@@ -36,6 +36,16 @@ description: How a platform account is connected, synced and shown, and what Ver
   one whose only accounts are disconnected is left out of search until they reconnect.
 - Disconnecting, and deleting the creator's account, removes the account, its tokens and its
   snapshots.
+- Numbers per post (`post_stats`, keyed to the deliverable, never to the account): read once
+  after the brand's approval commits, on a small executor so approving never waits for a
+  platform, then by the daily job for `WASLA_POST_STATS_DAYS` (30) after the post went up. One
+  row per post per Baghdad day while reading; the latest row is the post's numbers. A post never
+  read holds one reason row instead: `no_account`, `disconnected` or `not_found`.
+- Post numbers outlive the account: disconnecting or deleting the creator's account keeps them
+  and stops reading. They are read by the deal's two sides and admins, written by system code.
+- In reports a post without numbers counts in no total; views of a row are null, not 0, when none
+  of its posts has numbers. Engagement is likes plus comments over views; cost per 1,000 views is
+  confirmed spend over views.
 
-Source: `api/src/main/java/iq/wasla/stats/`, `V034` to `V038`,
+Source: `api/src/main/java/iq/wasla/stats/`, `V034` to `V039`,
 `web/src/lib/data/api/social.ts`, `web/src/lib/data/platforms.ts`.

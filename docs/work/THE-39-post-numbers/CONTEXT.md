@@ -1,9 +1,9 @@
 ---
 title: "THE-39 Numbers per post in reports"
 description: "Brands see the views and engagement each sponsored post got and what 1,000 views cost them; creators see how their sponsored posts did"
-status: approved   # briefed -> approved -> built -> in-review -> done
+status: done   # briefed -> approved -> built -> in-review -> done
 linear: https://linear.app/thecreatorspace/issue/THE-39
-pr:
+pr: https://github.com/Ri-dha/wasla/pull/80
 ---
 # THE-39 Numbers per post in reports
 
@@ -47,3 +47,26 @@ None open. Answered by Ridha on 2026-12-29:
 - When the creator disconnects the account or deletes their Wasla account, the numbers already read stay in both sides' reports with the day they were read, and nothing more is read. The account's own stats (followers, audience) are still deleted. A reconnected account resumes reading posts still inside their 30 days.
 
 ## Built
+Merged into `dev` in pull request 80 (RP-08 to RP-11). The rules are now in `../../_shared/conventions/stats.md`.
+
+- Migration: `V039` `post_stats` with its RLS. `PlatformAdapter` gains `fetchPost`. One new setting, `WASLA_POST_STATS_DAYS` (30).
+- As briefed, with these differences:
+  - In the brand report a post's numbers count when its approval falls in the period, while spend counts by confirmation, so cost per 1,000 views can divide one month's spend by another month's views.
+  - Money paid on a deal whose post has no numbers is still in the spend, so it raises the cost per 1,000 views.
+  - Views are empty, not 0, where no post has numbers; those tiles and cells read "None".
+  - Engagement of a row is weighted by views, not an average of each post's rate.
+  - Views by day shows views gained on each of the first seven days, and a day needs that day's read and the one before.
+  - Cost per 1,000 views is in whole dinars. A creator row's cost is in the answer but has no column, as the design has none.
+  - The not-available reason is also on the creator's own post rows. A submitted post not yet approved shows "Not available" with no reason.
+  - The fake adapter also reads `days-N` in a post address as "posted N days before submission".
+  - A temporary failure reading posts skips that account's other posts for the day.
+- Checked end to end against the API in Compose on 2026-12-29, the job run every minute:
+  - No numbers before approval; each approval answered in about 20 ms and the numbers were there within seconds.
+  - A post with a connected account read; one with no account and one the platform did not find each recorded with its reason and counted in no total.
+  - The same views, engagement and cost per 1,000 views in the campaign report, the brand report and the creator's report; the creator's post measured against their usual views.
+  - Another brand reads no row and no report; a party reads its own deal's numbers and changes none.
+  - Two more job runs left one row per post for the day.
+  - A creator who connected afterwards had their post read at the next run.
+  - After the creator disconnected and then deleted their account, the post's numbers stayed in the brand's report under the kept name.
+  - The export lists the creator's post numbers.
+- Left open: views by day beyond day 1 needs real days and rests on the tests; with no adapter on, the API still answers with numbers already read and only the pages hide them; `ReminderJobIT.oneHeldAndTurnedOff` failed once in a busy run on the build machine, in code this slice did not touch, and looks like an ordering race when two application notices are emailed in one batch; pages were viewed by the build agent in English and Arabic, not Kurdish, print or CSV; the new Arabic and Kurdish texts need a native review.

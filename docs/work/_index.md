@@ -16,5 +16,5 @@
 - [THE-24 Platform stats: connect, daily sync and verified numbers](THE-24-platform-stats/CONTEXT.md) - A creator connects a platform account, Wasla reads its numbers every day, and brands see verified stats on profiles, in search and on applicants (done)
 - [THE-37 Sign-up documents and account review](THE-37-signup-documents/CONTEXT.md) - A new brand or creator attaches one document at sign-up and an admin approves it before they can publish or apply (done)
 - [THE-38 Dashboards and Settings](THE-38-dashboards-and-settings/CONTEXT.md) - Each side opens a dashboard of real numbers and things to act on, and manages their language, email, password, data export and account deletion (done)
-- [THE-39 Numbers per post in reports](THE-39-post-numbers/CONTEXT.md) - Brands see the views and engagement each sponsored post got and what 1,000 views cost them; creators see how their sponsored posts did (approved)
+- [THE-39 Numbers per post in reports](THE-39-post-numbers/CONTEXT.md) - Brands see the views and engagement each sponsored post got and what 1,000 views cost them; creators see how their sponsored posts did (done)
 - [THE-39 Reports from payments and deals](THE-39-reports/CONTEXT.md) - Brands see what they spent and on whom, creators what they earned and how promptly they were paid, and the admin how the pilot is going (done)
