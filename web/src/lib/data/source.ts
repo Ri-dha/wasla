@@ -31,6 +31,7 @@ import type {
   CampaignListing,
   CampaignReport,
   CampaignState,
+  ConnectablePlatform,
   ContractTerms,
   CreatorCard,
   CreatorDashboard,
@@ -66,7 +67,9 @@ import type {
   ReferenceLists,
   ReportFilter,
   Role,
+  SamplePlatformAccount,
   SocialAccountView,
+  SocialSignIn,
   TermsInput,
   User,
 } from "./types";
@@ -148,15 +151,28 @@ export interface DataSource {
     submitDocument(file: Blob, name?: string): Promise<AccountDocument>;
   };
 
-  /** Connected platforms of the signed-in creator. The OAuth step is simulated in the demo. */
+  /**
+   * Connected platforms of the signed-in creator. The API sends the creator to the platform's own
+   * sign-in and back (`connect` and `reconnect` answer with where to go, `completeConnect`
+   * finishes); the demo skips the sign-in and answers with the account at once.
+   */
   social: {
+    /** The platforms that can be connected right now; none means the site shows no platform stats. Open to everyone. */
+    platforms(): Promise<ConnectablePlatform[]>;
     list(): Promise<SocialAccountView[]>;
-    /** Connects a platform with a made-up first snapshot. Throws `invalid_state` if already connected. */
-    connect(platform: Platform, handle?: string): Promise<SocialAccountView>;
-    /** Refreshes a stale or disconnected account: new snapshot dated now. */
-    reconnect(accountId: string): Promise<SocialAccountView>;
+    /** Starts connecting a platform. Throws `already_connected` (the demo: `invalid_state`) or `platform_unavailable`. */
+    connect(platform: Platform, handle?: string): Promise<SocialAccountView | SocialSignIn>;
+    /** The same for a stale or disconnected account, which must come back as the same platform account. */
+    reconnect(accountId: string): Promise<SocialAccountView | SocialSignIn>;
+    /**
+     * Finishes a sign-in with the code and state the platform sent back. Throws `invalid_state`,
+     * `already_connected`, `account_taken`, `account_mismatch` or `platform_unavailable`.
+     */
+    completeConnect(platform: Platform, input: { code: string; state: string }): Promise<SocialAccountView>;
     /** Removes the account and its stats. */
     disconnect(accountId: string): Promise<void>;
+    /** The sample accounts of the development-only platform sign-in page. */
+    sampleAccounts(platform: Platform): Promise<SamplePlatformAccount[]>;
   };
 
   campaigns: {
@@ -205,7 +221,7 @@ export interface DataSource {
 
   /** Creator search for brands. */
   creators: {
-    /** Filters, sort and paging (12 per page by default). Verified creators always come first. The API answers newest first and ignores the platform, follower and engagement filters and sorts (see `hasCreatorStats`). */
+    /** Filters, sort and paging (12 per page by default). Verified creators always come first. */
     search(query?: CreatorSearchQuery): Promise<Page<CreatorCard>>;
     save(creatorId: string): Promise<void>;
     unsave(creatorId: string): Promise<void>;

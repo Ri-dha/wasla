@@ -429,6 +429,50 @@
         }
       }
     },
+    "/api/v1/social/callback/{platform}": {
+      "post": {
+        "tags": [
+          "social-account-controller"
+        ],
+        "operationId": "callback",
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "instagram",
+                "tiktok",
+                "youtube"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallbackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialAccountView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payments/{id}/unmark": {
       "post": {
         "tags": [
@@ -560,6 +604,71 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PaymentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/social-accounts/{platform}/connect": {
+      "post": {
+        "tags": [
+          "social-account-controller"
+        ],
+        "operationId": "connect",
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "instagram",
+                "tiktok",
+                "youtube"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizeView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/social-accounts/{id}/reconnect": {
+      "post": {
+        "tags": [
+          "social-account-controller"
+        ],
+        "operationId": "reconnect",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizeView"
                 }
               }
             }
@@ -2124,6 +2233,26 @@
         }
       }
     },
+    "/api/v1/platforms": {
+      "get": {
+        "tags": [
+          "platform-controller"
+        ],
+        "operationId": "platforms",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -2157,6 +2286,29 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/UnreadView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/social-accounts": {
+      "get": {
+        "tags": [
+          "social-account-controller"
+        ],
+        "operationId": "mine_2",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SocialAccountView"
+                  }
                 }
               }
             }
@@ -2649,6 +2801,19 @@
             }
           },
           {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "instagram",
+                "tiktok",
+                "youtube"
+              ]
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -2656,7 +2821,9 @@
               "type": "string",
               "enum": [
                 "newest",
-                "price"
+                "price",
+                "followers",
+                "engagement"
               ]
             }
           },
@@ -2739,6 +2906,36 @@
                 "schema": {
                   "type": "string",
                   "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dev/fake-platforms/{platform}/accounts": {
+      "get": {
+        "tags": [
+          "platform-controller"
+        ],
+        "operationId": "fakeAccounts",
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FakeAccountsView"
                 }
               }
             }
@@ -2830,6 +3027,56 @@
             "schema": {
               "type": "boolean",
               "default": false
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "instagram",
+                "tiktok",
+                "youtube"
+              ]
+            }
+          },
+          {
+            "name": "followersMin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "followersMax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "engagementMin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "newest",
+                "followers",
+                "engagement"
+              ]
             }
           },
           {
@@ -3371,6 +3618,29 @@
           }
         }
       }
+    },
+    "/api/v1/me/social-accounts/{id}": {
+      "delete": {
+        "tags": [
+          "social-account-controller"
+        ],
+        "operationId": "disconnect",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3651,6 +3921,18 @@
           }
         }
       },
+      "AudienceSliceView": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "percent": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "CreatorCompleteness": {
         "type": "object",
         "properties": {
@@ -3738,7 +4020,9 @@
           },
           "accounts": {
             "type": "array",
-            "items": {}
+            "items": {
+              "$ref": "#/components/schemas/SocialAccountView"
+            }
           },
           "rateCards": {
             "type": "array",
@@ -3776,6 +4060,118 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        }
+      },
+      "FollowerPointView": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "followers": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SocialAccountView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "creatorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "handle": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "connectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSyncedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/StatsSnapshotView"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowerPointView"
+            }
+          },
+          "ageDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stale": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StatsSnapshotView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "followers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "avgViews": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "avgLikes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "avgComments": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "engagementRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "audienceByCountry": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AudienceSliceView"
+            }
+          },
+          "audienceByAge": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AudienceSliceView"
+            }
+          },
+          "takenAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -4040,6 +4436,17 @@
           }
         }
       },
+      "CallbackRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
       "PaymentPermissions": {
         "type": "object",
         "properties": {
@@ -4139,6 +4546,14 @@
             "type": "string"
           },
           "receiptFileId": {
+            "type": "string"
+          }
+        }
+      },
+      "AuthorizeView": {
+        "type": "object",
+        "properties": {
+          "authorizeUrl": {
             "type": "string"
           }
         }
@@ -5316,12 +5731,78 @@
           }
         }
       },
+      "PlatformOptionView": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "simulated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PlatformsView": {
+        "type": "object",
+        "properties": {
+          "platforms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformOptionView"
+            }
+          }
+        }
+      },
       "UnreadView": {
         "type": "object",
         "properties": {
           "total": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "CardAccountView": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "handle": {
+            "type": "string"
+          },
+          "followers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "engagementRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "avgViews": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastSyncedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ageDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stale": {
+            "type": "boolean"
           }
         }
       },
@@ -5364,9 +5845,13 @@
           },
           "accounts": {
             "type": "array",
-            "items": {}
+            "items": {
+              "$ref": "#/components/schemas/CardAccountView"
+            }
           },
-          "primary": {},
+          "primary": {
+            "$ref": "#/components/schemas/CardAccountView"
+          },
           "startingRate": {
             "$ref": "#/components/schemas/StartingRate"
           },
@@ -5439,6 +5924,29 @@
             "format": "int64"
           },
           "paymentsPaid": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CreatorReportFollowers": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowerPointView"
+            }
+          },
+          "change": {
             "type": "integer",
             "format": "int64"
           }
@@ -5573,6 +6081,12 @@
               "$ref": "#/components/schemas/ReportMonthAmount"
             }
           },
+          "followers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatorReportFollowers"
+            }
+          },
           "byBrand": {
             "type": "array",
             "items": {
@@ -5622,6 +6136,10 @@
         "type": "object",
         "properties": {
           "applications": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "withConnectedAccount": {
             "type": "integer",
             "format": "int64"
           },
@@ -6315,7 +6833,9 @@
           },
           "staleAccounts": {
             "type": "array",
-            "items": {}
+            "items": {
+              "$ref": "#/components/schemas/SocialAccountView"
+            }
           },
           "stats": {
             "$ref": "#/components/schemas/CreatorStats"
@@ -6701,6 +7221,35 @@
           }
         }
       },
+      "FakeAccountView": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "followers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "behaviour": {
+            "type": "string"
+          }
+        }
+      },
+      "FakeAccountsView": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FakeAccountView"
+            }
+          }
+        }
+      },
       "MessagePageView": {
         "type": "object",
         "properties": {
@@ -6943,6 +7492,31 @@
           }
         }
       },
+      "AdminReportPlatformRow": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "tiktok",
+              "youtube"
+            ]
+          },
+          "connected": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "stale": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "syncFailuresToday": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "AdminReportReviewRow": {
         "type": "object",
         "properties": {
@@ -6979,6 +7553,10 @@
             "format": "int64"
           },
           "brands": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "verifiedCreators": {
             "type": "integer",
             "format": "int64"
           },
@@ -7023,6 +7601,12 @@
           "medianReviewHours": {
             "type": "integer",
             "format": "int64"
+          },
+          "platformConnections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminReportPlatformRow"
+            }
           },
           "byNiche": {
             "type": "array",

@@ -41,8 +41,10 @@ afterEach(() => {
 
 describe("apiSource structure", () => {
   it("answers not_implemented for a group or a method that is not wired yet", async () => {
-    expect(await codeOf(apiSource.social.list())).toBe("not_implemented");
-    expect(await codeOf(apiSource.social.connect("instagram"))).toBe("not_implemented");
+    // Every group of today's interface is wired; a later one starts out like this.
+    const later = apiSource as unknown as Record<string, Record<string, () => Promise<unknown>>>;
+    expect(await codeOf(later.reviews.list())).toBe("not_implemented");
+    expect(await codeOf(later.social.refreshNow())).toBe("not_implemented");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

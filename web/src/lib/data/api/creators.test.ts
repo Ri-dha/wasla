@@ -54,11 +54,20 @@ describe("creators.search (THE-17 S-04, PRD S1, FR-15)", () => {
     expect(page).toEqual({ items: [card], total: 13, page: 2, pageSize: 6, pageCount: 3 });
   });
 
-  it("leaves out the platform, follower and engagement filters and the sort (no stats until THE-24)", async () => {
+  it("sends the platform, follower and engagement filters and the sort (THE-24 ST-09, FR-15)", async () => {
     fetchMock.mockImplementation(async () => json(200, { items: [], total: 0, page: 1, pageSize: 12, pageCount: 1 }));
-    const page = await apiSource.creators.search({ platform: "instagram", followersMin: 1000, followersMax: 5000, engagementMin: 3, sort: "engagement" });
-    expect((await sent()).path).toBe("/api/v1/creators");
+    const page = await apiSource.creators.search({ platform: "instagram", followersMin: 1000, followersMax: 5000, engagementMin: 3.5, sort: "engagement" });
+    expect((await sent()).path).toBe("/api/v1/creators?platform=instagram&followersMin=1000&followersMax=5000&engagementMin=3.5&sort=engagement");
     expect(page).toEqual({ items: [], total: 0, page: 1, pageSize: 12, pageCount: 1 });
+  });
+
+  it("reads a verified card with its connected accounts and the primary one (THE-24 ST-09, FR-16)", async () => {
+    const instagram = { platform: "instagram", handle: "@ali.eats", followers: 48_200, engagementRate: 4.6, avgViews: 21_000, lastSyncedAt: "2027-03-01T03:30:00Z", ageDays: 0, stale: false };
+    const tiktok = { platform: "tiktok", handle: "@ali.eats", followers: 9_100, engagementRate: 8.1, avgViews: 30_500, lastSyncedAt: "2027-02-18T03:30:00Z", ageDays: 11, stale: true };
+    fetchMock.mockImplementation(async () => json(200, { items: [{ ...card, verified: true, accounts: [instagram, tiktok], primary: instagram }], total: 1, page: 1, pageSize: 12, pageCount: 1 }));
+    const { items } = await apiSource.creators.search({ sort: "followers" });
+    expect((await sent()).path).toBe("/api/v1/creators?sort=followers");
+    expect(items[0]).toMatchObject({ verified: true, accounts: [instagram, tiktok], primary: instagram });
   });
 
   it("reads a card with no photo, no rate and nothing saved", async () => {

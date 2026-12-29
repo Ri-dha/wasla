@@ -40,6 +40,7 @@ import { demoFile } from "./seed/files";
 import { KEPT_UPLOADS_MAX_CHARS, KEPT_UPLOAD_MAX_BYTES, getDemoStore, type DemoStore } from "./store";
 import { diffTerms, termsInputOf, viewsByDay } from "./terms";
 import {
+  ALL_PLATFORMS,
   accountView,
   accountsOf,
   brandRef,
@@ -821,8 +822,18 @@ export function createDemoSource(options: DemoSourceOptions = {}): DataSource {
     },
 
     social: {
+      platforms() {
+        return ALL_PLATFORMS.map((platform) => ({ platform, simulated: false }));
+      },
       list() {
         return accountsOf(db(), myCreatorId());
+      },
+      // The demo has no platform to come back from: `connect` answers with the account at once.
+      completeConnect() {
+        return fail("not_implemented");
+      },
+      sampleAccounts() {
+        return [];
       },
       connect(platform, handle) {
         const creator = myCreator();

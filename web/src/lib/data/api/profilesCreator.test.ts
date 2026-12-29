@@ -70,6 +70,16 @@ describe("creator profile (THE-13 P-09, FR-05)", () => {
     });
   });
 
+  it("getCreator maps the connected accounts with their latest snapshot and the verified mark (THE-24, FR-06, FR-07)", async () => {
+    const latest = { id: "s-1", accountId: "acct-1", followers: 48200, avgViews: 21000, avgLikes: 1980, avgComments: 119, engagementRate: 4.4, audienceByCountry: [{ label: "IQ", percent: 78 }], audienceByAge: null, takenAt: "2027-03-01T00:30:00Z" };
+    const account = { id: "acct-1", creatorId: PROFILE_ID, platform: "instagram", handle: "@ali.eats", status: "connected", connectedAt: "2027-01-12T09:00:00Z", lastSyncedAt: "2027-03-01T00:30:00Z", latest, history: [{ month: "2027-03", followers: 48200 }], ageDays: 0, stale: false };
+    answerWith(200, { ...view, accounts: [account], verified: true, completeness: { percent: 80, missing: ["rate_for_every_account"], platformsWithoutRate: ["tiktok", "youtube"] } });
+    const result = await apiSource.profiles.getCreator();
+    expect(result.accounts).toEqual([account]);
+    expect(result.verified).toBe(true);
+    expect(result.completeness.missing).toEqual(["rate_for_every_account"]);
+  });
+
   it("getCreator maps a new profile's empty values: no photo, no city, no accounts", async () => {
     answerWith(200, fresh);
     const result = await apiSource.profiles.getCreator();

@@ -1,6 +1,7 @@
 import type { components } from "@/lib/api/schema";
 import type { CreatorCard, CreatorProfile, CreatorProfileInput, CreatorProfileView, ProfileCompleteness, RateCard, RateCardInput } from "../types";
 import { toFileRef } from "./mappers";
+import { toCardAccount, toSocialAccountView } from "./mappersSocial";
 
 type Schemas = components["schemas"];
 
@@ -44,10 +45,9 @@ export function toCreatorCard(view: Schemas["CreatorCardView"]): CreatorCard {
     cityId: view.cityId ?? "",
     country: view.country ?? "IQ",
     languageIds: view.languageIds ?? [],
-    // Connected accounts and their stats are not built yet (THE-24): every creator is unverified.
-    verified: false,
-    accounts: [],
-    primary: null,
+    verified: view.verified ?? false,
+    accounts: (view.accounts ?? []).map(toCardAccount),
+    primary: view.primary ? toCardAccount(view.primary) : null,
     startingRate: rate ? { platform: rate.platform ?? "instagram", format: rate.format ?? "post", price: rate.price ?? 0 } : null,
     saved: view.saved ?? false,
     invitedCampaignIds: view.invitedCampaignIds ?? [],
@@ -58,8 +58,7 @@ export function toCreatorCard(view: Schemas["CreatorCardView"]): CreatorCard {
 export function toCreatorProfileView(view: Schemas["CreatorProfileView"]): CreatorProfileView {
   return {
     profile: toCreatorProfile(view.profile ?? {}),
-    // Connected accounts and their stats are not built yet (THE-24): the API sends none.
-    accounts: [],
+    accounts: (view.accounts ?? []).map(toSocialAccountView),
     rateCards: (view.rateCards ?? []).map(toRateCard),
     verified: view.verified ?? false,
     completeness: {

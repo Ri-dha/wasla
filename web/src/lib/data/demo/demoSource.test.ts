@@ -983,8 +983,10 @@ describe("accounts and settings", () => {
     expect((await ds.profiles.getCreator()).completeness.percent).toBe(100);
     await ds.profiles.removeRateCard(rate.id);
     const tiktok = view.accounts.find((a) => a.platform === "tiktok")!;
-    expect((await ds.social.reconnect(tiktok.id)).stale).toBe(false);
-    expect((await ds.social.connect("youtube", "AliEats")).status).toBe("connected");
+    // The demo has no platform sign-in to leave for: both answer with the account itself.
+    expect(await ds.social.reconnect(tiktok.id)).toMatchObject({ stale: false });
+    expect(await ds.social.connect("youtube", "AliEats")).toMatchObject({ status: "connected" });
+    expect((await ds.social.platforms()).map((option) => option.platform)).toEqual(["instagram", "tiktok", "youtube"]);
     expect(await codeOf(ds.social.connect("youtube"))).toBe("invalid_state");
   });
 

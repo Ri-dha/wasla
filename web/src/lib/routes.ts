@@ -42,6 +42,14 @@ export const routes = {
   reports: (lang: Locale) => `/${lang}/reports`,
   campaignReport: (lang: Locale, id: string) => `/${lang}/reports/campaigns/${encodeURIComponent(id)}`,
   profile: (lang: Locale) => `/${lang}/profile`,
+  /**
+   * The creator's profile editor at its connected platforms, with how a platform sign-in ended:
+   * `outcome` is "connected" or the code it failed with.
+   */
+  profilePlatforms: (lang: Locale, platform: string, outcome: string) =>
+    `/${lang}/profile?platform=${encodeURIComponent(platform)}&connect=${encodeURIComponent(outcome)}#platforms`,
+  /** Where a platform sends the creator back after its sign-in, with `?code=` and `?state=`. */
+  socialCallback: (lang: Locale, platform: string) => `/${lang}/social/callback/${encodeURIComponent(platform)}`,
   notifications: (lang: Locale) => `/${lang}/notifications`,
   settings: (lang: Locale) => `/${lang}/settings`,
 

@@ -124,11 +124,17 @@ describe("applications.listForCampaign (THE-16 AP-11, PRD C5, FR-13)", () => {
     });
   });
 
-  it.each(["engagement", "followers", "newest", undefined] as const)("sorts by newest for %s and leaves the platform filter out (no stats until THE-24)", async (sort) => {
+  it.each(["engagement", "followers", "newest"] as const)("sends the %s sort and the platform filter (THE-24 ST-09, FR-16)", async (sort) => {
     fetchMock.mockImplementation(async () => json(200, { items: [], total: 0, page: 1, pageSize: 5, pageCount: 1, counts }));
     const list = await apiSource.applications.listForCampaign("c-1", { sort, platform: "instagram" });
-    expect((await sent()).path).toBe("/api/v1/me/campaigns/c-1/applications?sort=newest");
+    expect((await sent()).path).toBe(`/api/v1/me/campaigns/c-1/applications?platform=instagram&sort=${sort}`);
     expect(list).toMatchObject({ items: [], total: 0, pageCount: 1 });
+  });
+
+  it("asks for newest first and no platform when none is chosen", async () => {
+    fetchMock.mockImplementation(async () => json(200, { items: [], total: 0, page: 1, pageSize: 5, pageCount: 1, counts }));
+    await apiSource.applications.listForCampaign("c-1");
+    expect((await sent()).path).toBe("/api/v1/me/campaigns/c-1/applications?sort=newest");
   });
 
   it("marks a row whose creator has no card as unavailable", async () => {
