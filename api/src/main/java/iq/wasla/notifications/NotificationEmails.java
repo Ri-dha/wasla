@@ -3,6 +3,7 @@ package iq.wasla.notifications;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -65,11 +66,11 @@ public class NotificationEmails {
                              and c.email_attempts < ?
                            order by c.event_at limit ? for update skip locked)
             returning n.id, n.user_id, n.kind, n.params::text, n.campaign_id, n.deal_id, n.email_attempts,
-                      u.email, u.locale, u.display_name, u.status
+                      u.email, u.locale, u.display_name, u.status, n.event_at
             """;
 
     private record Claimed(UUID id, UUID userId, String kind, String params, UUID campaignId, UUID dealId, int attempts,
-            String email, String locale, String name, String status) {
+            String email, String locale, String name, String status, Instant eventAt) {
     }
 
     private record Digest(List<Claimed> held) {
@@ -134,8 +135,11 @@ public class NotificationEmails {
         return !queued.get() && running.get() == 0;
     }
 
-    /** Claims and sends every pending email, and every one claimed too long ago; returns how many were sent. */
-    public int dispatch(Clock clock) {
+    /**
+     * Claims and sends every pending email, and every one claimed too long ago; returns how many were sent.
+     * One run at a time, oldest notice first: which application opens a campaign's window depends on the order.
+     */
+    public synchronized int dispatch(Clock clock) {
         if (!properties.emailEnabled()) {
             RlsContext.asSystem(tx, () -> jdbc.update(
                     "update notifications set email_state = 'NONE' where email_state in ('PENDING', 'SENDING', 'HELD')"));
@@ -147,7 +151,7 @@ public class NotificationEmails {
             List<Claimed> batch = RlsContext.asSystem(tx, () -> jdbc.query(CLAIM, NotificationEmails::claimed,
                     Timestamp.from(now), Timestamp.from(now), Timestamp.from(now.minus(properties.emailRetryAfter())),
                     properties.emailMaxAttempts(), BATCH));
-            for (Claimed claimed : batch) {
+            for (Claimed claimed : batch.stream().sorted(Comparator.comparing(Claimed::eventAt)).toList()) {
                 if (deliver(claimed, now)) {
                     sent++;
                 }
@@ -233,7 +237,7 @@ public class NotificationEmails {
         }
         List<Claimed> held = jdbc.query("""
                 select n.id, n.user_id, n.kind, n.params::text, n.campaign_id, n.deal_id, n.email_attempts,
-                       u.email, u.locale, u.display_name, u.status
+                       u.email, u.locale, u.display_name, u.status, n.event_at
                 from notifications n join users u on u.id = n.user_id
                 where n.campaign_id = ? and n.kind = 'application_received' and n.email_state = 'HELD'
                 order by n.event_at
@@ -311,7 +315,7 @@ public class NotificationEmails {
     private static Claimed claimed(java.sql.ResultSet row, int index) throws java.sql.SQLException {
         return new Claimed(row.getObject(1, UUID.class), row.getObject(2, UUID.class), row.getString(3), row.getString(4),
                 row.getObject(5, UUID.class), row.getObject(6, UUID.class), row.getInt(7), row.getString(8), row.getString(9),
-                row.getString(10), row.getString(11));
+                row.getString(10), row.getString(11), row.getTimestamp(12).toInstant());
     }
 
     /** A {@link MailSendException} message is safe to log by contract; for anything else only the type is. */

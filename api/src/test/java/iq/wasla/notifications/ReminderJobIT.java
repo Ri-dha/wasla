@@ -256,6 +256,32 @@ class ReminderJobIT extends NotificationsIntegrationTest {
     }
 
     @Test
+    @DisplayName("FR-30: of two applications claimed in one run, the earlier is emailed at once and the later is held")
+    void earlierApplicationOpensTheWindow() throws Exception {
+        String campaign = campaign(brand, new Spec());
+        applied(creator, campaign);
+        applied(approved("CREATOR", "Sara Travels"), campaign);
+        settle();
+        asSystem("update campaigns set application_mail_window_at = null where id = ?::uuid", campaign);
+        asSystem("""
+                update notifications set email_state = 'PENDING', email_attempts = 0, email_sent_at = null
+                where campaign_id = ?::uuid and params->>'actorName' = 'Sara Travels'
+                """, campaign);
+        asSystem("""
+                update notifications set email_state = 'PENDING', email_attempts = 0, email_sent_at = null
+                where campaign_id = ?::uuid and params->>'actorName' = 'Ali Eats'
+                """, campaign);
+        mail.sent.clear();
+
+        emails.dispatch(Clock.systemUTC());
+
+        assertThat(onlyEmailTo(brand).text()).contains("Ali Eats");
+        assertThat(one("""
+                select params->>'actorName' from notifications where campaign_id = ?::uuid and email_state = 'HELD'
+                """, String.class, campaign)).isEqualTo("Sara Travels");
+    }
+
+    @Test
     @DisplayName("FR-30: an email nobody sent after its notice was written is sent by the next run, once")
     void sweepsWaitingEmails() throws Exception {
         asSystem("insert into notifications (user_id, kind, params) values (?::uuid, 'deal_completed', '{\"campaignTitle\":\"Eid sweets box\"}'::jsonb)",
