@@ -104,6 +104,17 @@ class DataExportService {
                         from stats_snapshots s where s.account_id = a.id), '[]'::jsonb)) order by a.platform), '[]'::jsonb)::text
                 from social_accounts a join creator_profiles p on p.id = a.creator_profile_id where p.user_id = :me
                 """);
+        sql.put("postNumbers", """
+                select coalesce(jsonb_agg(jsonb_build_object('dealId', x.deal_id, 'title', x.title,
+                    'platform', lower(x.platform), 'postUrl', x.post_url, 'views', s.views, 'likes', s.likes,
+                    'comments', s.comments, 'postedAt', s.posted_at, 'readAt', s.read_at,
+                    'notAvailable', lower(s.unavailable)) order by x.approved_at, x.id), '[]'::jsonb)::text
+                from deliverables x join deals d on d.id = x.deal_id
+                join creator_profiles p on p.id = d.creator_profile_id
+                cross join lateral (select n.* from post_stats n where n.deliverable_id = x.id
+                                    order by n.day desc limit 1) s
+                where p.user_id = :me
+                """);
         sql.put("savedCreators", """
                 select coalesce(jsonb_agg(jsonb_build_object('creatorId', s.creator_profile_id,
                     'displayName', (select p.display_name from creator_profiles p where p.id = s.creator_profile_id and not p.deleted),

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.jayway.jsonpath.JsonPath;
@@ -16,7 +17,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * NFR-02: each report answers in under 1 second with 3,000 payments (THE-39). Measured as a
+ * NFR-02: each report answers in under 1 second with 3,000 payments and the numbers of 1,500
+ * posts (THE-39). Measured as a
  * running database would answer: statistics gathered, and not the first call.
  */
 class ReportTimingIT extends ReportsIntegrationTest {
@@ -72,6 +74,12 @@ class ReportTimingIT extends ReportsIntegrationTest {
             String both = report(brand, "me/reports/brand", twoYears).andReturn().getResponse().getContentAsString();
             assertThat(((Number) JsonPath.read(both, "$.summary.spend")).longValue()).isEqualTo(DEALS * PRICE);
             assertThat(((Number) JsonPath.read(both, "$.summary.paymentsConfirmed")).longValue()).isEqualTo(DEALS * 2L);
+            assertThat(((Number) JsonPath.read(both, "$.summary.views")).longValue()).isEqualTo(DEALS * 12_000L);
+            String one = report(brand, "me/reports/campaigns/" + campaign).andReturn().getResponse().getContentAsString();
+            assertThat(((Number) JsonPath.read(one, "$.summary.views")).longValue()).isEqualTo(12_000L);
+            assertThat(((Number) JsonPath.read(one, "$.summary.brandAvgCostPerThousandViews")).longValue()).isEqualTo(25_000L);
+            String mine = report(creator, "me/reports/creator", twoYears).andReturn().getResponse().getContentAsString();
+            assertThat(JsonPath.<List<Integer>>read(mine, "$.posts[*].views")).hasSize(DEALS).containsOnly(12_000);
         } finally {
             // The campaigns take their applications, deals, deliverables and payments with them.
             asOwner("delete from campaigns where title like 'report-timing-%'");
@@ -129,6 +137,14 @@ class ReportTimingIT extends ReportsIntegrationTest {
                     + " confirmed_at = d.started_at + (x.sequence * interval '10 days')" + ofBrand);
             jdbc.update("update deals set state = 'COMPLETED', completed_at = started_at + interval '20 days' where brand_profile_id = ?::uuid",
                     brandProfile);
+            // Every post was read on three days.
+            jdbc.update("""
+                    insert into post_stats (deliverable_id, day, views, likes, comments, posted_at, read_at)
+                    select x.id, (x.submitted_at + make_interval(days => n))::date, 4000 * n, 300 * n, 30 * n, x.submitted_at,
+                           x.submitted_at + make_interval(days => n)
+                    from deliverables x join deals d on d.id = x.deal_id cross join generate_series(1, 3) n
+                    where d.brand_profile_id = ?::uuid
+                    """, brandProfile);
             return null;
         });
     }

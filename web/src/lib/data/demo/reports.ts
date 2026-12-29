@@ -131,6 +131,7 @@ export function brandReport(db: DemoDb, brandId: string, filter: ReportFilter = 
         deals: mine.length,
         views: stats.views,
         engagement: stats.engagement,
+        costPerThousandViews: costPerThousand(sum(confirmed.filter((p) => ids.has(p.dealId)).map((p) => p.amount)), stats.views),
         paid: sum(confirmed.filter((p) => ids.has(p.dealId)).map((p) => p.amount)),
         onTime: delivered.filter(onTimeDelivery).length,
         delivered: delivered.length,
@@ -215,6 +216,7 @@ export function campaignReport(db: DemoDb, campaignId: string): CampaignReport {
         likes: d.metrics?.likes ?? null,
         comments: d.metrics?.comments ?? null,
         engagement: postEngagement(d),
+        unavailable: null,
       })),
     payments: deals.map((deal) => {
       const mine = payments.filter((p) => p.dealId === deal.id);
@@ -321,6 +323,7 @@ export function creatorReport(db: DemoDb, creatorId: string, filter: ReportFilte
           engagement: postEngagement(d),
           againstAverage: d.metrics && usual ? Math.round((d.metrics.views / usual - 1) * 100) : null,
           platformNotConnected: !accounts.some((a) => a.platform === d.platform && a.status === "connected"),
+          unavailable: null,
         };
       }),
   };

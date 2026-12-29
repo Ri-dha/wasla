@@ -1,7 +1,7 @@
 import { api, authHeaders } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import type { DataSource } from "../source";
-import type { DocumentKind, ReportFilter, ReportPeriod, ReportRange } from "../types";
+import type { DocumentKind, PostUnavailable, ReportFilter, ReportPeriod, ReportRange } from "../types";
 import { unwrap } from "./errors";
 import { toBrandRef } from "./mappersBrand";
 import { toCampaign, toCreatorRef } from "./mappersCampaigns";
@@ -24,10 +24,10 @@ const periodOf = (filter: ReportFilter) => ({
 
 /**
  * The reports (THE-39): the API works every number out from payments, deals, campaigns and
- * accounts, and from connected platform accounts the follower growth, the applicants with an
- * account and the platform connections (THE-24). Numbers read from a post (views, engagement per
- * post, cost per 1,000 views) come with THE-26 to THE-28: they are null or empty here and the
- * pages hide them (`hasPostStats`).
+ * accounts, from connected platform accounts the follower growth, the applicants with an account
+ * and the platform connections (THE-24), and from each approved post its views, likes and
+ * comments. A number read from a post is null where no post has numbers; the pages show those
+ * parts only when a platform can be connected (`useCreatorStats`).
  */
 export const reports: DataSource["reports"] = {
   async brand(filter = {}) {
@@ -46,10 +46,10 @@ export const reports: DataSource["reports"] = {
         paymentsConfirmed: summary.paymentsConfirmed ?? 0,
         dealsCompleted: summary.dealsCompleted ?? 0,
         dealsStarted: summary.dealsStarted ?? 0,
-        views: null,
+        views: summary.views ?? null,
         postsApproved: summary.postsApproved ?? 0,
-        costPerThousandViews: null,
-        avgEngagement: null,
+        costPerThousandViews: summary.costPerThousandViews ?? null,
+        avgEngagement: summary.avgEngagement ?? null,
       },
       spendByMonth: (view.spendByMonth ?? []).map((point) => ({ month: point.month ?? "", amount: point.amount ?? 0 })),
       byCampaign: (view.byCampaign ?? []).map((row) => ({
@@ -59,25 +59,26 @@ export const reports: DataSource["reports"] = {
         creators: row.creators ?? 0,
         postsApproved: row.postsApproved ?? 0,
         postsTotal: row.postsTotal ?? 0,
-        views: null,
-        engagement: null,
+        views: row.views ?? null,
+        engagement: row.engagement ?? null,
         spend: row.spend ?? 0,
-        costPerThousandViews: null,
+        costPerThousandViews: row.costPerThousandViews ?? null,
       })),
       totals: {
         creators: totals.creators ?? 0,
         postsApproved: totals.postsApproved ?? 0,
         postsTotal: totals.postsTotal ?? 0,
-        views: null,
-        engagement: null,
+        views: totals.views ?? null,
+        engagement: totals.engagement ?? null,
         spend: totals.spend ?? 0,
-        costPerThousandViews: null,
+        costPerThousandViews: totals.costPerThousandViews ?? null,
       },
       byCreator: (view.byCreator ?? []).map((row) => ({
         creator: toCreatorRef(row.creator ?? {}),
         deals: row.deals ?? 0,
-        views: null,
-        engagement: null,
+        views: row.views ?? null,
+        engagement: row.engagement ?? null,
+        costPerThousandViews: row.costPerThousandViews ?? null,
         paid: row.paid ?? 0,
         onTime: row.onTime ?? 0,
         delivered: row.delivered ?? 0,
@@ -98,14 +99,14 @@ export const reports: DataSource["reports"] = {
       summary: {
         spend: summary.spend ?? 0,
         agreed: summary.agreed ?? 0,
-        views: null,
+        views: summary.views ?? null,
         posts: summary.posts ?? 0,
-        likesAndComments: null,
-        engagement: null,
-        costPerThousandViews: null,
-        brandAvgCostPerThousandViews: null,
+        likesAndComments: summary.likesAndComments ?? null,
+        engagement: summary.engagement ?? null,
+        costPerThousandViews: summary.costPerThousandViews ?? null,
+        brandAvgCostPerThousandViews: summary.brandAvgCostPerThousandViews ?? null,
       },
-      viewsByDay: [],
+      viewsByDay: view.viewsByDay ?? [],
       funnel: {
         applications: funnel.applications ?? 0,
         withConnectedAccount: funnel.withConnectedAccount ?? null,
@@ -121,10 +122,11 @@ export const reports: DataSource["reports"] = {
         platform: row.platform ?? "instagram",
         postedAt: row.postedAt ?? null,
         postUrl: row.postUrl ?? null,
-        views: null,
-        likes: null,
-        comments: null,
-        engagement: null,
+        views: row.views ?? null,
+        likes: row.likes ?? null,
+        comments: row.comments ?? null,
+        engagement: row.engagement ?? null,
+        unavailable: (row.unavailable ?? null) as PostUnavailable | null,
       })),
       payments: (view.payments ?? []).map((row) => ({
         creator: toCreatorRef(row.creator ?? {}),
@@ -133,7 +135,7 @@ export const reports: DataSource["reports"] = {
         paidOnTime: row.paidOnTime ?? 0,
         paymentsTotal: row.paymentsTotal ?? 0,
       })),
-      metricsReadAt: null,
+      metricsReadAt: view.metricsReadAt ?? null,
     };
   },
 
@@ -191,10 +193,11 @@ export const reports: DataSource["reports"] = {
         platform: row.platform ?? "instagram",
         brand: toBrandRef(row.brand ?? {}),
         postedAt: row.postedAt ?? null,
-        views: null,
-        engagement: null,
-        againstAverage: null,
-        platformNotConnected: false,
+        views: row.views ?? null,
+        engagement: row.engagement ?? null,
+        againstAverage: row.againstAverage ?? null,
+        platformNotConnected: row.platformNotConnected ?? false,
+        unavailable: (row.unavailable ?? null) as PostUnavailable | null,
       })),
     };
   },

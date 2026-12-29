@@ -24,6 +24,9 @@
     "reading": "{label}: {value}",
     "none": "نییە",
     "notAvailable": "بەردەست نییە",
+    "reasonNoAccount": "هیچ هەژمارێکی {platform} نەبەستراوە",
+    "reasonDisconnected": "هەژماری {platform} پچڕاوە",
+    "reasonNotFound": "پۆستەکە لە هەژماری {platform} نەدۆزرایەوە",
     "total": "کۆی گشتی",
     "xOfY": "{x} لە {y}",
     "payments": "ژمارەی پارەدانەکان: {count}",
@@ -153,8 +156,7 @@
     "viewsSame": "بینینەکان وەک تێکڕای تۆن",
     "notConnected": "{platform} نەبەستراوە",
     "footnote": "براندەکان هەمان ژمارەی پۆستەکان لە ڕاپۆرتەکانی خۆیاندا دەبینن. داهاتەکەت تەنها خۆت دەیبینیت.",
-    "footnoteNoStats": "داهاتەکەت تەنها خۆت دەیبینیت.",
-    "descriptionFollowers": "چەندت بەدەست هێنا، پارەکەت چەند لە کاتی خۆیدا پێدرا، و بینەرانت چۆن گەشە دەکەن."
+    "footnoteNoStats": "داهاتەکەت تەنها خۆت دەیبینیت."
   },
   "reportsAdmin": {
     "description": "پلاتفۆرمەکە بەراورد بە ئامانجەکانی قۆناغی تاقیکاری چۆنە.",

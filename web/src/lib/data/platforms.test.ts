@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { currentCreatorStats, resetCreatorStats, watchCreatorStats } from "./platforms";
+import { currentCreatorStats, resetCreatorStats, showsPostNumbers, watchCreatorStats } from "./platforms";
 
 const fetchMock = vi.fn<(request: Request) => Promise<Response>>();
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -51,5 +51,23 @@ describe("which platforms can be connected (THE-24)", () => {
     expect(await watched()).toEqual({ ready: true, on: false, platforms: [] });
     fetchMock.mockImplementation(async () => json({ platforms: [{ platform: "tiktok", simulated: false }] }));
     expect((await watched()).on).toBe(true);
+  });
+});
+
+describe("whether a report shows the numbers read from posts (THE-39)", () => {
+  const none = { ready: true, on: false, platforms: [] };
+  const instagramOnly = { ready: true, on: true, platforms: [{ platform: "instagram" as const, simulated: true }] };
+
+  it("shows none while no platform can be connected, or before the API has answered", () => {
+    expect(showsPostNumbers(none)).toBe(false);
+    expect(showsPostNumbers(none, ["instagram"])).toBe(false);
+    expect(showsPostNumbers({ ready: false, on: false, platforms: [] }, ["instagram", "tiktok"])).toBe(false);
+  });
+
+  it("shows them for a report across platforms when any can be connected, and for a campaign when one of its own can", () => {
+    expect(showsPostNumbers(instagramOnly)).toBe(true);
+    expect(showsPostNumbers(instagramOnly, ["tiktok", "instagram"])).toBe(true);
+    expect(showsPostNumbers(instagramOnly, ["youtube"])).toBe(false);
+    expect(showsPostNumbers(instagramOnly, [])).toBe(true);
   });
 });

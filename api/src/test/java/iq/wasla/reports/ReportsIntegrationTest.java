@@ -95,6 +95,19 @@ abstract class ReportsIntegrationTest extends AccountIntegrationTest {
         on(M1.atDay(28));
     }
 
+    /**
+     * A read of the post on {@code day}, as the reading job stores it: read at 03:30 in Baghdad, the
+     * post up since 10:00 on {@code postedOn}. Replaces the reason a post never read had.
+     */
+    protected void numbers(String deliverableId, LocalDate postedOn, LocalDate day, long views, long likes, long comments) {
+        asSystem("delete from post_stats where deliverable_id = ?::uuid and unavailable is not null", deliverableId);
+        asSystem("""
+                insert into post_stats (deliverable_id, day, views, likes, comments, posted_at, read_at)
+                values (?::uuid, ?::date, ?, ?, ?, (?::date + time '10:00') at time zone 'Asia/Baghdad',
+                        (?::date + time '03:30') at time zone 'Asia/Baghdad')
+                """, deliverableId, day.toString(), views, likes, comments, postedOn.toString(), day.toString());
+    }
+
     /** Sets the API's clock to noon in Baghdad on that day. */
     protected static void on(LocalDate day) {
         TestClock.setBaghdad(day + "T12:00:00");

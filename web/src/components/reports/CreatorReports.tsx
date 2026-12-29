@@ -9,7 +9,7 @@ import { StatRow } from "@/components/layout/StatRow";
 import { InitialsAvatar } from "@/components/shared/InitialsAvatar";
 import { Money } from "@/components/shared/Money";
 import { useI18n } from "@/i18n/I18nProvider";
-import { getDataSource, hasPostStats, textOf, type CreatorReport, type CreatorReportBrandRow, type CreatorReportPostRow, type ReportFilter } from "@/lib/data";
+import { getDataSource, textOf, type CreatorReport, type CreatorReportBrandRow, type CreatorReportPostRow, type ReportFilter } from "@/lib/data";
 import { useData } from "@/lib/data/hooks";
 import { useCreatorStats } from "@/lib/data/platforms";
 import { baghdadToday } from "@/lib/format";
@@ -23,6 +23,7 @@ import {
   ChartCard,
   ChartEmpty,
   Muted,
+  NotAvailable,
   PLATFORM_LABEL,
   PlatformSelect,
   ReportError,
@@ -31,6 +32,7 @@ import {
   ReportPrintStyles,
   ReportTable,
   TYPE_LABEL,
+  useUnavailableReason,
   type ReportColumn,
 } from "./reportBits";
 
@@ -40,7 +42,7 @@ export function CreatorReports() {
   const ds = getDataSource();
   const [filter, setFilter] = useState<ReportFilter>({});
   const report = useData("reports-creator", () => ds.reports.creator(filter), [JSON.stringify(filter)]);
-  // Follower growth needs a platform that can be connected; a post's own numbers are still demo-only.
+  // Follower growth and a post's own numbers need a platform that can be connected.
   const accountStats = useCreatorStats().on;
 
   return (
@@ -48,7 +50,7 @@ export function CreatorReports() {
       <ReportPrintStyles />
       <PageHeader
         title={t("pages.creatorReports")}
-        description={t(hasPostStats ? "reportsCreator.description" : accountStats ? "reportsCreator.descriptionFollowers" : "reportsCreator.descriptionNoStats")}
+        description={t(accountStats ? "reportsCreator.description" : "reportsCreator.descriptionNoStats")}
       />
       <ReportFilterBar filter={filter} onChange={setFilter} range={report.data?.range}>
         <PlatformSelect value={filter.platform} onChange={(platform) => setFilter({ ...filter, platform })} />
@@ -130,6 +132,7 @@ function CreatorReportBody({ report }: { report: CreatorReport }) {
     },
   ];
 
+  const reasonOf = useUnavailableReason();
   const against = (row: CreatorReportPostRow) => {
     if (row.platformNotConnected) return <Muted>{t("reportsCreator.notConnected", { platform: t(PLATFORM_LABEL[row.platform]) })}</Muted>;
     if (row.againstAverage === null) return none;
@@ -158,12 +161,12 @@ function CreatorReportBody({ report }: { report: CreatorReport }) {
       id: "views",
       header: t("reportsCommon.views"),
       numeric: true,
-      hidden: !hasPostStats,
-      cell: (row) => (row.views === null ? <Muted>{t("reportsCommon.notAvailable")}</Muted> : format.number(row.views)),
-      csv: (row) => row.views,
+      hidden: !accountStats,
+      cell: (row) => (row.views === null ? <NotAvailable post={row} /> : format.number(row.views)),
+      csv: (row) => row.views ?? reasonOf(row),
     },
-    { id: "engagement", header: t("reportsCommon.engagement"), numeric: true, hidden: !hasPostStats, cell: (row) => (row.engagement === null ? none : format.percent(row.engagement)), csv: (row) => row.engagement },
-    { id: "against", header: t("reportsCreator.colAgainst"), hidden: !hasPostStats, cell: against, csv: (row) => row.againstAverage },
+    { id: "engagement", header: t("reportsCommon.engagement"), numeric: true, hidden: !accountStats, cell: (row) => (row.engagement === null ? none : format.percent(row.engagement)), csv: (row) => row.engagement },
+    { id: "against", header: t("reportsCreator.colAgainst"), hidden: !accountStats, cell: against, csv: (row) => row.againstAverage },
   ];
 
   return (
@@ -276,7 +279,7 @@ function CreatorReportBody({ report }: { report: CreatorReport }) {
         rowKey={(row) => row.deliverableId}
         csvName="wasla-sponsored-posts"
         empty={<ChartEmpty>{t("reportsCreator.postsEmpty")}</ChartEmpty>}
-        note={t(hasPostStats ? "reportsCreator.footnote" : "reportsCreator.footnoteNoStats")}
+        note={t(accountStats ? "reportsCreator.footnote" : "reportsCreator.footnoteNoStats")}
       />
     </>
   );

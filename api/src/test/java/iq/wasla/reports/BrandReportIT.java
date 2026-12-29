@@ -1,6 +1,9 @@
 package iq.wasla.reports;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -72,6 +75,78 @@ class BrandReportIT extends ReportsIntegrationTest {
                 .andExpect(jsonPath("$.summary.dealsStarted").value(2))
                 .andExpect(jsonPath("$.byCampaign", hasSize(1)))
                 .andExpect(jsonPath("$.byCampaign[0].title").value("Theirs"));
+    }
+
+    @Test
+    @DisplayName("RP-09, FR-03: views, engagement and cost per 1,000 views come from each post's latest numbers, by the day the post was approved; a post without numbers counts in no total, and another brand sees none")
+    void postNumbers() throws Exception {
+        twoMonthsOfDeals();
+        String aliPost = one("select x.id::text from deliverables x join deals d on d.id = x.deal_id"
+                + " where d.campaign_id = ?::uuid and x.state = 'APPROVED'", String.class, campaignA);
+        String saraPost = one("select x.id::text from deliverables x join deals d on d.id = x.deal_id"
+                + " where d.campaign_id = ?::uuid and x.state = 'APPROVED'", String.class, campaignB);
+        // Approved with no connected account: the post has a reason and no numbers.
+        org.assertj.core.api.Assertions.assertThat(one("select unavailable from post_stats where deliverable_id = ?::uuid",
+                String.class, saraPost)).isEqualTo("NO_ACCOUNT");
+        numbers(aliPost, M0.atDay(21), M0.atDay(23), 25_000, 1_000, 100);
+        numbers(aliPost, M0.atDay(21), M0.atDay(24), 40_000, 2_000, 400);
+
+        report(brand, PATH, bothMonths()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.views").value(40_000))
+                .andExpect(jsonPath("$.summary.avgEngagement").value(6.0))
+                .andExpect(jsonPath("$.summary.costPerThousandViews").value(17_500))
+                .andExpect(jsonPath("$.byCampaign[0].campaignId").value(campaignB))
+                .andExpect(jsonPath("$.byCampaign[0].views").value(nullValue()))
+                .andExpect(jsonPath("$.byCampaign[0].engagement").value(nullValue()))
+                .andExpect(jsonPath("$.byCampaign[0].costPerThousandViews").value(nullValue()))
+                .andExpect(jsonPath("$.byCampaign[1].campaignId").value(campaignA))
+                .andExpect(jsonPath("$.byCampaign[1].views").value(40_000))
+                .andExpect(jsonPath("$.byCampaign[1].engagement").value(6.0))
+                .andExpect(jsonPath("$.byCampaign[1].costPerThousandViews").value(7_500))
+                .andExpect(jsonPath("$.totals.views").value(40_000))
+                .andExpect(jsonPath("$.totals.engagement").value(6.0))
+                .andExpect(jsonPath("$.totals.costPerThousandViews").value(17_500))
+                .andExpect(jsonPath("$.byCreator[0].creator.displayName").value("Ali Eats"))
+                .andExpect(jsonPath("$.byCreator[0].views").value(40_000))
+                .andExpect(jsonPath("$.byCreator[0].engagement").value(6.0))
+                .andExpect(jsonPath("$.byCreator[0].costPerThousandViews").value(12_500))
+                .andExpect(jsonPath("$.byCreator[1].views").value(nullValue()))
+                .andExpect(jsonPath("$.byCreator[1].engagement").value(nullValue()))
+                .andExpect(jsonPath("$.byCreator[1].costPerThousandViews").value(nullValue()));
+
+        numbers(saraPost, M1.atDay(18), M1.atDay(20), 10_000, 900, 100);
+
+        report(brand, PATH, bothMonths()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.views").value(50_000))
+                .andExpect(jsonPath("$.summary.avgEngagement").value(6.8))
+                .andExpect(jsonPath("$.summary.costPerThousandViews").value(14_000))
+                .andExpect(jsonPath("$.byCampaign[0].views").value(10_000))
+                .andExpect(jsonPath("$.byCampaign[0].engagement").value(10.0))
+                .andExpect(jsonPath("$.byCampaign[0].costPerThousandViews").value(40_000))
+                .andExpect(jsonPath("$.byCreator[1].views").value(10_000));
+        // Views count where the post was approved, spend where the payment was confirmed.
+        report(brand, PATH, custom(M0.atDay(1), M0.atEndOfMonth())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.views").value(40_000))
+                .andExpect(jsonPath("$.summary.costPerThousandViews").value(3_750))
+                .andExpect(jsonPath("$.byCampaign[?(@.title == 'Second')].views").value(contains(nullValue())));
+        report(brand, PATH, custom(M1.atDay(1), M1.atEndOfMonth())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.views").value(10_000))
+                .andExpect(jsonPath("$.summary.costPerThousandViews").value(55_000));
+        report(brand, PATH, bothMonths("platform", "tiktok")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.views").value(10_000));
+
+        // A post read with no views yet: counted as 0 views, with no rate and no cost.
+        numbers(saraPost, M1.atDay(18), M1.atDay(21), 0, 0, 0);
+        report(brand, PATH, custom(M1.atDay(1), M1.atEndOfMonth())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.views").value(0))
+                .andExpect(jsonPath("$.summary.avgEngagement").value(nullValue()))
+                .andExpect(jsonPath("$.summary.costPerThousandViews").value(nullValue()));
+
+        report(otherBrand, PATH, bothMonths()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.views").value(nullValue()))
+                .andExpect(jsonPath("$.summary.costPerThousandViews").value(nullValue()))
+                .andExpect(jsonPath("$.byCampaign[0].views").value(nullValue()))
+                .andExpect(jsonPath("$.byCreator[*].views", everyItem(nullValue())));
     }
 
     @Test
