@@ -24,6 +24,9 @@
     "reading": "{label}: {value}",
     "none": "لا يوجد",
     "notAvailable": "غير متاح",
+    "reasonNoAccount": "لا يوجد حساب {platform} مربوط",
+    "reasonDisconnected": "تم فصل حساب {platform}",
+    "reasonNotFound": "لم يُعثر على المنشور في حساب {platform}",
     "total": "المجموع",
     "xOfY": "{x} من {y}",
     "payments": "عدد الدفعات: {count}",
@@ -153,8 +156,7 @@
     "viewsSame": "المشاهدات مطابقة لمتوسطك",
     "notConnected": "{platform} غير مربوط",
     "footnote": "ترى العلامات التجارية أرقام المنشورات نفسها في تقاريرها. أرباحك لا يراها أحد غيرك.",
-    "footnoteNoStats": "أرباحك ظاهرة لك وحدك.",
-    "descriptionFollowers": "ما كسبته، ومدى التزام العلامات بمواعيد الدفع، وكيف ينمو جمهورك."
+    "footnoteNoStats": "أرباحك ظاهرة لك وحدك."
   },
   "reportsAdmin": {
     "description": "أداء المنصة مقارنةً بأهداف المرحلة التجريبية.",

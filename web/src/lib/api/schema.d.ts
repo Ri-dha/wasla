@@ -2357,6 +2357,15 @@ export interface components {
             brand?: components["schemas"]["BrandRefView"];
             /** Format: date-time */
             postedAt?: string;
+            /** Format: int64 */
+            views?: number;
+            /** Format: double */
+            engagement?: number;
+            /** Format: int64 */
+            againstAverage?: number;
+            platformNotConnected?: boolean;
+            /** @enum {string} */
+            unavailable?: "no_account" | "disconnected" | "not_found";
         };
         CreatorReportSummary: {
             /** Format: int64 */
@@ -2452,6 +2461,16 @@ export interface components {
             /** Format: date-time */
             postedAt?: string;
             postUrl?: string;
+            /** Format: int64 */
+            views?: number;
+            /** Format: int64 */
+            likes?: number;
+            /** Format: int64 */
+            comments?: number;
+            /** Format: double */
+            engagement?: number;
+            /** @enum {string} */
+            unavailable?: "no_account" | "disconnected" | "not_found";
         };
         CampaignReportSummary: {
             /** Format: int64 */
@@ -2460,6 +2479,16 @@ export interface components {
             agreed?: number;
             /** Format: int64 */
             posts?: number;
+            /** Format: int64 */
+            views?: number;
+            /** Format: int64 */
+            likesAndComments?: number;
+            /** Format: double */
+            engagement?: number;
+            /** Format: int64 */
+            costPerThousandViews?: number;
+            /** Format: int64 */
+            brandAvgCostPerThousandViews?: number;
         };
         CampaignReportView: {
             campaign?: components["schemas"]["CampaignView"];
@@ -2470,9 +2499,12 @@ export interface components {
             /** Format: date */
             ranTo?: string;
             summary?: components["schemas"]["CampaignReportSummary"];
+            viewsByDay?: number[];
             funnel?: components["schemas"]["CampaignReportFunnel"];
             posts?: components["schemas"]["CampaignReportPostRow"][];
             payments?: components["schemas"]["CampaignReportPaymentRow"][];
+            /** Format: date-time */
+            metricsReadAt?: string;
         };
         BrandReportCampaignRow: {
             /** Format: uuid */
@@ -2488,6 +2520,12 @@ export interface components {
             postsTotal?: number;
             /** Format: int64 */
             spend?: number;
+            /** Format: int64 */
+            views?: number;
+            /** Format: double */
+            engagement?: number;
+            /** Format: int64 */
+            costPerThousandViews?: number;
         };
         BrandReportCreatorRow: {
             creator?: components["schemas"]["CreatorRefView"];
@@ -2501,6 +2539,12 @@ export interface components {
             delivered?: number;
             /** Format: int64 */
             revisionsUsed?: number;
+            /** Format: int64 */
+            views?: number;
+            /** Format: double */
+            engagement?: number;
+            /** Format: int64 */
+            costPerThousandViews?: number;
         };
         BrandReportSummary: {
             /** Format: int64 */
@@ -2513,6 +2557,12 @@ export interface components {
             dealsStarted?: number;
             /** Format: int64 */
             postsApproved?: number;
+            /** Format: int64 */
+            views?: number;
+            /** Format: int64 */
+            costPerThousandViews?: number;
+            /** Format: double */
+            avgEngagement?: number;
         };
         BrandReportTotals: {
             /** Format: int64 */
@@ -2523,6 +2573,12 @@ export interface components {
             postsTotal?: number;
             /** Format: int64 */
             spend?: number;
+            /** Format: int64 */
+            views?: number;
+            /** Format: double */
+            engagement?: number;
+            /** Format: int64 */
+            costPerThousandViews?: number;
         };
         BrandReportView: {
             range?: components["schemas"]["ReportRangeView"];

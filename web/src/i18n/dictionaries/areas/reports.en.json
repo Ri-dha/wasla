@@ -24,6 +24,9 @@
     "reading": "{label}: {value}",
     "none": "None",
     "notAvailable": "Not available",
+    "reasonNoAccount": "No {platform} account is connected",
+    "reasonDisconnected": "The {platform} account was disconnected",
+    "reasonNotFound": "The post was not found on the {platform} account",
     "total": "Total",
     "xOfY": "{x} of {y}",
     "payments": "{count} payments",
@@ -153,8 +156,7 @@
     "viewsSame": "Views match your average",
     "notConnected": "{platform} is not connected",
     "footnote": "Brands see the same post numbers in their own reports. Your earnings are visible only to you.",
-    "footnoteNoStats": "Your earnings are visible only to you.",
-    "descriptionFollowers": "What you earned, how promptly you were paid, and how your audience is growing."
+    "footnoteNoStats": "Your earnings are visible only to you."
   },
   "reportsAdmin": {
     "description": "How the platform is doing against the pilot targets.",

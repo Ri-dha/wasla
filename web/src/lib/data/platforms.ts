@@ -8,7 +8,8 @@ import type { ConnectablePlatform, Platform } from "./types";
  * Which platforms a creator can connect, and so whether the site shows numbers read from connected
  * accounts at all (THE-24). The API says which; with none, pages hide the connect section, the
  * profile stats, the platform, follower and engagement filters, sorts and columns, the follower
- * cards and the platform connections table. The demo always has all three.
+ * cards, the platform connections table and, in reports, every number read from a post. The demo
+ * always has all three.
  */
 export interface CreatorStatsSupport {
   /** False until the API has answered; nothing that depends on stats should load before. */
@@ -66,6 +67,16 @@ export function useCreatorStats(): CreatorStatsSupport {
     currentCreatorStats,
     () => (DEMO ? IN_DEMO : WAITING),
   );
+}
+
+/**
+ * Whether a report shows the numbers read from posts (views, likes, comments, engagement per
+ * post, cost per 1,000 views): when one of `platforms` can be connected, or, with none named,
+ * when any platform can. Posts are read through the same adapters accounts are (THE-39).
+ */
+export function showsPostNumbers(support: CreatorStatsSupport, platforms?: Platform[]): boolean {
+  if (!platforms || platforms.length === 0) return support.on;
+  return support.platforms.some((entry) => platforms.includes(entry.platform));
 }
 
 /** For tests: forget the answer, so the next reader asks again. */

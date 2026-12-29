@@ -6,7 +6,7 @@ import { WarningIcon } from "@/components/shared/icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
-import type { DataError, DeliverableType, Platform, ReportFilter, ReportPeriod, ReportRange } from "@/lib/data";
+import type { DataError, DeliverableType, Platform, PostUnavailable, ReportFilter, ReportPeriod, ReportRange } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { downloadCsv, type CsvCell } from "./csv";
 import { useFormat } from "./format";
@@ -23,6 +23,32 @@ export const TYPE_LABEL: Record<DeliverableType, I18nKey> = {
   story: "reportsCommon.typeStory",
   video: "reportsCommon.typeVideo",
 };
+
+const UNAVAILABLE_LABEL: Record<PostUnavailable, I18nKey> = {
+  no_account: "reportsCommon.reasonNoAccount",
+  disconnected: "reportsCommon.reasonDisconnected",
+  not_found: "reportsCommon.reasonNotFound",
+};
+
+type UnreadPost = { platform: Platform; unavailable: PostUnavailable | null };
+
+/** Why a post has no numbers, in words; undefined when no reason is known. */
+export function useUnavailableReason(): (post: UnreadPost) => string | undefined {
+  const { t } = useI18n();
+  return (post) => (post.unavailable ? t(UNAVAILABLE_LABEL[post.unavailable], { platform: t(PLATFORM_LABEL[post.platform]) }) : undefined);
+}
+
+/** "Not available" for a post without numbers, with the reason under it when one is known. */
+export function NotAvailable({ post }: { post: UnreadPost }) {
+  const { t } = useI18n();
+  const reason = useUnavailableReason()(post);
+  return (
+    <Muted>
+      {t("reportsCommon.notAvailable")}
+      {reason && <span className="block min-w-44 text-sm font-normal whitespace-normal">{reason}</span>}
+    </Muted>
+  );
+}
 
 /** A custom range covers at most 24 months: the day that many months from `iso`, less (or plus) one day. */
 function monthsAway(iso: string | undefined, months: number): string | undefined {

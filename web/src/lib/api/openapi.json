@@ -5985,6 +5985,29 @@
           "postedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "views": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "engagement": {
+            "type": "number",
+            "format": "double"
+          },
+          "againstAverage": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformNotConnected": {
+            "type": "boolean"
+          },
+          "unavailable": {
+            "type": "string",
+            "enum": [
+              "no_account",
+              "disconnected",
+              "not_found"
+            ]
           }
         }
       },
@@ -6217,6 +6240,30 @@
           },
           "postUrl": {
             "type": "string"
+          },
+          "views": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "likes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "comments": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "engagement": {
+            "type": "number",
+            "format": "double"
+          },
+          "unavailable": {
+            "type": "string",
+            "enum": [
+              "no_account",
+              "disconnected",
+              "not_found"
+            ]
           }
         }
       },
@@ -6232,6 +6279,26 @@
             "format": "int64"
           },
           "posts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "views": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "likesAndComments": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "engagement": {
+            "type": "number",
+            "format": "double"
+          },
+          "costPerThousandViews": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "brandAvgCostPerThousandViews": {
             "type": "integer",
             "format": "int64"
           }
@@ -6258,6 +6325,13 @@
           "summary": {
             "$ref": "#/components/schemas/CampaignReportSummary"
           },
+          "viewsByDay": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
           "funnel": {
             "$ref": "#/components/schemas/CampaignReportFunnel"
           },
@@ -6272,6 +6346,10 @@
             "items": {
               "$ref": "#/components/schemas/CampaignReportPaymentRow"
             }
+          },
+          "metricsReadAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -6309,6 +6387,18 @@
           "spend": {
             "type": "integer",
             "format": "int64"
+          },
+          "views": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "engagement": {
+            "type": "number",
+            "format": "double"
+          },
+          "costPerThousandViews": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -6337,6 +6427,18 @@
           "revisionsUsed": {
             "type": "integer",
             "format": "int64"
+          },
+          "views": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "engagement": {
+            "type": "number",
+            "format": "double"
+          },
+          "costPerThousandViews": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -6362,6 +6464,18 @@
           "postsApproved": {
             "type": "integer",
             "format": "int64"
+          },
+          "views": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "costPerThousandViews": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "avgEngagement": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -6381,6 +6495,18 @@
             "format": "int64"
           },
           "spend": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "views": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "engagement": {
+            "type": "number",
+            "format": "double"
+          },
+          "costPerThousandViews": {
             "type": "integer",
             "format": "int64"
           }

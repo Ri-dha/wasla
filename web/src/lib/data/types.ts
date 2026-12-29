@@ -1183,9 +1183,9 @@ export interface BrandReportCampaignRow {
   creators: number;
   postsApproved: number;
   postsTotal: number;
-  /** Null, like every number read from a post, while `hasPostStats` is off. */
+  /** Views of the approved posts that have numbers; null, like every number read from a post, when none has. */
   views: number | null;
-  /** Percent; null when no approved post reports likes. */
+  /** Likes plus comments over views, percent; null without views. */
   engagement: number | null;
   /** Payments the creator confirmed. */
   spend: number;
@@ -1197,6 +1197,8 @@ export interface BrandReportCreatorRow {
   deals: number;
   views: number | null;
   engagement: number | null;
+  /** What the creator was paid over their posts' views. */
+  costPerThousandViews: number | null;
   paid: number;
   /** Deliverables submitted on or before their due date, of those submitted. */
   onTime: number;
@@ -1223,6 +1225,9 @@ export interface BrandReport {
   byCreator: BrandReportCreatorRow[];
 }
 
+/** Why an approved post has never been read: no account on its platform, the account disconnected, or the post not found under it. */
+export type PostUnavailable = "no_account" | "disconnected" | "not_found";
+
 export interface CampaignReportPostRow {
   deliverableId: string;
   creator: CreatorRef;
@@ -1231,12 +1236,14 @@ export interface CampaignReportPostRow {
   platform: Platform;
   postedAt: string | null;
   postUrl: string | null;
-  /** Null: not available (account disconnected). */
+  /** Null: not available. */
   views: number | null;
   likes: number | null;
   comments: number | null;
   /** (likes + comments) over views, percent. */
   engagement: number | null;
+  /** Set when the post was never read; null when it has numbers or the reason is not known. */
+  unavailable: PostUnavailable | null;
 }
 
 export interface CampaignReport {
@@ -1256,7 +1263,7 @@ export interface CampaignReport {
     /** The brand's cost per 1,000 views across all its campaigns. */
     brandAvgCostPerThousandViews: number | null;
   };
-  /** Seven numbers: views on day 1 to day 7 after posting, all approved posts together. Empty without platform stats. */
+  /** Seven numbers: views gained on day 1 to day 7 after posting, all approved posts together. */
   viewsByDay: number[];
   funnel: { applications: number; withConnectedAccount: number | null; shortlisted: number; dealsSigned: number; postsApproved: number };
   posts: CampaignReportPostRow[];
@@ -1292,8 +1299,9 @@ export interface CreatorReportPostRow {
   engagement: number | null;
   /** Percent above (+) or below (-) the creator's average views on that platform; null if unknown. */
   againstAverage: number | null;
-  /** True when the platform account is not connected, so there are no numbers. */
+  /** True when the platform account is not connected, so nothing more is read. */
   platformNotConnected: boolean;
+  unavailable: PostUnavailable | null;
 }
 
 export interface CreatorReport {
