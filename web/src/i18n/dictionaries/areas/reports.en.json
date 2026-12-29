@@ -153,7 +153,8 @@
     "viewsSame": "Views match your average",
     "notConnected": "{platform} is not connected",
     "footnote": "Brands see the same post numbers in their own reports. Your earnings are visible only to you.",
-    "footnoteNoStats": "Your earnings are visible only to you."
+    "footnoteNoStats": "Your earnings are visible only to you.",
+    "descriptionFollowers": "What you earned, how promptly you were paid, and how your audience is growing."
   },
   "reportsAdmin": {
     "description": "How the platform is doing against the pilot targets.",

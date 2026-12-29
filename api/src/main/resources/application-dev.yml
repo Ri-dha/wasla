@@ -13,6 +13,8 @@ wasla:
   storage:
     access-key: ${WASLA_S3_ACCESS_KEY:wasla_dev}
     secret-key: ${WASLA_S3_SECRET_KEY:wasla_dev_secret}
+  stats:
+    token-key: ${WASLA_TOKEN_KEY:ZGV2LW9ubHktd2FzbGEtdG9rZW4ta2V5LTAwMDAwMDA=}
 
 logging:
   level:

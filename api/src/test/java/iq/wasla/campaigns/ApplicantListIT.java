@@ -157,7 +157,10 @@ class ApplicantListIT extends CampaignsIntegrationTest {
                 .andExpect(jsonPath("$.items[*].application.id", contains(newest, middle, oldest)));
         applicants(brand, campaign, "sort", "price")
                 .andExpect(jsonPath("$.items[*].application.id", contains(middle, newest, oldest)));
-        invalid(applicants(brand, campaign, "sort", "followers"), "sort");
+        // THE-24: followers and engagement are sorts now; with no connected account they fall back to newest.
+        applicants(brand, campaign, "sort", "followers")
+                .andExpect(jsonPath("$.items[*].application.id", contains(newest, middle, oldest)));
+        invalid(applicants(brand, campaign, "sort", "views"), "sort");
     }
 
     @Test

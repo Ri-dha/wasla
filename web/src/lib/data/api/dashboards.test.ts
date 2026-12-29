@@ -120,7 +120,7 @@ describe("the brand's dashboard on the API (THE-38 N-06, FR-03)", () => {
 });
 
 describe("the creator's dashboard on the API (THE-38 N-07, FR-03)", () => {
-  it("maps the numbers, the attention rows and the suggested campaigns; no account is stale until platforms connect", async () => {
+  it("maps the numbers, the attention rows, the suggested campaigns and the stale accounts (THE-24, FR-06)", async () => {
     fetchMock.mockImplementation(async () =>
       json(200, {
         profile: {
@@ -131,7 +131,7 @@ describe("the creator's dashboard on the API (THE-38 N-07, FR-03)", () => {
           completeness: { percent: 40, missing: ["photo"], platformsWithoutRate: [] },
           viewer: null,
         },
-        staleAccounts: [],
+        staleAccounts: [{ id: "acct-1", creatorId: "p-1", platform: "tiktok", handle: "@ali.eats", status: "connected", connectedAt: "2027-01-02T09:00:00Z", lastSyncedAt: "2027-02-18T03:30:00Z", latest: null, history: [], ageDays: 11, stale: true }],
         stats: { applicationsWaiting: 2, shortlisted: 1, invitations: 1, invitationFrom: "Zain Cafe", activeDeals: 2, deliverablesDueThisWeek: 2, owedToYou: 500000, markedPaidToConfirm: 125000 },
         attention: [
           { ...blank, id: "confirm_payment-p-1", kind: "confirm_payment", actorName: "Zain Cafe", campaignId: "c-1", campaignTitle: "Eid sweets box", dealId: "deal-1", paymentId: "p-1", amount: 125000, dueDate: "2027-01-08" },
@@ -146,7 +146,9 @@ describe("the creator's dashboard on the API (THE-38 N-07, FR-03)", () => {
     expect(await sent()).toEqual({ method: "GET", path: "/api/v1/me/dashboard/creator", auth: "Bearer token-1" });
     expect(dashboard.profile.profile).toMatchObject({ id: "p-1", displayName: "Ali Eats", nicheIds: ["food"] });
     expect(dashboard.profile.completeness.percent).toBe(40);
-    expect(dashboard.staleAccounts).toEqual([]);
+    expect(dashboard.staleAccounts).toEqual([
+      { id: "acct-1", creatorId: "p-1", platform: "tiktok", handle: "@ali.eats", status: "connected", connectedAt: "2027-01-02T09:00:00Z", lastSyncedAt: "2027-02-18T03:30:00Z", latest: null, history: [], ageDays: 11, stale: true },
+    ]);
     expect(dashboard.stats).toEqual({
       applicationsWaiting: 2,
       shortlisted: 1,

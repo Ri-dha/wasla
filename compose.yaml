@@ -86,6 +86,12 @@ services:
       WASLA_S3_SECRET_KEY: ${WASLA_S3_SECRET_KEY:-}
       # Created at start-up in the dev profile only; in prod it must already exist.
       WASLA_S3_BUCKET: ${WASLA_S3_BUCKET:-wasla}
+      # The key platform tokens are encrypted with. No fallback, as for the other secrets.
+      WASLA_TOKEN_KEY: ${WASLA_TOKEN_KEY:-}
+      # Development only (refused by the prod profile): platforms served by the fake adapter.
+      WASLA_FAKE_PLATFORMS: ${WASLA_FAKE_PLATFORMS:-}
+      WASLA_STATS_SYNC_CRON: ${WASLA_STATS_SYNC_CRON:-0 30 3 * * *}
+      WASLA_STATS_RETRY_WAITS: ${WASLA_STATS_RETRY_WAITS:-2s,10s}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
     ports:
       - "127.0.0.1:8080:8080"

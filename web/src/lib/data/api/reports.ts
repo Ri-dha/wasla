@@ -5,6 +5,7 @@ import type { DocumentKind, ReportFilter, ReportPeriod, ReportRange } from "../t
 import { unwrap } from "./errors";
 import { toBrandRef } from "./mappersBrand";
 import { toCampaign, toCreatorRef } from "./mappersCampaigns";
+import { toFollowerPoint } from "./mappersSocial";
 
 type Schemas = components["schemas"];
 
@@ -23,8 +24,10 @@ const periodOf = (filter: ReportFilter) => ({
 
 /**
  * The reports (THE-39): the API works every number out from payments, deals, campaigns and
- * accounts. Numbers read from a platform (views, engagement, followers, connections) come with
- * THE-24 to THE-28: they are null or empty here and the pages hide them (`hasCreatorStats`).
+ * accounts, and from connected platform accounts the follower growth, the applicants with an
+ * account and the platform connections (THE-24). Numbers read from a post (views, engagement per
+ * post, cost per 1,000 views) come with THE-26 to THE-28: they are null or empty here and the
+ * pages hide them (`hasPostStats`).
  */
 export const reports: DataSource["reports"] = {
   async brand(filter = {}) {
@@ -105,7 +108,7 @@ export const reports: DataSource["reports"] = {
       viewsByDay: [],
       funnel: {
         applications: funnel.applications ?? 0,
-        withConnectedAccount: null,
+        withConnectedAccount: funnel.withConnectedAccount ?? null,
         shortlisted: funnel.shortlisted ?? 0,
         dealsSigned: funnel.dealsSigned ?? 0,
         postsApproved: funnel.postsApproved ?? 0,
@@ -159,7 +162,11 @@ export const reports: DataSource["reports"] = {
         avgDaysLate: summary.avgDaysLate ?? 0,
       },
       earningsByMonth: (view.earningsByMonth ?? []).map((point) => ({ month: point.month ?? "", amount: point.amount ?? 0 })),
-      followers: [],
+      followers: (view.followers ?? []).map((series) => ({
+        platform: series.platform ?? "instagram",
+        history: (series.history ?? []).map(toFollowerPoint),
+        change: series.change ?? 0,
+      })),
       byBrand: (view.byBrand ?? []).map((row) => ({
         brand: toBrandRef(row.brand ?? {}),
         deals: row.deals ?? 0,
@@ -208,7 +215,7 @@ export const reports: DataSource["reports"] = {
         pilotGate: summary.pilotGate ?? 0,
         activeBrands: summary.activeBrands ?? 0,
         brands: summary.brands ?? 0,
-        verifiedCreators: null,
+        verifiedCreators: summary.verifiedCreators ?? null,
         creators: summary.creators ?? 0,
         paymentsTracked: summary.paymentsTracked ?? 0,
         paidLatePercent: summary.paidLatePercent ?? 0,
@@ -228,7 +235,12 @@ export const reports: DataSource["reports"] = {
         rejected: row.rejected ?? 0,
       })),
       medianReviewHours: view.medianReviewHours ?? null,
-      platformConnections: [],
+      platformConnections: (view.platformConnections ?? []).map((row) => ({
+        platform: row.platform ?? "instagram",
+        connected: row.connected ?? 0,
+        stale: row.stale ?? 0,
+        syncFailuresToday: row.syncFailuresToday ?? 0,
+      })),
       byNiche: (view.byNiche ?? []).map((row) => ({
         nicheId: row.nicheId ?? "",
         campaigns: row.campaigns ?? 0,

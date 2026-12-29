@@ -1,41 +1,80 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LOCALE_COOKIE } from "@/i18n/config";
 import { useI18n } from "@/i18n/I18nProvider";
-import { getDataSource, type Platform, type SocialAccountView } from "@/lib/data";
+import { getDataSource, isDemoMode, type Platform, type SocialAccountView, type SocialSignIn } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
+import { useCreatorStats } from "@/lib/data/platforms";
 import { cn } from "@/lib/utils";
 import { Dialog, DotList, ErrorNotice, LoadingBlocks, Notice, PLATFORMS, platformKey, useFormat } from "./common";
 
-type Done = { kind: "connected" | "reconnected" | "disconnected"; platform: Platform };
+type Done = { kind: "connected" | "reconnected" | "disconnected" | "connected_live"; platform: Platform };
 
-/** "Connected platforms": connect, refresh a stale one, or disconnect (after a confirmation). */
+const RETURN_ERRORS = ["invalid_state", "already_connected", "account_taken", "account_mismatch", "platform_unavailable", "cancelled"] as const;
+type ReturnError = (typeof RETURN_ERRORS)[number] | "generic";
+
+/** How a platform sign-in ended, as `routes.profilePlatforms` wrote it into the address. */
+function readReturn(): { platform: Platform; outcome: "connected" | ReturnError } | null {
+  if (typeof window === "undefined") return null;
+  const query = new URLSearchParams(window.location.search);
+  const platform = PLATFORMS.find((p) => p === query.get("platform"));
+  const outcome = query.get("connect");
+  if (!platform || !outcome) return null;
+  if (outcome === "connected") return { platform, outcome };
+  return { platform, outcome: RETURN_ERRORS.find((code) => code === outcome) ?? "generic" };
+}
+
+/**
+ * "Connected platforms": connect, refresh a stale one, or disconnect (after a confirmation). With
+ * the API, connecting leaves for the platform's own sign-in and comes back here with the outcome
+ * in the address; only platforms the API can connect are offered.
+ */
 export function EditorPlatforms({ defaultHandle, onChanged }: { defaultHandle: string; onChanged: () => Promise<void> }) {
-  const { t, tError } = useI18n();
+  const { t, tError, locale } = useI18n();
   const format = useFormat();
   const ds = getDataSource();
   const accounts = useData("my-social-accounts", () => ds.social.list(), []);
+  const stats = useCreatorStats();
+  const canConnect = (platform: Platform) => stats.platforms.some((option) => option.platform === platform);
   const [connecting, setConnecting] = useState<Platform | null>(null);
   const [handle, setHandle] = useState(defaultHandle);
   const [disconnecting, setDisconnecting] = useState<SocialAccountView | null>(null);
-  const [done, setDone] = useState<Done | null>(null);
+  const [returned] = useState(readReturn);
+  const [done, setDone] = useState<Done | null>(returned?.outcome === "connected" ? { kind: "connected_live", platform: returned.platform } : null);
+  const [failed, setFailed] = useState(returned && returned.outcome !== "connected" ? { platform: returned.platform, code: returned.outcome } : null);
+  const [leavingFor, setLeavingFor] = useState<Platform | null>(null);
   const handleId = useId();
+
+  // The outcome is shown once: a reload or a shared link should not repeat it.
+  useEffect(() => {
+    if (returned) window.history.replaceState(null, "", `${window.location.pathname}#platforms`);
+  }, [returned]);
 
   const after = async (result: Done) => {
     await Promise.all([accounts.reload(), onChanged()]);
     setDone(result);
   };
+  /** True when the browser is on its way to the platform's sign-in; the page is about to go. */
+  const leaves = (platform: Platform, result: SocialAccountView | SocialSignIn): result is SocialSignIn => {
+    if (!("authorizeUrl" in result)) return false;
+    setLeavingFor(platform);
+    // The platform sends the browser back to an address without a language: come back in this one.
+    document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
+    window.location.assign(result.authorizeUrl);
+    return true;
+  };
   const connect = useAction(async (platform: Platform, as: string) => {
-    await ds.social.connect(platform, as);
+    if (leaves(platform, await ds.social.connect(platform, as))) return;
     setConnecting(null);
     await after({ kind: "connected", platform });
   });
   const reconnect = useAction(async (account: SocialAccountView) => {
-    await ds.social.reconnect(account.id);
+    if (leaves(account.platform, await ds.social.reconnect(account.id))) return;
     await after({ kind: "reconnected", platform: account.platform });
   });
   const disconnect = useAction(async (account: SocialAccountView) => {
@@ -43,7 +82,13 @@ export function EditorPlatforms({ defaultHandle, onChanged }: { defaultHandle: s
     setDisconnecting(null);
     await after({ kind: "disconnected", platform: account.platform });
   });
-  const busy = connect.pending || reconnect.pending || disconnect.pending;
+  const busy = connect.pending || reconnect.pending || disconnect.pending || leavingFor !== null;
+  const clearOutcome = () => {
+    setDone(null);
+    setFailed(null);
+  };
+  // No platform can be connected and nothing is connected: the section says so, as before platforms existed.
+  const unavailable = !isDemoMode && stats.ready && !stats.on && accounts.data?.length === 0;
 
   const submitConnect = (event: FormEvent) => {
     event.preventDefault();
@@ -57,19 +102,22 @@ export function EditorPlatforms({ defaultHandle, onChanged }: { defaultHandle: s
         <p className="text-sm text-base-content/70">{t("creatorEdit.platformsIntro")}</p>
       </div>
 
-      {!accounts.data ? (
-        accounts.loading ? (
+      {!accounts.data || !stats.ready ? (
+        accounts.loading || !accounts.error ? (
           <LoadingBlocks rows={2} />
-        ) : accounts.error?.code === "not_implemented" ? (
+        ) : accounts.error.code === "not_implemented" ? (
           <Notice tone="info">{tError("not_implemented")}</Notice>
         ) : (
           <ErrorNotice error={accounts.error} />
         )
+      ) : unavailable ? (
+        <Notice tone="info">{tError("not_implemented")}</Notice>
       ) : (
         PLATFORMS.map((platform) => {
           const account = accounts.data!.find((a) => a.platform === platform);
           const name = t(platformKey(platform));
           if (!account) {
+            if (!canConnect(platform)) return null;
             return (
               <div key={platform} className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-dashed border-base-300 p-4">
                 <div className="min-w-0 flex-[1_1_260px]">
@@ -83,12 +131,14 @@ export function EditorPlatforms({ defaultHandle, onChanged }: { defaultHandle: s
                   size="sm"
                   disabled={busy}
                   onClick={() => {
-                    setDone(null);
+                    clearOutcome();
                     connect.clearError();
+                    if (!isDemoMode) return void connect.run(platform, "");
                     setHandle(defaultHandle);
                     setConnecting(platform);
                   }}
                 >
+                  {leavingFor === platform && <span className="loading loading-spinner loading-xs" />}
                   {t("creatorEdit.connectPlatform", { platform: name })}
                 </Button>
               </div>
@@ -133,16 +183,16 @@ export function EditorPlatforms({ defaultHandle, onChanged }: { defaultHandle: s
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {needsCare && (
+                {needsCare && canConnect(platform) && (
                   <Button
                     size="sm"
                     disabled={busy}
                     onClick={() => {
-                      setDone(null);
+                      clearOutcome();
                       void reconnect.run(account);
                     }}
                   >
-                    {reconnect.pending && <span className="loading loading-spinner loading-xs" />}
+                    {(reconnect.pending || leavingFor === platform) && <span className="loading loading-spinner loading-xs" />}
                     {t("creatorCommon.reconnect")}
                     <span className="sr-only">{name}</span>
                   </Button>
@@ -152,7 +202,7 @@ export function EditorPlatforms({ defaultHandle, onChanged }: { defaultHandle: s
                   size="sm"
                   disabled={busy}
                   onClick={() => {
-                    setDone(null);
+                    clearOutcome();
                     disconnect.clearError();
                     setDisconnecting(account);
                   }}
@@ -166,8 +216,11 @@ export function EditorPlatforms({ defaultHandle, onChanged }: { defaultHandle: s
         })
       )}
 
+      {leavingFor && <Notice tone="info">{t("creatorEdit.redirecting", { platform: t(platformKey(leavingFor)) })}</Notice>}
       {done && <Notice>{t(`creatorEdit.done_${done.kind}`, { platform: t(platformKey(done.platform)) })}</Notice>}
+      {failed && <Notice tone="warning">{t(`creatorEdit.connectError_${failed.code}`, { platform: t(platformKey(failed.platform)) })}</Notice>}
       <ErrorNotice error={reconnect.error} />
+      {!isDemoMode && <ErrorNotice error={connect.error} />}
       <p className="text-sm text-base-content/70">{t("creatorEdit.platformsNote")}</p>
 
       <Dialog open={connecting !== null} onClose={() => setConnecting(null)} title={connecting ? t("creatorEdit.connectTitle", { platform: t(platformKey(connecting)) }) : ""}>

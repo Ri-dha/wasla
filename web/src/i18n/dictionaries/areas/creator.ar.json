@@ -214,7 +214,16 @@
     "documentApproved": "تمت الموافقة على هويتك. لا شيء مطلوب منك هنا.",
     "documentRejected": "لم تُقبل هذه الوثيقة. ارفع وثيقة جديدة أدناه.",
     "documentSubmit": "إرسال للمراجعة",
-    "documentSent": "أُرسلت الوثيقة. عاد حسابك إلى المراجعة."
+    "documentSent": "أُرسلت الوثيقة. عاد حسابك إلى المراجعة.",
+    "redirecting": "جارٍ نقلك إلى {platform}…",
+    "done_connected_live": "تم ربط {platform}. قرأت وصلة أرقامك الآن وستقرؤها من جديد كل يوم.",
+    "connectError_invalid_state": "لم يكتمل تسجيل الدخول إلى {platform}، أو استُخدم رابطه من قبل. ابدأ الربط من جديد.",
+    "connectError_already_connected": "لديك حساب {platform} مرتبط مسبقاً. افصله أولاً لربط حساب آخر.",
+    "connectError_account_taken": "حساب {platform} هذا مرتبط بصانع محتوى آخر في وصلة.",
+    "connectError_account_mismatch": "سجّلت الدخول بحساب {platform} مختلف. أعد الربط بالحساب الذي كان مرتبطاً من قبل.",
+    "connectError_platform_unavailable": "لا يمكن ربط {platform} الآن. حاول لاحقاً.",
+    "connectError_cancelled": "غادرت تسجيل الدخول إلى {platform} قبل أن يكتمل، فلم يُربط شيء.",
+    "connectError_generic": "تعذّر ربط {platform}. حاول من جديد."
   },
   "creatorBrowse": {
     "subtitle": "حملات مفتوحة من علامات تجارية في العراق. قدّم بعرض قصير وسعرك.",
@@ -349,5 +358,23 @@
     "emptyTitle": "لم تتقدّم لأي حملة بعد",
     "emptyBody": "تصفّح الحملات المفتوحة وقدّم بعرض قصير وسعرك.",
     "dealSoon": "ستُفتح الصفقة هنا عند توفّر الصفقات."
+  },
+  "creatorConnect": {
+    "finishing": "جارٍ ربط حسابك…",
+    "finishingHint": "يستغرق ذلك لحظة، ثم تعود إلى ملفك الشخصي.",
+    "devTitle": "تسجيل دخول تجريبي إلى {platform}",
+    "devIntro": "هذه الصفحة تنوب عن تسجيل الدخول الخاص بـ{platform} ما دامت وصلة تعمل ببيانات منصات تجريبية. اختر الحساب الذي تسجّل الدخول به.",
+    "devFollowers": "{count} متابع",
+    "devBehaviour_ok": "يُحدَّث كل يوم.",
+    "devBehaviour_token_refused": "يُسحب الإذن قبل التحديث التالي، فيصبح الحساب غير مرتبط.",
+    "devBehaviour_temporary_failure": "يفشل كل تحديث لاحق لسبب عابر، فتصبح إحصاءاته قديمة.",
+    "devChoose": "تسجيل الدخول بحساب {handle}",
+    "devOwnTitle": "حساب آخر",
+    "devOwnHandle": "اسم الحساب",
+    "devOwnHint": "من 2 إلى 30 حرفاً لاتينياً صغيراً أو رقماً أو نقطة أو شرطة. الاسم الذي يبدأ بـ revoked أو flaky يتصرف مثل هذين النموذجين.",
+    "devSignIn": "تسجيل الدخول",
+    "devCancel": "إلغاء والعودة إلى وصلة",
+    "devUnavailableTitle": "هذه الصفحة غير متاحة",
+    "devUnavailableBody": "توجد فقط حيث تعمل وصلة ببيانات منصات تجريبية."
   }
 }

@@ -49,6 +49,9 @@ public class CreatorProfile extends BaseEntity {
     @Column(nullable = false, insertable = false, updatable = false)
     private boolean deleted;
 
+    @Column(nullable = false, insertable = false, updatable = false)
+    private boolean verified;
+
     @ElementCollection
     @CollectionTable(name = "creator_profile_niches", joinColumns = @JoinColumn(name = "creator_profile_id"))
     @OrderColumn(name = "position")
@@ -91,6 +94,11 @@ public class CreatorProfile extends BaseEntity {
     /** The account was deleted and the profile emptied (V032). */
     public boolean isDeleted() {
         return deleted;
+    }
+
+    /** FR-07: has a connected account synced in the last 7 days; kept by the stats module (V038). */
+    public boolean isVerified() {
+        return verified;
     }
 
     /** What others read as the creator's name: nothing once the account is deleted. */

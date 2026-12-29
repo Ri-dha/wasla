@@ -6,9 +6,8 @@ import { toCreatorCard } from "./mappersCreator";
 const one = (creatorId: string) => ({ params: { path: { creatorId } }, headers: authHeaders() });
 
 /**
- * Creator search and the saved shortlist for brands (THE-17). Results come newest first; the
- * platform, follower and engagement filters and sorts have nothing to work on until THE-24 and
- * are not sent (see `hasCreatorStats`).
+ * Creator search and the saved shortlist for brands (THE-17). Verified creators come first, then
+ * the chosen sort; the platform, follower and engagement filters read connected accounts (THE-24).
  */
 export const creators: DataSource["creators"] = {
   async search(query = {}) {
@@ -21,6 +20,11 @@ export const creators: DataSource["creators"] = {
             country: query.country || undefined,
             language: query.languageId || undefined,
             priceMax: query.priceMax,
+            platform: query.platform || undefined,
+            followersMin: query.followersMin,
+            followersMax: query.followersMax,
+            engagementMin: query.engagementMin,
+            sort: query.sort,
             saved: query.savedOnly || undefined,
             page: query.page,
             pageSize: query.pageSize,

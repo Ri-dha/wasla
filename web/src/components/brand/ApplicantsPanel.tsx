@@ -12,7 +12,6 @@ import { Card } from "@/components/ui/card";
 import { useI18n, type I18nKey } from "@/i18n/I18nProvider";
 import {
   getDataSource,
-  hasCreatorStats,
   textOf,
   type ApplicantRow,
   type ApplicantSort,
@@ -21,6 +20,7 @@ import {
   type Platform,
 } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
+import { useCreatorStats } from "@/lib/data/platforms";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { CreatorName } from "./CreatorName";
@@ -32,8 +32,7 @@ const STAT_SORTS: { id: ApplicantSort; label: I18nKey }[] = [
   { id: "engagement", label: "brandApplicants.sortEngagement" },
   { id: "followers", label: "brandApplicants.sortFollowers" },
 ];
-const SORTS: { id: ApplicantSort; label: I18nKey }[] = [
-  ...(hasCreatorStats ? STAT_SORTS : []),
+const PLAIN_SORTS: { id: ApplicantSort; label: I18nKey }[] = [
   { id: "price", label: "brandApplicants.sortPrice" },
   { id: "newest", label: "brandApplicants.sortNewest" },
 ];
@@ -50,7 +49,12 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
 
   const [text, setText] = useState("");
   const [platform, setPlatform] = useState<Platform | "">("");
-  const [sort, setSort] = useState<ApplicantSort>(hasCreatorStats ? "engagement" : "newest");
+  // Follower and engagement numbers exist only when a platform can be connected.
+  const stats = useCreatorStats();
+  const hasCreatorStats = stats.on;
+  const SORTS = hasCreatorStats ? [...STAT_SORTS, ...PLAIN_SORTS] : PLAIN_SORTS;
+  const [pickedSort, setSort] = useState<ApplicantSort | null>(null);
+  const sort = pickedSort ?? (hasCreatorStats ? "engagement" : "newest");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [acting, setActing] = useState<string | null>(null);
@@ -58,7 +62,7 @@ export function ApplicantsPanel({ campaign, tab, onChanged }: { campaign: Campai
   const [done, setDone] = useState<{ kind: Decision; name: string } | null>(null);
 
   const { data, loading, error, reload } = useData(
-    `brand:applicants:${campaign.id}:${tab}`,
+    stats.ready ? `brand:applicants:${campaign.id}:${tab}` : null,
     () => ds.applications.listForCampaign(campaign.id, { tab, text, platform: platform || undefined, sort, page, pageSize: PAGE_SIZE }),
     [text, platform, sort, page],
   );

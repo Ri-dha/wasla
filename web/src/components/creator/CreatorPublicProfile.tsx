@@ -15,6 +15,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { getDataSource, textOf, type CreatorProfileView, type Platform, type RateCard } from "@/lib/data";
 import { useAction, useData } from "@/lib/data/hooks";
+import { useCreatorStats } from "@/lib/data/platforms";
 import { routes } from "@/lib/routes";
 import { Avatar, DotList, ErrorNotice, LoadingBlocks, Notice, PLATFORMS, formatKey, platformKey, useCopy, useReference } from "./common";
 import { PlatformStats } from "./ProfilePlatformStats";
@@ -47,7 +48,9 @@ function Profile({ view, handle, reload }: { view: CreatorProfileView; handle: s
   const { t, locale } = useI18n();
   const reference = useReference();
   const { profile, accounts, rateCards } = view;
-  const connected = PLATFORMS.filter((p) => accounts.some((a) => a.platform === p && a.status === "connected" && a.latest));
+  // Platform stats are shown only while a platform can be connected at all.
+  const withStats = useCreatorStats().on;
+  const connected = PLATFORMS.filter((p) => withStats && accounts.some((a) => a.platform === p && a.status === "connected" && a.latest));
   const [picked, setPicked] = useState<Platform | null>(null);
   const platform = picked && connected.includes(picked) ? picked : (connected[0] ?? null);
   const account = accounts.find((a) => a.platform === platform) ?? null;

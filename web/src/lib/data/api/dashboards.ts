@@ -8,6 +8,7 @@ import { toBrandProfile } from "./mappersBrand";
 import { toBrandCampaignRow, toCampaignListing } from "./mappersCampaigns";
 import { toCreatorProfileView } from "./mappersCreator";
 import { toChange } from "./mappersDeals";
+import { toSocialAccountView } from "./mappersSocial";
 
 type Schemas = components["schemas"];
 
@@ -65,8 +66,7 @@ export const dashboards: DataSource["dashboards"] = {
     const stats = view.stats ?? {};
     return {
       profile: toCreatorProfileView(view.profile ?? {}),
-      // Platform connections are not built yet (THE-24): the API sends none.
-      staleAccounts: [],
+      staleAccounts: (view.staleAccounts ?? []).map(toSocialAccountView),
       stats: {
         applicationsWaiting: stats.applicationsWaiting ?? 0,
         shortlisted: stats.shortlisted ?? 0,

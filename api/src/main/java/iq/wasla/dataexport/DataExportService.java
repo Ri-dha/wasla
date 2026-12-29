@@ -18,7 +18,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * NFR-06, FR-03: everything Wasla holds that is the caller's own, read as the caller, so row-level
  * security already keeps other people's rows out; each query names the caller as well. No password
- * hash, token or object key is selected. Files are listed by name, not embedded. Of other people
+ * hash, token or object key is selected, nor a platform's token or its own id of an account. Files are listed by name, not embedded. Of other people
  * it holds only what the caller already reads on a shared deal and their public name.
  */
 @Service
@@ -93,6 +93,16 @@ class DataExportService {
                 select coalesce(jsonb_agg(jsonb_build_object('platform', lower(r.platform), 'format', lower(r.format),
                     'price', r.price, 'quantity', r.quantity) order by r.created_at, r.id), '[]'::jsonb)::text
                 from rate_cards r join creator_profiles p on p.id = r.creator_profile_id where p.user_id = :me
+                """);
+        sql.put("platformAccounts", """
+                select coalesce(jsonb_agg(jsonb_build_object('platform', lower(a.platform), 'handle', a.handle,
+                    'status', lower(a.status), 'connectedAt', a.connected_at, 'lastSyncedAt', a.last_synced_at,
+                    'snapshots', coalesce((select jsonb_agg(jsonb_build_object('day', s.day, 'followers', s.followers,
+                            'avgViews', s.avg_views, 'avgLikes', s.avg_likes, 'avgComments', s.avg_comments,
+                            'engagementRate', s.engagement_rate, 'audienceByCountry', s.audience_by_country,
+                            'audienceByAge', s.audience_by_age, 'takenAt', s.taken_at) order by s.day)
+                        from stats_snapshots s where s.account_id = a.id), '[]'::jsonb)) order by a.platform), '[]'::jsonb)::text
+                from social_accounts a join creator_profiles p on p.id = a.creator_profile_id where p.user_id = :me
                 """);
         sql.put("savedCreators", """
                 select coalesce(jsonb_agg(jsonb_build_object('creatorId', s.creator_profile_id,

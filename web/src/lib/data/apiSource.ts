@@ -14,6 +14,7 @@ import { reference } from "./api/reference";
 import { reports } from "./api/reports";
 import { session } from "./api/session";
 import { settings } from "./api/settings";
+import { social } from "./api/social";
 import { DataError, type DataSource } from "./source";
 
 /**
@@ -25,6 +26,7 @@ const implemented: { [Group in keyof DataSource]?: Partial<DataSource[Group]> } 
   reference,
   files,
   profiles,
+  social,
   campaigns,
   applications,
   creators,

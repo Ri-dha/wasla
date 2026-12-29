@@ -11,6 +11,7 @@ import iq.wasla.profiles.BrandRefView;
 import iq.wasla.profiles.CreatorRefView;
 import iq.wasla.profiles.DeliverableFormat;
 import iq.wasla.profiles.Platform;
+import iq.wasla.stats.SocialAccountViews.FollowerPointView;
 
 /**
  * What the report endpoints answer with. Money is whole IQD. A range is counted in Baghdad days,
@@ -67,10 +68,12 @@ public final class ReportViews {
     }
 
     /**
-     * {@code applications}: applied, shortlisted, accepted or rejected. {@code shortlisted}: on the
-     * shortlist now. {@code dealsSigned}: deals with signed terms.
+     * {@code applications}: applied, shortlisted, accepted or rejected. {@code withConnectedAccount}:
+     * of those, the ones whose creator has a connected platform account today. {@code shortlisted}:
+     * on the shortlist now. {@code dealsSigned}: deals with signed terms.
      */
-    public record CampaignReportFunnel(long applications, long shortlisted, long dealsSigned, long postsApproved) {
+    public record CampaignReportFunnel(long applications, long withConnectedAccount, long shortlisted, long dealsSigned,
+            long postsApproved) {
     }
 
     /** A submitted deliverable. {@code postedAt} is when it was last submitted. */
@@ -119,21 +122,37 @@ public final class ReportViews {
             BrandRefView brand, Instant postedAt) {
     }
 
-    /** A row per brand the creator has a signed deal with, whatever the range. */
+    /**
+     * A connected account's followers at the last snapshot of each month of the range, oldest
+     * first; a month without a snapshot is left out. {@code change}: the last point less the first.
+     */
+    public record CreatorReportFollowers(Platform platform, List<FollowerPointView> history, long change) {
+    }
+
+    /** A row per brand the creator has a signed deal with, whatever the range. {@code followers}: one entry per connected account. */
     public record CreatorReportView(ReportRangeView range, CreatorReportSummary summary,
-            List<ReportMonthAmount> earningsByMonth, List<CreatorReportBrandRow> byBrand, CreatorReportTotals totals,
-            List<CreatorReportPostRow> posts) {
+            List<ReportMonthAmount> earningsByMonth, List<CreatorReportFollowers> followers,
+            List<CreatorReportBrandRow> byBrand, CreatorReportTotals totals, List<CreatorReportPostRow> posts) {
     }
 
     /**
      * {@code signedContracts}: terms signed in the range, against {@code pilotGate}. {@code brands}
-     * and {@code creators}: accounts that exist today. {@code activeBrands}: of those brands, the
+     * and {@code creators}: accounts that exist today; {@code verifiedCreators}: of those creators,
+     * the ones with a connected account synced in the last 7 days (FR-07). {@code activeBrands}: of those brands, the
      * ones that published a campaign or signed a deal in the range. {@code paymentsTracked}:
      * confirmed in the range. {@code paidLatePercent}: of the payments marked paid in the range,
      * the share marked after the due date.
      */
-    public record AdminReportSummary(long signedContracts, int pilotGate, long activeBrands, long brands, long creators,
-            long paymentsTracked, long paidLatePercent) {
+    public record AdminReportSummary(long signedContracts, int pilotGate, long activeBrands, long brands,
+            long verifiedCreators, long creators, long paymentsTracked, long paidLatePercent) {
+    }
+
+    /**
+     * Accounts on a platform as they stand today. {@code connected}: with a working connection;
+     * {@code stale}: of those, last synced more than 7 days ago; {@code syncFailuresToday}:
+     * accounts whose last sync failed today, a refused token included.
+     */
+    public record AdminReportPlatformRow(Platform platform, long connected, long stale, long syncFailuresToday) {
     }
 
     /** Each step counted by its own date in the range. {@code dealsStarted}: deals opened; {@code termsSigned}: terms signed. */
@@ -157,6 +176,6 @@ public final class ReportViews {
     /** {@code medianReviewHours}: from a document's upload to its decision, over those decided in the range. */
     public record AdminReportView(ReportRangeView range, AdminReportSummary summary,
             List<ReportMonthCount> newAccountsByMonth, AdminReportFunnel funnel, List<AdminReportReviewRow> reviews,
-            Long medianReviewHours, List<AdminReportNicheRow> byNiche) {
+            Long medianReviewHours, List<AdminReportPlatformRow> platformConnections, List<AdminReportNicheRow> byNiche) {
     }
 }

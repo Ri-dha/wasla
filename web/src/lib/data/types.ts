@@ -284,6 +284,26 @@ export interface FollowerPoint {
   followers: number;
 }
 
+/** A platform a creator can connect right now. `simulated`: served by the development-only sample platform. */
+export interface ConnectablePlatform {
+  platform: Platform;
+  simulated: boolean;
+}
+
+/** Where to send the browser so the creator signs in at the platform; it comes back to `routes.socialCallback`. */
+export interface SocialSignIn {
+  authorizeUrl: string;
+}
+
+/** A sample account of the development-only platform sign-in page. */
+export interface SamplePlatformAccount {
+  /** What the page sends back in the code. */
+  key: string;
+  handle: string;
+  followers: number;
+  behaviour: "ok" | "token_refused" | "temporary_failure";
+}
+
 /** One connected account with its latest numbers, ready for a profile page. */
 export interface SocialAccountView extends SocialAccount {
   latest: StatsSnapshot | null;
@@ -940,6 +960,7 @@ export type NotificationKind =
   | "account_approved"
   | "account_rejected"
   | "account_to_review"
+  | "platform_disconnected"
   | "stats_stale";
 
 export interface Notification {
@@ -1162,7 +1183,7 @@ export interface BrandReportCampaignRow {
   creators: number;
   postsApproved: number;
   postsTotal: number;
-  /** Null, like every number read from a platform, while `hasCreatorStats` is off. */
+  /** Null, like every number read from a post, while `hasPostStats` is off. */
   views: number | null;
   /** Percent; null when no approved post reports likes. */
   engagement: number | null;
@@ -1339,6 +1360,11 @@ export type DataErrorCode =
   | "email_taken"
   | "invalid_token"
   | "already_applied"
+  | "already_connected"
+  | "account_taken"
+  | "account_mismatch"
+  | "platform_unavailable"
+  | "social_account_not_found"
   | "invitation_limit"
   | "deadline_passed"
   | "follower_minimum"

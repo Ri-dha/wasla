@@ -1,5 +1,6 @@
 package iq.wasla.profiles;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * PRD S1, FR-15, FR-16: creator search for brands and admins. Only creators whose account is active
  * and approved are found, whoever asks; the rule is the one the profile policies use.
+ *
+ * <p>Verified creators always come first, then the chosen sort. The follower and engagement
+ * filters and sorts read the creator's account with the most followers, or the one on the chosen
+ * platform. A creator with no account is found as before, and left out only when a platform,
+ * follower or engagement filter is set; one whose accounts are all disconnected is not found
+ * until they reconnect.
  */
 @Service
 class CreatorSearchService {
@@ -25,7 +32,10 @@ class CreatorSearchService {
     /** The text a search matches; V014 indexes this exact expression. */
     static final String SEARCH_TEXT = "(p.display_name || ' ' || coalesce(p.person_name, '') || ' ' || coalesce(p.bio, ''))";
 
+    enum Sort { NEWEST, FOLLOWERS, ENGAGEMENT }
+
     record Query(String text, String nicheId, String country, String languageId, Long priceMax, boolean savedOnly,
+            Platform platform, Long followersMin, Long followersMax, BigDecimal engagementMin, Sort sort,
             int page, int pageSize) {
     }
 
@@ -45,7 +55,7 @@ class CreatorSearchService {
     CreatorSearchView search(Query query, boolean asAdmin) {
         UUID userId = CurrentUser.id();
         Found found = tx.execute(s -> find(query, asAdmin, userId));
-        Map<UUID, CreatorCardView> cards = creators.cards(found.ids());
+        Map<UUID, CreatorCardView> cards = creators.cards(found.ids(), query.platform());
         List<CreatorCardView> items = found.ids().stream().map(cards::get).filter(Objects::nonNull).toList();
         int pageCount = (int) Math.max(1, (found.total() + found.pageSize() - 1) / found.pageSize());
         return new CreatorSearchView(items, found.total(), found.page(), found.pageSize(), pageCount);
@@ -54,8 +64,31 @@ class CreatorSearchService {
     private Found find(Query query, boolean asAdmin, UUID userId) {
         Map<String, Object> params = new HashMap<>();
         // Row-level security already keeps a brand to visible creators; it shows an admin every profile.
-        StringBuilder where = new StringBuilder(" from creator_profiles p where "
-                + (asAdmin ? "p.account_visible" : "true"));
+        StringBuilder where = new StringBuilder(" from creator_profiles p");
+        // The numbers the filters and sorts read: the chosen platform's account, or the creator's largest.
+        String followers = "p.top_followers";
+        String engagement = "p.top_engagement";
+        if (query.platform() != null) {
+            where.append(" join social_accounts sa on sa.creator_profile_id = p.id and sa.platform = :platform"
+                    + " and sa.status = 'CONNECTED' and sa.followers is not null");
+            params.put("platform", query.platform().name());
+            followers = "sa.followers";
+            engagement = "sa.engagement_rate";
+        }
+        // PRD "Platform stats": a creator whose accounts are all disconnected is hidden until they reconnect.
+        where.append(" where not p.accounts_lost and ").append(asAdmin ? "p.account_visible" : "true");
+        if (query.followersMin() != null) {
+            where.append(" and ").append(followers).append(" >= :followersMin");
+            params.put("followersMin", query.followersMin());
+        }
+        if (query.followersMax() != null) {
+            where.append(" and ").append(followers).append(" <= :followersMax");
+            params.put("followersMax", query.followersMax());
+        }
+        if (query.engagementMin() != null) {
+            where.append(" and ").append(engagement).append(" >= :engagementMin");
+            params.put("engagementMin", query.engagementMin());
+        }
         if (!blank(query.text())) {
             where.append(" and ").append(SEARCH_TEXT).append(" ilike :text escape '!'");
             params.put("text", "%" + escapeLike(query.text().strip()) + "%");
@@ -90,7 +123,12 @@ class CreatorSearchService {
         int page = Math.min(Math.max(query.page(), 1), pageCount);
         params.put("limit", size);
         params.put("offset", (page - 1) * size);
-        List<UUID> ids = jdbc.queryForList("select p.id" + where + " order by p.created_at desc, p.id"
+        String order = switch (query.sort() == null ? Sort.NEWEST : query.sort()) {
+            case NEWEST -> "p.created_at desc";
+            case FOLLOWERS -> "coalesce(" + followers + ", 0) desc, p.created_at desc";
+            case ENGAGEMENT -> "coalesce(" + engagement + ", 0) desc, p.created_at desc";
+        };
+        List<UUID> ids = jdbc.queryForList("select p.id" + where + " order by p.verified desc, " + order + ", p.id"
                 + " limit :limit offset :offset", params, UUID.class);
         return new Found(ids, total, page, size);
     }

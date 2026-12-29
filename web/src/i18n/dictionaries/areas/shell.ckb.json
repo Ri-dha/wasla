@@ -100,7 +100,9 @@
     "detailToReview": "بەڵگەنامەی خۆتۆمارکردنەکە بپشکنە.",
     "detailStale": "لە پرۆفایلەکەتەوە هەژمارەکە دووبارە ببەستەوە بۆ نوێکردنەوەیان.",
     "title_dispute_withdrawn": "{name} ناکۆکییەکەی کشاندەوە",
-    "title_campaign_closed_by_admin": "وەسڵە کەمپینەکەتی داخست"
+    "title_campaign_closed_by_admin": "وەسڵە کەمپینەکەتی داخست",
+    "title_platform_disconnected": "بەستنەوەی هەژمارەکەت لە {platform} پچڕا",
+    "detailDisconnected": "لە پرۆفایلەکەتەوە دووبارە بیبەستەوە تا ئامارەکانی پیشان بدرێنەوە."
   },
   "shellSettings": {
     "intro": "هەژمار، زمان و ئاگادارییەکانت.",

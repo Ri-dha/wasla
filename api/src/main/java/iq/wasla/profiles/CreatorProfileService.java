@@ -29,6 +29,9 @@ import iq.wasla.profiles.CreatorProfileView.CreatorDetails;
 import iq.wasla.profiles.CreatorProfileView.CreatorViewer;
 import iq.wasla.reference.ReferenceData;
 import iq.wasla.reference.ReferenceView.ReferenceItem;
+import iq.wasla.stats.SocialAccountViews.CardAccountView;
+import iq.wasla.stats.SocialAccountViews.SocialAccountView;
+import iq.wasla.stats.SocialAccounts;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -54,6 +57,7 @@ public class CreatorProfileService {
     private final CreatorRateCardRepository rates;
     private final SavedCreators saved;
     private final CreatorCampaignLinks campaignLinks;
+    private final SocialAccounts socialAccounts;
     private final StoredFileRepository storedFiles;
     private final FileService files;
     private final ReferenceData reference;
@@ -61,12 +65,13 @@ public class CreatorProfileService {
     private final TransactionTemplate tx;
 
     CreatorProfileService(CreatorProfileRepository profiles, CreatorRateCardRepository rates, SavedCreators saved,
-            CreatorCampaignLinks campaignLinks, StoredFileRepository storedFiles, FileService files, ReferenceData reference, JdbcTemplate jdbc,
+            CreatorCampaignLinks campaignLinks, SocialAccounts socialAccounts, StoredFileRepository storedFiles, FileService files, ReferenceData reference, JdbcTemplate jdbc,
             TransactionTemplate tx) {
         this.profiles = profiles;
         this.rates = rates;
         this.saved = saved;
         this.campaignLinks = campaignLinks;
+        this.socialAccounts = socialAccounts;
         this.storedFiles = storedFiles;
         this.files = files;
         this.reference = reference;
@@ -76,22 +81,23 @@ public class CreatorProfileService {
 
     /** What a view needs, read inside a transaction; the lists are lazy. */
     private record Loaded(CreatorProfile profile, List<String> nicheIds, Set<String> languageIds,
-            List<CreatorRateCardView> rateCards) {
+            List<CreatorRateCardView> rateCards, List<SocialAccountView> accounts) {
     }
 
     public CreatorProfileView mine() {
         UUID userId = CurrentUser.id();
-        return view(tx.execute(s -> load(profiles.findByUserId(userId).orElseThrow(CreatorProfileService::notFound))),
+        return view(tx.execute(s -> load(profiles.findByUserId(userId).orElseThrow(CreatorProfileService::notFound), true)),
                 null);
     }
 
     /** The signed-in creator as a list row shows them. Call it outside a transaction (the photo is read as system). */
     public CreatorRefView myRef() {
         UUID userId = CurrentUser.id();
-        CreatorDetails mine = view(tx.execute(s -> load(profiles.findByUserId(userId)
-                .orElseThrow(CreatorProfileService::notFound))), null).profile();
+        CreatorProfileView view = view(tx.execute(s -> load(profiles.findByUserId(userId)
+                .orElseThrow(CreatorProfileService::notFound), true)), null);
+        CreatorDetails mine = view.profile();
         return new CreatorRefView(mine.id(), mine.userId(), mine.displayName(), mine.photo(),
-                mine.cityId() == null ? "" : mine.cityId(), mine.nicheIds(), false, false);
+                mine.cityId() == null ? "" : mine.cityId(), mine.nicheIds(), view.verified(), false);
     }
 
     /**
@@ -112,8 +118,8 @@ public class CreatorProfileService {
             return found.stream().collect(Collectors.toMap(CreatorProfile::getId, profile -> new CreatorRefView(
                     profile.getId(), profile.getUserId(), profile.shownName(),
                     profile.getPhotoFileId() == null ? null : photos.get(profile.getPhotoFileId()),
-                    profile.getCityId() == null ? "" : profile.getCityId(), List.copyOf(profile.getNicheIds()), false,
-                    profile.isDeleted())));
+                    profile.getCityId() == null ? "" : profile.getCityId(), List.copyOf(profile.getNicheIds()),
+                    profile.isVerified() && !profile.isDeleted(), profile.isDeleted())));
         });
     }
 
@@ -124,11 +130,16 @@ public class CreatorProfileService {
      * outside a transaction (the photos are read as system).
      */
     public Map<UUID, CreatorCardView> cards(Collection<UUID> profileIds) {
+        return cards(profileIds, null);
+    }
+
+    /** As {@link #cards(Collection)}; with a platform, each card's primary account is the one on that platform. */
+    public Map<UUID, CreatorCardView> cards(Collection<UUID> profileIds, Platform primaryPlatform) {
         if (profileIds.isEmpty()) {
             return Map.of();
         }
         record Row(CreatorProfile profile, List<String> nicheIds, Set<String> languageIds, CreatorRateCard lowest,
-                boolean saved, Links links) {
+                boolean saved, Links links, List<CardAccountView> accounts) {
         }
         Optional<UUID> brandUserId = hasRole("BRAND") ? CurrentUser.find() : Optional.empty();
         List<Row> rows = tx.execute(s -> {
@@ -138,10 +149,12 @@ public class CreatorProfileService {
                     .collect(Collectors.toMap(CreatorRateCard::getCreatorProfileId, Function.identity(),
                             BinaryOperator.minBy(Comparator.comparingLong(CreatorRateCard::getPrice)
                                     .thenComparing(CreatorRateCard::getId))));
+            Map<UUID, List<CardAccountView>> accounts = socialAccounts.cardAccounts(profileIds);
             return profiles.findAllById(profileIds).stream()
                     .map(profile -> new Row(profile, List.copyOf(profile.getNicheIds()),
                             Set.copyOf(profile.getLanguageIds()), lowest.get(profile.getId()),
-                            savedIds.contains(profile.getId()), links.getOrDefault(profile.getId(), Links.NONE)))
+                            savedIds.contains(profile.getId()), links.getOrDefault(profile.getId(), Links.NONE),
+                            accounts.getOrDefault(profile.getId(), List.of())))
                     .toList();
         });
         List<UUID> photoIds = rows.stream().map(row -> row.profile().getPhotoFileId()).filter(Objects::nonNull).toList();
@@ -156,21 +169,26 @@ public class CreatorProfileService {
                     profile.isPublicProfileEnabled() ? profile.getPublicHandle() : null,
                     profile.getPhotoFileId() == null ? null : photos.get(profile.getPhotoFileId()),
                     row.nicheIds(), profile.getCityId() == null ? "" : profile.getCityId(), profile.getCountry(),
-                    inReferenceOrder(row.languageIds()), false, List.of(), null,
+                    inReferenceOrder(row.languageIds()), profile.isVerified(), row.accounts(),
+                    primary(row.accounts(), primaryPlatform),
                     rate == null ? null : new StartingRate(rate.getPlatform(), rate.getFormat(), rate.getPrice()),
                     row.saved(), row.links().invitedCampaignIds(), profile.getCreatedAt());
         }));
     }
 
     CreatorProfileView get(UUID id) {
-        if (!hasRole("BRAND")) {
-            return view(tx.execute(s -> profiles.findById(id).map(this::load).orElseThrow(CreatorProfileService::notFound)), null);
-        }
         UUID userId = CurrentUser.id();
+        if (!hasRole("BRAND")) {
+            boolean admin = CurrentUser.isAdmin();
+            return view(tx.execute(s -> profiles.findById(id)
+                    .map(profile -> load(profile, admin || profile.getUserId().equals(userId)))
+                    .orElseThrow(CreatorProfileService::notFound)), null);
+        }
         record Seen(Loaded loaded, CreatorViewer viewer) {
         }
         Seen seen = tx.execute(s -> {
-            Loaded loaded = profiles.findById(id).map(this::load).orElseThrow(CreatorProfileService::notFound);
+            Loaded loaded = profiles.findById(id).map(profile -> load(profile, false))
+                    .orElseThrow(CreatorProfileService::notFound);
             Links links = campaignLinks.ofBrand(userId, List.of(id)).getOrDefault(id, Links.NONE);
             return new Seen(loaded, new CreatorViewer(saved.savedBy(userId, List.of(id)).contains(id),
                     links.invitedCampaignIds(), links.unavailableCampaignIds()));
@@ -213,7 +231,7 @@ public class CreatorProfileService {
             profiles.flush();
             // The account carries the same name: the header, emails and the admin's list read it from there.
             jdbc.update("update users set display_name = ?, updated_at = now() where id = ?", displayName, userId);
-            return load(profile);
+            return load(profile, true);
         }), null);
     }
 
@@ -225,7 +243,7 @@ public class CreatorProfileService {
         return view(tx.execute(s -> {
             CreatorProfile profile = profiles.findByUserId(userId).orElseThrow(CreatorProfileService::notFound);
             profile.setPublicProfileEnabled(request.enabled());
-            return load(profile);
+            return load(profile, true);
         }), null);
     }
 
@@ -241,14 +259,20 @@ public class CreatorProfileService {
                 .filter(CreatorProfile::isPublicProfileEnabled)
                 .filter(profile -> Boolean.TRUE.equals(jdbc.queryForObject(
                         "select app.is_visible_account(?)", Boolean.class, profile.getUserId())))
-                .map(this::load)
+                .map(profile -> load(profile, false))
                 .orElseThrow(CreatorProfileService::notFound)), null);
     }
 
-    private Loaded load(CreatorProfile profile) {
+    /** {@code everyAccount}: for the creator and admins; anyone else sees only the connected accounts. */
+    private Loaded load(CreatorProfile profile, boolean everyAccount) {
         return new Loaded(profile, profile.getNicheIds(), profile.getLanguageIds(),
                 rates.findByCreatorProfileIdOrderByCreatedAtAscIdAsc(profile.getId()).stream()
-                        .map(CreatorRateCardView::of).toList());
+                        .map(CreatorRateCardView::of).toList(),
+                socialAccounts.ofCreator(profile.getId(), !everyAccount));
+    }
+
+    private static CardAccountView primary(List<CardAccountView> accounts, Platform platform) {
+        return accounts.stream().filter(account -> platform == null || account.platform() == platform).findFirst().orElse(null);
     }
 
     private CreatorProfileView view(Loaded loaded, CreatorViewer viewer) {
@@ -265,10 +289,11 @@ public class CreatorProfileService {
                         profile.getBio() == null ? "" : profile.getBio(), loaded.nicheIds(), profile.getCountry(),
                         profile.getCityId(), languageIds, profile.getPublicHandle(), profile.isPublicProfileEnabled(),
                         profile.getCreatedAt()),
-                List.of(),
+                loaded.accounts(),
                 loaded.rateCards(),
-                false,
-                CreatorCompleteness.of(photo != null, profile.getBio(), loaded.nicheIds().size(), languageIds.size(), 0, rated),
+                profile.isVerified(),
+                CreatorCompleteness.of(photo != null, profile.getBio(), loaded.nicheIds().size(), languageIds.size(),
+                        (int) loaded.accounts().stream().filter(SocialAccountView::connected).count(), rated),
                 viewer);
     }
 

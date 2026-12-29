@@ -214,7 +214,16 @@
     "documentApproved": "Your ID is approved. Nothing more is needed here.",
     "documentRejected": "This document was not approved. Upload a new one below.",
     "documentSubmit": "Send for review",
-    "documentSent": "Document sent. Your account is back in review."
+    "documentSent": "Document sent. Your account is back in review.",
+    "redirecting": "Taking you to {platform}…",
+    "done_connected_live": "{platform} is connected. Wasla read your numbers just now and reads them again every day.",
+    "connectError_invalid_state": "The {platform} sign-in did not finish, or its link was used before. Start connecting again.",
+    "connectError_already_connected": "You already have a {platform} account connected. Disconnect it first to connect another.",
+    "connectError_account_taken": "That {platform} account is connected to another Wasla creator.",
+    "connectError_account_mismatch": "You signed in with a different {platform} account. Reconnect with the account that was connected before.",
+    "connectError_platform_unavailable": "{platform} cannot be connected right now. Try again later.",
+    "connectError_cancelled": "You left the {platform} sign-in before it finished, so nothing was connected.",
+    "connectError_generic": "{platform} could not be connected. Try again."
   },
   "creatorBrowse": {
     "subtitle": "Open campaigns from brands in Iraq. Apply with a short pitch and your price.",
@@ -349,5 +358,23 @@
     "emptyTitle": "You haven't applied to a campaign yet",
     "emptyBody": "Browse open campaigns and apply with a short pitch and your price.",
     "dealSoon": "The deal will open here once deals are available."
+  },
+  "creatorConnect": {
+    "finishing": "Connecting your account…",
+    "finishingHint": "This takes a moment. You will be back on your profile next.",
+    "devTitle": "Sample {platform} sign-in",
+    "devIntro": "This page stands in for {platform}'s own sign-in while Wasla runs on sample platform data. Choose the account to sign in as.",
+    "devFollowers": "{count} followers",
+    "devBehaviour_ok": "Syncs every day.",
+    "devBehaviour_token_refused": "Its access is taken back before the next sync, so it becomes disconnected.",
+    "devBehaviour_temporary_failure": "Every later sync fails for a passing reason, so its stats grow stale.",
+    "devChoose": "Sign in as {handle}",
+    "devOwnTitle": "Another account",
+    "devOwnHandle": "Account name",
+    "devOwnHint": "2 to 30 lower-case letters, digits, dots or hyphens. A name that starts with revoked or flaky behaves like those samples.",
+    "devSignIn": "Sign in",
+    "devCancel": "Cancel and go back to Wasla",
+    "devUnavailableTitle": "This page is not available",
+    "devUnavailableBody": "It exists only where Wasla runs on sample platform data."
   }
 }

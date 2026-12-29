@@ -14,3 +14,8 @@ wasla:
   invitations:
     # Low, so a test reaches the limit quickly.
     per-day: 5
+  stats:
+    token-key: dGVzdC1vbmx5LXdhc2xhLXRva2VuLWtleS0wMDAwMDA=
+    # YouTube is left without an adapter, so a test can meet a platform that cannot be connected.
+    fake-platforms: instagram,tiktok
+    retry-waits: 0ms,0ms

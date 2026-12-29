@@ -100,7 +100,9 @@
     "detailToReview": "تحقق من مستند التسجيل.",
     "detailStale": "أعد ربط الحساب من ملفك الشخصي لتحديثها.",
     "title_dispute_withdrawn": "{name} سحب النزاع",
-    "title_campaign_closed_by_admin": "أغلقت وصلة حملتك"
+    "title_campaign_closed_by_admin": "أغلقت وصلة حملتك",
+    "title_platform_disconnected": "انقطع ربط حسابك على {platform}",
+    "detailDisconnected": "أعد ربطه من ملفك الشخصي لعرض إحصاءاته من جديد."
   },
   "shellSettings": {
     "intro": "حسابك ولغتك وإشعاراتك.",

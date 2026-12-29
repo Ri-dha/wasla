@@ -33,6 +33,9 @@ import iq.wasla.reports.ReportViews.BrandReportSummary;
 import iq.wasla.reports.ReportViews.BrandReportTotals;
 import iq.wasla.reports.ReportViews.BrandReportView;
 import iq.wasla.reports.ReportViews.CampaignReportFunnel;
+import iq.wasla.reports.ReportViews.CreatorReportFollowers;
+import iq.wasla.stats.SocialAccountViews.FollowerPointView;
+import iq.wasla.stats.SocialAccounts;
 import iq.wasla.reports.ReportViews.CampaignReportPaymentRow;
 import iq.wasla.reports.ReportViews.CampaignReportPostRow;
 import iq.wasla.reports.ReportViews.CampaignReportSummary;
@@ -98,15 +101,17 @@ class ReportService {
     private final BrandProfileService brands;
     private final CreatorProfileService creators;
     private final CampaignReportReads campaigns;
+    private final SocialAccounts socialAccounts;
     private final NamedParameterJdbcTemplate jdbc;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     ReportService(BrandProfileService brands, CreatorProfileService creators, CampaignReportReads campaigns,
-            NamedParameterJdbcTemplate jdbc, TransactionTemplate tx, Clock clock) {
+            SocialAccounts socialAccounts, NamedParameterJdbcTemplate jdbc, TransactionTemplate tx, Clock clock) {
         this.brands = brands;
         this.creators = creators;
         this.campaigns = campaigns;
+        this.socialAccounts = socialAccounts;
         this.jdbc = jdbc;
         this.tx = tx;
         this.clock = clock;
@@ -186,10 +191,13 @@ class ReportService {
                 .addValue("campaign", null, Types.VARCHAR)
                 .addValue("platform", platform(platform), Types.VARCHAR);
         String scope = SCOPE.formatted("creator_profile_id");
-        record Loaded(List<CreatorDeal> deals, Map<String, Long> months, List<Post> posts) {
+        record Loaded(List<CreatorDeal> deals, Map<String, Long> months, List<Post> posts,
+                Map<Platform, List<FollowerPointView>> followers) {
         }
+        Platform only = Platform.parse(platform == null ? "" : platform.strip()).orElse(null);
         Loaded loaded = tx.execute(s -> {
-            params.addValue("me", myProfile("creator_profiles"));
+            UUID me = myProfile("creator_profiles");
+            params.addValue("me", me);
             List<CreatorDeal> deals = jdbc.query("""
                     select d.brand_profile_id, d.kept_brand_name, t.price,
                            coalesce(d.started_at %1$s, false) as started,
@@ -237,7 +245,8 @@ class ReportService {
                     where %s and (cast(:platform as text) is null or x.platform = :platform) and x.submitted_at %s
                     order by x.submitted_at desc, x.id
                     """.formatted(scope, in("x.submitted_at")), params, ReportService::post);
-            return new Loaded(deals, confirmedByMonth(scope, params), posts);
+            return new Loaded(deals, confirmedByMonth(scope, params), posts,
+                    socialAccounts.followersByMonth(me, range.from(), range.to()));
         });
         List<CreatorDeal> deals = loaded.deals();
         Map<UUID, BrandRefView> refs = brands.refs(deals.stream().map(CreatorDeal::brandId).collect(Collectors.toSet()));
@@ -263,23 +272,33 @@ class ReportService {
                 .map(post -> new CreatorReportPostRow(post.id(), post.title(), post.type(), post.platform(),
                         shown(refs.get(post.otherId()), post.keptName()), post.submittedAt()))
                 .toList();
-        return new CreatorReportView(range.view(), summary, months(range, loaded.months()), byBrand, totals, posts);
+        List<CreatorReportFollowers> followers = loaded.followers().entrySet().stream()
+                .filter(entry -> only == null || entry.getKey() == only)
+                .map(entry -> new CreatorReportFollowers(entry.getKey(), entry.getValue(),
+                        entry.getValue().getLast().followers() - entry.getValue().getFirst().followers()))
+                .toList();
+        return new CreatorReportView(range.view(), summary, months(range, loaded.months()), followers, byBrand, totals, posts);
     }
 
     /** The whole life of one of the brand's own campaigns; anyone else's answers 404 (FR-03). */
     CampaignReportView campaign(String id) {
         UUID campaignId = Optional.ofNullable(parse(id)).orElseThrow(CampaignReportReads::notFound);
         MapSqlParameterSource params = new MapSqlParameterSource("campaign", campaignId);
-        record Loaded(CampaignView campaign, long applications, long shortlisted, List<CampaignDeal> deals, List<Post> posts) {
+        record Loaded(CampaignView campaign, long applications, long withAccount, long shortlisted, List<CampaignDeal> deals,
+                List<Post> posts) {
         }
         Loaded loaded = tx.execute(s -> {
             UUID me = myProfile("brand_profiles");
             CampaignView campaign = campaigns.ownedBy(me, campaignId).orElseThrow(CampaignReportReads::notFound);
             long[] applications = jdbc.queryForObject("""
                     select count(*) filter (where a.state in ('APPLIED', 'SHORTLISTED', 'ACCEPTED', 'REJECTED')) as applications,
+                           count(*) filter (where a.state in ('APPLIED', 'SHORTLISTED', 'ACCEPTED', 'REJECTED')
+                               and exists (select 1 from social_accounts sa
+                                           where sa.creator_profile_id = a.creator_profile_id and sa.status = 'CONNECTED')) as with_account,
                            count(*) filter (where a.state = 'SHORTLISTED') as shortlisted
                     from applications a where a.campaign_id = :campaign
-                    """, params, (row, n) -> new long[] {row.getLong("applications"), row.getLong("shortlisted")});
+                    """, params, (row, n) -> new long[] {row.getLong("applications"), row.getLong("with_account"),
+                            row.getLong("shortlisted")});
             List<CampaignDeal> deals = jdbc.query("""
                     select d.creator_profile_id, d.kept_creator_name, t.price, d.started_at,
                            p.confirmed, p.paid_on_time, p.total, x.approved, x.last_due
@@ -308,7 +327,7 @@ class ReportService {
                     where d.campaign_id = :campaign and d.locked_version is not null and x.submitted_at is not null
                     order by d.started_at, d.created_at, d.id, x.submitted_at, x.id
                     """, params, ReportService::post);
-            return new Loaded(campaign, applications[0], applications[1], deals, posts);
+            return new Loaded(campaign, applications[0], applications[1], applications[2], deals, posts);
         });
         List<CampaignDeal> deals = loaded.deals();
         CampaignView campaign = loaded.campaign();
@@ -320,7 +339,8 @@ class ReportService {
                 .orElse(campaign.contentDueDate());
         return new CampaignReportView(campaign, distinct(deals, CampaignDeal::creatorId), ranFrom, ranTo,
                 new CampaignReportSummary(sum(deals, CampaignDeal::confirmed), sum(deals, CampaignDeal::price), postsApproved),
-                new CampaignReportFunnel(loaded.applications(), loaded.shortlisted(), deals.size(), postsApproved),
+                new CampaignReportFunnel(loaded.applications(), loaded.withAccount(), loaded.shortlisted(), deals.size(),
+                        postsApproved),
                 loaded.posts().stream()
                         .map(post -> new CampaignReportPostRow(post.id(), shown(refs.get(post.otherId()), post.keptName()),
                                 post.title(), post.type(), post.platform(), post.submittedAt(), post.postUrl()))

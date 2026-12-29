@@ -108,7 +108,7 @@ describe("the brand's report on the API (THE-39 RP-01, FR-03, FR-25)", () => {
 });
 
 describe("a campaign's report on the API (THE-39 RP-10)", () => {
-  it("maps the campaign, the funnel, the posts and the payments, with no platform numbers", async () => {
+  it("maps the campaign, the funnel with its connected applicants, the posts and the payments, with no post numbers", async () => {
     fetchMock.mockImplementation(async () =>
       json(200, {
         campaign,
@@ -116,7 +116,7 @@ describe("a campaign's report on the API (THE-39 RP-10)", () => {
         ranFrom: "2027-01-02",
         ranTo: "2027-01-30",
         summary: { spend: 150000, agreed: 500000, posts: 1 },
-        funnel: { applications: 5, shortlisted: 1, dealsSigned: 2, postsApproved: 1 },
+        funnel: { applications: 5, withConnectedAccount: 3, shortlisted: 1, dealsSigned: 2, postsApproved: 1 },
         posts: [{ deliverableId: "d-1", creator: creatorRef, title: "1 reel", type: "reel", platform: "instagram", postedAt: "2027-01-14T09:00:00Z", postUrl: "https://www.instagram.com/reel/C8abc/" }],
         payments: [{ creator: creatorRef, agreed: 300000, confirmed: 150000, paidOnTime: 1, paymentsTotal: 2 }],
       }),
@@ -128,7 +128,7 @@ describe("a campaign's report on the API (THE-39 RP-10)", () => {
     expect(report.campaign).toMatchObject({ id: "c-1", title: "Eid sweets box", state: "closed", platforms: ["instagram"] });
     expect(report).toMatchObject({ creators: 2, ranFrom: "2027-01-02", ranTo: "2027-01-30", viewsByDay: [], metricsReadAt: null });
     expect(report.summary).toEqual({ spend: 150000, agreed: 500000, views: null, posts: 1, likesAndComments: null, engagement: null, costPerThousandViews: null, brandAvgCostPerThousandViews: null });
-    expect(report.funnel).toEqual({ applications: 5, withConnectedAccount: null, shortlisted: 1, dealsSigned: 2, postsApproved: 1 });
+    expect(report.funnel).toEqual({ applications: 5, withConnectedAccount: 3, shortlisted: 1, dealsSigned: 2, postsApproved: 1 });
     expect(report.posts[0]).toMatchObject({ deliverableId: "d-1", title: "1 reel", type: "reel", platform: "instagram", postedAt: "2027-01-14T09:00:00Z", postUrl: "https://www.instagram.com/reel/C8abc/", views: null, likes: null, comments: null, engagement: null });
     expect(report.payments[0]).toMatchObject({ agreed: 300000, confirmed: 150000, paidOnTime: 1, paymentsTotal: 2 });
     expect(report.payments[0].creator.displayName).toBe("Ali Eats");
@@ -141,12 +141,13 @@ describe("a campaign's report on the API (THE-39 RP-10)", () => {
 });
 
 describe("the creator's report on the API (THE-39 RP-02, FR-03, FR-25)", () => {
-  it("sends the period and platform and maps every number, with no followers and no post numbers", async () => {
+  it("sends the period and platform and maps every number and the follower growth (THE-24 RP-12), with no post numbers", async () => {
     fetchMock.mockImplementation(async () =>
       json(200, {
         range,
         summary: { earned: 200001, paymentsConfirmed: 2, stillOwed: 500000, overdue: 250000, dealsCompleted: 1, dealsTotal: 2, brands: 2, deliveredOnTime: 0, delivered: 1, avgDaysToBePaid: 9, avgDaysLate: 5 },
         earningsByMonth: [{ month: "2027-02", amount: 200001 }],
+        followers: [{ platform: "tiktok", history: [{ month: "2027-01", followers: 18000 }, { month: "2027-02", followers: 18650 }], change: 650 }],
         byBrand: [{ brand: brandRef, deals: 1, agreed: 200001, confirmed: 200001, stillOwed: 0, paidOnTime: 0, paymentsPaid: 2 }],
         totals: { deals: 2, agreed: 700001, confirmed: 200001, stillOwed: 500000, paidOnTime: 0, paymentsPaid: 2 },
         posts: [{ deliverableId: "d-2", title: "1 video", type: "video", platform: "tiktok", brand: brandRef, postedAt: "2027-02-18T09:00:00Z" }],
@@ -158,7 +159,7 @@ describe("the creator's report on the API (THE-39 RP-02, FR-03, FR-25)", () => {
     expect(sent()).toEqual({ method: "GET", path: "/api/v1/me/reports/creator", query: { period: "this_year", platform: "tiktok" }, auth: "Bearer token-1" });
     expect(report.summary).toEqual({ earned: 200001, paymentsConfirmed: 2, stillOwed: 500000, overdue: 250000, dealsCompleted: 1, dealsTotal: 2, brands: 2, deliveredOnTime: 0, delivered: 1, avgDaysToBePaid: 9, avgDaysLate: 5 });
     expect(report.earningsByMonth).toEqual([{ month: "2027-02", amount: 200001 }]);
-    expect(report.followers).toEqual([]);
+    expect(report.followers).toEqual([{ platform: "tiktok", history: [{ month: "2027-01", followers: 18000 }, { month: "2027-02", followers: 18650 }], change: 650 }]);
     expect(report.byBrand[0]).toMatchObject({ deals: 1, agreed: 200001, confirmed: 200001, stillOwed: 0, paidOnTime: 0, paymentsPaid: 2 });
     expect(report.byBrand[0].brand.name).toBe("Zain Cafe");
     expect(report.totals).toEqual({ deals: 2, agreed: 700001, confirmed: 200001, stillOwed: 500000, paidOnTime: 0, paymentsPaid: 2 });
@@ -178,15 +179,16 @@ describe("the creator's report on the API (THE-39 RP-02, FR-03, FR-25)", () => {
 });
 
 describe("the admin's report on the API (THE-39 RP-06, FR-03)", () => {
-  it("sends the period and city and maps every number, with no platform connections", async () => {
+  it("sends the period and city and maps every number, the verified creators and the platform connections (THE-24 RP-11)", async () => {
     fetchMock.mockImplementation(async () =>
       json(200, {
         range,
-        summary: { signedContracts: 2, pilotGate: 20, activeBrands: 1, brands: 2, creators: 3, paymentsTracked: 300000, paidLatePercent: 50 },
+        summary: { signedContracts: 2, pilotGate: 20, activeBrands: 1, brands: 2, verifiedCreators: 1, creators: 3, paymentsTracked: 300000, paidLatePercent: 50 },
         newAccountsByMonth: [{ month: "2027-01", count: 1 }],
         funnel: { campaignsPublished: 2, applications: 4, dealsStarted: 3, termsSigned: 2, dealsCompleted: 1 },
         reviews: [{ kind: "TRADE_LICENCE", waiting: 1, approved: 1, rejected: 0 }, { kind: "NATIONAL_ID", waiting: 0, approved: 0, rejected: 0 }],
         medianReviewHours: 4,
+        platformConnections: [{ platform: "instagram", connected: 2, stale: 1, syncFailuresToday: 1 }, { platform: "tiktok", connected: 0, stale: 0, syncFailuresToday: 0 }],
         byNiche: [{ nicheId: "beauty", campaigns: 1, applications: 2, deals: 2, averageDeal: 225000, disputes: 1 }, { nicheId: "food", campaigns: 0, applications: 0, deals: 0, averageDeal: null, disputes: 0 }],
       }),
     );
@@ -194,12 +196,15 @@ describe("the admin's report on the API (THE-39 RP-06, FR-03)", () => {
     const report = await apiSource.reports.admin({ period: "custom", from: "2027-01-01", to: "2027-02-28", cityId: "najaf" });
 
     expect(sent()).toEqual({ method: "GET", path: "/api/v1/admin/reports", query: { period: "custom", from: "2027-01-01", to: "2027-02-28", cityId: "najaf" }, auth: "Bearer token-1" });
-    expect(report.summary).toEqual({ signedContracts: 2, pilotGate: 20, activeBrands: 1, brands: 2, verifiedCreators: null, creators: 3, paymentsTracked: 300000, paidLatePercent: 50 });
+    expect(report.summary).toEqual({ signedContracts: 2, pilotGate: 20, activeBrands: 1, brands: 2, verifiedCreators: 1, creators: 3, paymentsTracked: 300000, paidLatePercent: 50 });
     expect(report.newAccountsByMonth).toEqual([{ month: "2027-01", count: 1 }]);
     expect(report.funnel).toEqual({ campaignsPublished: 2, applications: 4, dealsStarted: 3, termsSigned: 2, dealsCompleted: 1 });
     expect(report.reviews).toEqual([{ kind: "TRADE_LICENCE", waiting: 1, approved: 1, rejected: 0 }, { kind: "NATIONAL_ID", waiting: 0, approved: 0, rejected: 0 }]);
     expect(report.medianReviewHours).toBe(4);
-    expect(report.platformConnections).toEqual([]);
+    expect(report.platformConnections).toEqual([
+      { platform: "instagram", connected: 2, stale: 1, syncFailuresToday: 1 },
+      { platform: "tiktok", connected: 0, stale: 0, syncFailuresToday: 0 },
+    ]);
     expect(report.byNiche).toEqual([
       { nicheId: "beauty", campaigns: 1, applications: 2, deals: 2, averageDeal: 225000, disputes: 1 },
       { nicheId: "food", campaigns: 0, applications: 0, deals: 0, averageDeal: null, disputes: 0 },
@@ -208,7 +213,10 @@ describe("the admin's report on the API (THE-39 RP-06, FR-03)", () => {
 
   it("keeps the median null when nothing was reviewed, and reports another role as not_allowed", async () => {
     fetchMock.mockImplementationOnce(async () => json(200, { range, summary: {}, newAccountsByMonth: [], funnel: {}, reviews: [], medianReviewHours: null, byNiche: [] }));
-    expect((await apiSource.reports.admin()).medianReviewHours).toBeNull();
+    const bare = await apiSource.reports.admin();
+    expect(bare.medianReviewHours).toBeNull();
+    expect(bare.summary.verifiedCreators).toBeNull();
+    expect(bare.platformConnections).toEqual([]);
 
     fetchMock.mockImplementationOnce(async () => new Response(null, { status: 403 }));
     expect(await codeOf(apiSource.reports.admin())).toBe("not_allowed");

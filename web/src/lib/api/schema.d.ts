@@ -148,6 +148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/social/callback/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["callback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/{id}/unmark": {
         parameters: {
             query?: never;
@@ -206,6 +222,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/social-accounts/{platform}/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/social-accounts/{id}/reconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reconnect"];
         delete?: never;
         options?: never;
         head?: never;
@@ -948,6 +996,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platforms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platforms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -972,6 +1036,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["unread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/social-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1236,6 +1316,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dev/fake-platforms/{platform}/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fakeAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/deals/{id}": {
         parameters: {
             query?: never;
@@ -1444,6 +1540,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/social-accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["disconnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1543,6 +1655,11 @@ export interface components {
             cityId?: string;
             languageIds?: string[];
         };
+        AudienceSliceView: {
+            label?: string;
+            /** Format: double */
+            percent?: number;
+        };
         CreatorCompleteness: {
             /** Format: int32 */
             percent?: number;
@@ -1569,7 +1686,7 @@ export interface components {
         };
         CreatorProfileView: {
             profile?: components["schemas"]["CreatorDetails"];
-            accounts?: unknown[];
+            accounts?: components["schemas"]["SocialAccountView"][];
             rateCards?: components["schemas"]["CreatorRateCardView"][];
             verified?: boolean;
             completeness?: components["schemas"]["CreatorCompleteness"];
@@ -1579,6 +1696,50 @@ export interface components {
             saved?: boolean;
             invitedCampaignIds?: string[];
             unavailableCampaignIds?: string[];
+        };
+        FollowerPointView: {
+            month?: string;
+            /** Format: int64 */
+            followers?: number;
+        };
+        SocialAccountView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            creatorId?: string;
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            handle?: string;
+            status?: string;
+            /** Format: date-time */
+            connectedAt?: string;
+            /** Format: date-time */
+            lastSyncedAt?: string;
+            latest?: components["schemas"]["StatsSnapshotView"];
+            history?: components["schemas"]["FollowerPointView"][];
+            /** Format: int32 */
+            ageDays?: number;
+            stale?: boolean;
+        };
+        StatsSnapshotView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: int64 */
+            followers?: number;
+            /** Format: int64 */
+            avgViews?: number;
+            /** Format: int64 */
+            avgLikes?: number;
+            /** Format: int64 */
+            avgComments?: number;
+            /** Format: double */
+            engagementRate?: number;
+            audienceByCountry?: components["schemas"]["AudienceSliceView"][];
+            audienceByAge?: components["schemas"]["AudienceSliceView"][];
+            /** Format: date-time */
+            takenAt?: string;
         };
         CreatorPublicLinkRequest: {
             enabled?: boolean;
@@ -1660,6 +1821,10 @@ export interface components {
             createdAt?: string;
             deleted?: boolean;
         };
+        CallbackRequest: {
+            code?: string;
+            state?: string;
+        };
         PaymentPermissions: {
             markPaid?: boolean;
             unmark?: boolean;
@@ -1700,6 +1865,9 @@ export interface components {
         MarkPaidRequest: {
             reference?: string;
             receiptFileId?: string;
+        };
+        AuthorizeView: {
+            authorizeUrl?: string;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -2101,9 +2269,33 @@ export interface components {
             languages?: components["schemas"]["ReferenceItem"][];
             countries?: components["schemas"]["ReferenceItem"][];
         };
+        PlatformOptionView: {
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            simulated?: boolean;
+        };
+        PlatformsView: {
+            platforms?: components["schemas"]["PlatformOptionView"][];
+        };
         UnreadView: {
             /** Format: int64 */
             total?: number;
+        };
+        CardAccountView: {
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            handle?: string;
+            /** Format: int64 */
+            followers?: number;
+            /** Format: double */
+            engagementRate?: number;
+            /** Format: int64 */
+            avgViews?: number;
+            /** Format: date-time */
+            lastSyncedAt?: string;
+            /** Format: int32 */
+            ageDays?: number;
+            stale?: boolean;
         };
         CreatorCardView: {
             /** Format: uuid */
@@ -2116,8 +2308,8 @@ export interface components {
             country?: string;
             languageIds?: string[];
             verified?: boolean;
-            accounts?: unknown[];
-            primary?: unknown;
+            accounts?: components["schemas"]["CardAccountView"][];
+            primary?: components["schemas"]["CardAccountView"];
             startingRate?: components["schemas"]["StartingRate"];
             saved?: boolean;
             invitedCampaignIds?: string[];
@@ -2146,6 +2338,13 @@ export interface components {
             paidOnTime?: number;
             /** Format: int64 */
             paymentsPaid?: number;
+        };
+        CreatorReportFollowers: {
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            history?: components["schemas"]["FollowerPointView"][];
+            /** Format: int64 */
+            change?: number;
         };
         CreatorReportPostRow: {
             /** Format: uuid */
@@ -2201,6 +2400,7 @@ export interface components {
             range?: components["schemas"]["ReportRangeView"];
             summary?: components["schemas"]["CreatorReportSummary"];
             earningsByMonth?: components["schemas"]["ReportMonthAmount"][];
+            followers?: components["schemas"]["CreatorReportFollowers"][];
             byBrand?: components["schemas"]["CreatorReportBrandRow"][];
             totals?: components["schemas"]["CreatorReportTotals"];
             posts?: components["schemas"]["CreatorReportPostRow"][];
@@ -2220,6 +2420,8 @@ export interface components {
         CampaignReportFunnel: {
             /** Format: int64 */
             applications?: number;
+            /** Format: int64 */
+            withConnectedAccount?: number;
             /** Format: int64 */
             shortlisted?: number;
             /** Format: int64 */
@@ -2496,7 +2698,7 @@ export interface components {
         };
         CreatorDashboardView: {
             profile?: components["schemas"]["CreatorProfileView"];
-            staleAccounts?: unknown[];
+            staleAccounts?: components["schemas"]["SocialAccountView"][];
             stats?: components["schemas"]["CreatorStats"];
             attention?: components["schemas"]["AttentionView"][];
             suggestedCampaigns?: components["schemas"]["CampaignListingView"][];
@@ -2642,6 +2844,16 @@ export interface components {
             rows?: components["schemas"]["MyApplicationRow"][];
             counts?: components["schemas"]["Counts"];
         };
+        FakeAccountView: {
+            key?: string;
+            handle?: string;
+            /** Format: int64 */
+            followers?: number;
+            behaviour?: string;
+        };
+        FakeAccountsView: {
+            accounts?: components["schemas"]["FakeAccountView"][];
+        };
         MessagePageView: {
             messages?: components["schemas"]["MessageView"][];
             hasMore?: boolean;
@@ -2736,6 +2948,16 @@ export interface components {
             /** Format: int64 */
             disputes?: number;
         };
+        AdminReportPlatformRow: {
+            /** @enum {string} */
+            platform?: "instagram" | "tiktok" | "youtube";
+            /** Format: int64 */
+            connected?: number;
+            /** Format: int64 */
+            stale?: number;
+            /** Format: int64 */
+            syncFailuresToday?: number;
+        };
         AdminReportReviewRow: {
             kind?: string;
             /** Format: int64 */
@@ -2755,6 +2977,8 @@ export interface components {
             /** Format: int64 */
             brands?: number;
             /** Format: int64 */
+            verifiedCreators?: number;
+            /** Format: int64 */
             creators?: number;
             /** Format: int64 */
             paymentsTracked?: number;
@@ -2769,6 +2993,7 @@ export interface components {
             reviews?: components["schemas"]["AdminReportReviewRow"][];
             /** Format: int64 */
             medianReviewHours?: number;
+            platformConnections?: components["schemas"]["AdminReportPlatformRow"][];
             byNiche?: components["schemas"]["AdminReportNicheRow"][];
         };
         ReportMonthCount: {
@@ -3222,6 +3447,32 @@ export interface operations {
             };
         };
     };
+    callback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: "instagram" | "tiktok" | "youtube";
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CallbackRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SocialAccountView"];
+                };
+            };
+        };
+    };
     unmark: {
         parameters: {
             query?: never;
@@ -3314,6 +3565,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PaymentView"];
+                };
+            };
+        };
+    };
+    connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: "instagram" | "tiktok" | "youtube";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthorizeView"];
+                };
+            };
+        };
+    };
+    reconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthorizeView"];
                 };
             };
         };
@@ -4477,6 +4772,26 @@ export interface operations {
             };
         };
     };
+    platforms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformsView"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -4513,6 +4828,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UnreadView"];
+                };
+            };
+        };
+    };
+    mine_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SocialAccountView"][];
                 };
             };
         };
@@ -4806,7 +5141,8 @@ export interface operations {
             query?: {
                 tab?: "applicants" | "shortlist" | "invited" | "rejected";
                 text?: string;
-                sort?: "newest" | "price";
+                platform?: "instagram" | "tiktok" | "youtube";
+                sort?: "newest" | "price" | "followers" | "engagement";
                 page?: number;
                 pageSize?: number;
             };
@@ -4871,6 +5207,28 @@ export interface operations {
             };
         };
     };
+    fakeAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FakeAccountsView"];
+                };
+            };
+        };
+    };
     get: {
         parameters: {
             query?: never;
@@ -4902,6 +5260,11 @@ export interface operations {
                 language?: string;
                 priceMax?: number;
                 saved?: boolean;
+                platform?: "instagram" | "tiktok" | "youtube";
+                followersMin?: number;
+                followersMax?: number;
+                engagementMin?: number;
+                sort?: "newest" | "followers" | "engagement";
                 page?: number;
                 pageSize?: number;
             };
@@ -5177,6 +5540,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AuditRowView"][];
                 };
+            };
+        };
+    };
+    disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

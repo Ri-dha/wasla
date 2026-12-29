@@ -33,8 +33,8 @@ export const applications: DataSource["applications"] = {
             query: {
               tab: query.tab,
               text: query.text?.trim() || undefined,
-              // Follower and engagement numbers are not built yet (THE-24): those sorts and the platform filter fall back to newest, unfiltered.
-              sort: query.sort === "price" ? "price" : "newest",
+              platform: query.platform || undefined,
+              sort: query.sort ?? "newest",
               page: query.page,
               pageSize: query.pageSize,
             },
